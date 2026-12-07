@@ -10,7 +10,7 @@ import {
   handleAdminSetup,
   handleAdminStatus,
   handleFollowersUpload,
-} from './lib/followersServer';
+} from './api/_lib/followersServer.js';
 
 dotenv.config();
 

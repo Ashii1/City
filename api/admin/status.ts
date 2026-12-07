@@ -1,5 +1,5 @@
 import type {IncomingMessage, ServerResponse} from 'node:http';
-import {handleAdminStatus, sendApiJson} from '../../lib/followersServer';
+import {handleAdminStatus, sendApiJson} from '../_lib/followersServer.js';
 
 export default function handler(req: IncomingMessage, res: ServerResponse): void {
   if (req.method !== 'GET') {

@@ -664,15 +664,37 @@ export async function readJsonBody(
   req: IncomingMessage & {body?: unknown},
   maxBytes: number,
 ): Promise<Record<string, unknown>> {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-    return req.body as Record<string, unknown>;
+  let preParsed: unknown;
+  try {
+    preParsed = req.body;
+  } catch {
+    throw new Error('INVALID_JSON');
   }
-  if (typeof req.body === 'string') {
-    if (Buffer.byteLength(req.body, 'utf8') > maxBytes) {
+
+  if (preParsed && typeof preParsed === 'object' && !Buffer.isBuffer(preParsed)) {
+    return preParsed as Record<string, unknown>;
+  }
+  if (Buffer.isBuffer(preParsed)) {
+    if (preParsed.length > maxBytes) {
       throw new Error('PAYLOAD_TOO_LARGE');
     }
-    const parsed = JSON.parse(req.body);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    try {
+      const parsed = JSON.parse(preParsed.toString('utf8'));
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      throw new Error('INVALID_JSON');
+    }
+  }
+  if (typeof preParsed === 'string') {
+    if (Buffer.byteLength(preParsed, 'utf8') > maxBytes) {
+      throw new Error('PAYLOAD_TOO_LARGE');
+    }
+    try {
+      const parsed = JSON.parse(preParsed);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      throw new Error('INVALID_JSON');
+    }
   }
 
   return new Promise((resolve, reject) => {
@@ -704,7 +726,7 @@ export async function readJsonBody(
       }
     });
 
-    req.on('error', (err) => reject(err));
+    req.on('error', (err: Error) => reject(err));
   });
 }
 

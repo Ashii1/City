@@ -1,5 +1,5 @@
 import type {IncomingMessage, ServerResponse} from 'node:http';
-import {handleFollowersUpload, readJsonBody, sendApiJson} from '../../lib/followersServer';
+import {handleFollowersUpload, readJsonBody, sendApiJson} from '../_lib/followersServer.js';
 
 export default async function handler(
   req: IncomingMessage & {body?: unknown},

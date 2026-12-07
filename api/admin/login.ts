@@ -4,7 +4,7 @@ import {
   handleAdminLogin,
   readJsonBody,
   sendApiJson,
-} from '../../lib/followersServer';
+} from '../_lib/followersServer.js';
 
 export default async function handler(
   req: IncomingMessage & {body?: unknown; ip?: string},

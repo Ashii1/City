@@ -139,17 +139,17 @@ export default function App() {
         headers.Authorization = `Bearer ${activeToken}`;
       }
       const res = await fetch('/api/admin/status', {cache: 'no-store', headers});
-      if (res.ok) {
-        const {data} = await parseJsonResponse<AdminStatus>(res);
-        if (data) {
-          setAdminStatus(data);
-          if (!data.authenticated && activeToken) {
-            setAdminToken('');
-          }
+      const {data, fallbackError} = await parseJsonResponse<AdminStatus>(res);
+      if (res.ok && data) {
+        setAdminStatus(data);
+        if (!data.authenticated && activeToken) {
+          setAdminToken('');
         }
+      } else {
+        setAuthError(fallbackError || `Admin status check failed (HTTP ${res.status}).`);
       }
     } catch {
-      // Ignore transient check errors
+      setAuthError('Could not reach server. Please check your connection or deployment.');
     } finally {
       setStatusLoading(false);
     }
