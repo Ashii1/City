@@ -152,7 +152,7 @@
         <button id="mode-toggle-btn" type="button" title="Switch drag mode between Pan and Rotate" class="px-2.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold border border-sky-400/35 transition">
           ✋ Pan
         </button>
-        <button id="open-builder-btn" type="button" disabled title="Build option is currently disabled" class="px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 border border-white/10 text-xs font-extrabold cursor-not-allowed opacity-55">
+        <button id="open-builder-btn" type="button" title="Build your temporary house in Sheru Bhai Village" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 border border-amber-300 text-xs font-extrabold shadow-md transition cursor-pointer">
           🏗️ Build
         </button>
       </div>
@@ -262,66 +262,42 @@
     </div>
   </aside>
 
-  <!-- Strict Fail-Closed Live Follow Verification & Build Modal -->
+  <!-- Instant Temporary House Builder Modal (No Validation Required) -->
   <div id="builder-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass-pill w-full max-w-md rounded-2xl p-5 border-amber-400/35">
       <div class="flex items-center justify-between gap-2 mb-2">
         <h2 class="text-base font-extrabold text-white flex items-center gap-2">
           <span>🏗️</span>
-          <span>Live Follow Check &amp; Build</span>
+          <span>Build Your House</span>
         </h2>
         <button id="close-builder-btn" type="button" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
       </div>
 
       <p class="text-xs text-slate-300 leading-relaxed mb-3">
-        Only verified followers of <span class="text-amber-300 font-semibold">@sheru_team__</span> can build a house. Follow <span class="text-amber-300 font-semibold">@sheru_team__</span> and DM <span class="text-cyan-300 font-bold">BUILD</span> on Instagram for your verified link, or verify via a live API endpoint.
+        Enter your Instagram username or name to build a house in <span class="text-amber-300 font-semibold">Sheru Bhai Village</span> right away—no follow verification needed.
       </p>
 
       <form id="builder-form" class="flex flex-col gap-3">
-        <input id="builder-id-input" type="text" required autocomplete="off" placeholder="Enter Instagram ID (e.g. itz_devon_jr)" class="w-full bg-slate-900 text-white placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-xl border border-white/15 focus:outline-none focus:border-amber-400">
-
-        <div class="bg-slate-900/75 border border-white/10 rounded-xl p-2.5 text-xs space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="verify-api-input" class="text-[11px] font-bold text-cyan-200">Live Follow API / Webhook Endpoint</label>
-            <span class="text-[10px] text-slate-400">Fail-Closed</span>
-          </div>
-          <input id="verify-api-input" type="url" autocomplete="off" placeholder="https://your-backend.example.com/api/check-follow" class="w-full bg-slate-950 text-slate-100 placeholder-slate-500 text-xs px-3 py-1.5 rounded-lg border border-white/15 focus:outline-none focus:border-cyan-400">
-          <div class="text-[10px] text-slate-400 leading-snug">
-            Calls <span class="text-cyan-300 font-semibold">?username=&lt;id&gt;&amp;target=sheru_team__</span> (or accepts <span class="text-emerald-300 font-semibold">?buildUser=&lt;id&gt;&amp;verified=1</span> from ManyChat DM).
-          </div>
+        <div>
+          <label for="builder-id-input" class="block text-[11px] font-bold text-amber-200 mb-1.5">Instagram ID or Name</label>
+          <input id="builder-id-input" type="text" required maxlength="36" autocomplete="off" placeholder="e.g. rahul_07 or your name" class="w-full bg-slate-900 text-white placeholder-slate-400 text-sm px-3.5 py-2.5 rounded-xl border border-white/15 focus:outline-none focus:border-amber-400">
         </div>
 
-        <div id="follow-verify-box" class="bg-slate-900/90 border border-amber-400/30 rounded-xl p-3 text-xs space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-amber-200">Follow Status (@sheru_team__)</span>
-            <span id="follow-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-white/10">Awaiting Check</span>
-          </div>
-          <p id="follow-verify-msg" class="text-[11px] text-slate-300 leading-snug">
-            Follow <span class="text-amber-300 font-semibold">@sheru_team__</span> and DM <span class="text-cyan-300 font-bold">BUILD</span> on Instagram to receive your verified build link.
-          </p>
+        <p id="builder-error-msg" class="hidden rounded-lg border border-rose-400/35 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"></p>
 
-          <div id="non-follower-actions" class="flex flex-wrap items-center gap-2 pt-1">
-            <a id="open-ig-follow-link" href="https://www.instagram.com/sheru_team__/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white font-bold text-[11px] transition">
-              ➕ Follow @sheru_team__
-            </a>
-            <a id="open-ig-dm-link" href="https://ig.me/m/sheru_team__" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] transition">
-              💬 DM BUILD
-            </a>
-            <button id="recheck-follow-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-[11px] transition">
-              🔄 Check Again
-            </button>
-          </div>
+        <div class="bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5 text-[11px] text-amber-100/90 leading-snug">
+          ⏳ <span class="font-bold text-amber-300">Temporary House:</span> Your house stays live in the village until the next official followers list is uploaded. Follow <a href="https://www.instagram.com/sheru_team__/" target="_blank" rel="noopener noreferrer" class="underline font-bold text-amber-300 hover:text-amber-200">@sheru_team__</a> to make it permanent in the next update!
         </div>
 
         <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
           <span id="available-plots-label">Open city plots ready</span>
-          <span class="text-cyan-300 font-medium">Fail-Closed Guard</span>
+          <span class="text-emerald-300 font-semibold">Instant Build</span>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-1">
           <button type="button" id="cancel-builder-btn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs font-extrabold shadow">
-            Verify &amp; Build
+            🏗️ Build House
           </button>
         </div>
       </form>
@@ -398,9 +374,10 @@
 
       // Constants & Mobile-GPU Safe Budgets
       var STORAGE_CUSTOM_VILLAS = "sheru_village_custom_villas_v1";
+      var STORAGE_CUSTOM_ROSTER_SIG = "sheru_village_custom_roster_sig_v1";
       var STORAGE_ACTIVE_BUILD = "sheru_village_active_build_json1_v1";
       var STORAGE_VERIFY_API = "sheru_village_verify_api_json1_v1";
-      var BUILD_FEATURE_ENABLED = false;
+      var BUILD_FEATURE_ENABLED = true;
       var BUILD_DURATION_MS = 10 * 60 * 1000;
       var MAX_HOUSES = 7080;
       var CONSTRUCTION_RESERVE_COUNT = 5;
@@ -410,6 +387,7 @@
       var followersLoadedFromJson = false;
       var baseJsonEntries = [];
       var activeFollowersSource = "followers_1.json";
+      var activeRosterSignature = "";
 
       // Rich South Indian architectural stucco tones (zero white blowout under sunlight)
       var HOUSE_WALL_PALETTE = [
@@ -620,6 +598,28 @@
         return rows;
       }
 
+      function computeRosterSignature(entries) {
+        if (!Array.isArray(entries) || entries.length === 0) return "";
+        var h = 2166136261;
+        var minTs = 0;
+        var maxTs = 0;
+        for (var i = 0; i < entries.length; i++) {
+          var item = entries[i];
+          var handle = normalizeHandle(item && item.handle);
+          var ts = normalizeTimestampSeconds(item && item.followedTs);
+          if (ts > 0) {
+            if (!minTs || ts < minTs) minTs = ts;
+            if (ts > maxTs) maxTs = ts;
+          }
+          var token = handle + ":" + ts;
+          for (var k = 0; k < token.length; k++) {
+            h ^= token.charCodeAt(k);
+            h = Math.imul(h, 16777619);
+          }
+        }
+        return entries.length + "|" + minTs + "|" + maxTs + "|" + (h >>> 0).toString(16);
+      }
+
       function saveCustomVillaRecord(record) {
         var list = safeReadStorage(STORAGE_CUSTOM_VILLAS, []);
         if (!Array.isArray(list)) list = [];
@@ -631,7 +631,9 @@
             handle: clean,
             followedTs: normalizeTimestampSeconds(record.followedTs),
             followedAt: record.followedAt || formatUnixTimestamp(record.followedTs),
-            status: record.status || "Constructed Villa"
+            status: record.status || "Temporary House",
+            isTemporary: record.isTemporary !== false,
+            rosterSig: record.rosterSig || activeRosterSignature || ""
           });
           safeWriteStorage(STORAGE_CUSTOM_VILLAS, list);
         }
@@ -812,21 +814,23 @@
           }
         }
 
-        // 2. Merge any custom manually-built or manually-imported handles (keeps base JSON authoritative)
+        // 2. Merge temporary user-built houses (kept ONLY for the active followers_1.json until a new file is uploaded)
         var savedCustom = safeReadStorage(STORAGE_CUSTOM_VILLAS, []);
         if (Array.isArray(savedCustom) && savedCustom.length > 0) {
           for (var s = 0; s < savedCustom.length; s++) {
             var sv = savedCustom[s];
             var sh = normalizeHandle(sv && sv.handle);
             if (!sh || sh === "sheru_team__") continue;
+            if (activeRosterSignature && sv.rosterSig && sv.rosterSig !== activeRosterSignature) continue;
             if (!rosterMap.has(sh)) {
-              var extraTs = normalizeTimestampSeconds(sv.followedTs) || (maxTs + 60 + s);
+              var extraTs = Math.max(normalizeTimestampSeconds(sv.followedTs) || 0, maxTs + 1);
               var extraDate = sv.followedAt || formatUnixTimestamp(extraTs);
               rosterMap.set(sh, {
                 handle: sh,
                 followedTs: extraTs,
                 followedAt: extraDate,
-                status: sv.status || "Constructed Villa"
+                status: sv.status || "Temporary House",
+                isTemporary: sv.status === "Temporary House" || Boolean(sv.isTemporary)
               });
               if (extraTs > maxTs) {
                 maxTs = extraTs;
@@ -874,7 +878,8 @@
             followedTs: entry.followedTs || 0,
             followedAt: entry.followedAt,
             villaNumber: r + 1,
-            status: entry.status || "Roster Villa"
+            status: entry.status || "Roster Villa",
+            isTemporary: Boolean(entry.isTemporary || entry.status === "Temporary House")
           });
         }
 
@@ -8110,13 +8115,16 @@
         if (!v) return;
         var styleLabel = VILLA_STYLE_NAMES[hashString(v.handle) % VILLA_STYLE_NAMES.length];
         var houseNo = v.villaNumber || (idx + 1);
+        var isTemp = Boolean(v.isTemporary || v.status === "Temporary House");
         highlightPlot(v.x, v.z, 1);
         openInspector(
-          "FOLLOWER VILLA #" + houseNo,
+          isTemp ? ("TEMPORARY HOUSE #" + houseNo) : ("FOLLOWER VILLA #" + houseNo),
           "@" + v.handle,
-          styleLabel + " · Followed: " + (v.followedAt || "Verified"),
+          isTemp
+            ? (styleLabel + " · Built " + (v.followedAt || "Today") + " · Temporary until next followers upload")
+            : (styleLabel + " · Followed: " + (v.followedAt || "Verified")),
           "Plot (" + v.x + ", " + v.z + ")",
-          "✓ Chronological #" + houseNo
+          isTemp ? "⏳ Temporary House" : ("✓ Chronological #" + houseNo)
         );
         if (shouldFly) {
           focusCameraOn(v.x, v.z, 34);
@@ -8133,9 +8141,9 @@
         openInspector(
           "🚧 UNDER CONSTRUCTION (" + (siteInfo.percent || 50) + "%)",
           "Reserved Plot #" + siteInfo.plotNumber,
-          afterText + " · Reserved for next new follower of @sheru_team__. Tap Build to claim!",
+          afterText + " · Tap 🏗️ Build at top right to build your house here right now!",
           "Frontier Plot (" + siteInfo.x + ", " + siteInfo.z + ")",
-          "🏗️ For New Follower"
+          "🏗️ Ready to Build"
         );
         if (shouldFly) {
           focusCameraOn(siteInfo.x, siteInfo.z, 58, 0.42, 0.92);
@@ -8217,15 +8225,16 @@
         for (var j = 0; j < slice.length; j++) {
           (function (item) {
             var houseNo = item.villa.villaNumber || (item.idx + 1);
+            var isTemp = Boolean(item.villa.isTemporary || item.villa.status === "Temporary House");
             var row = document.createElement("button");
             row.type = "button";
-            row.className = "w-full text-left px-2.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/10 flex items-center justify-between gap-2 transition";
+            row.className = "w-full text-left px-2.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border " + (isTemp ? "border-amber-400/35" : "border-white/10") + " flex items-center justify-between gap-2 transition";
             row.innerHTML =
               '<div class="min-w-0">' +
                 '<div class="text-xs font-bold text-white truncate">#' + houseNo + ' · @' + item.villa.handle + '</div>' +
-                '<div class="text-[10px] text-slate-400 truncate">Followed ' + (item.villa.followedAt || "Verified") + '</div>' +
+                '<div class="text-[10px] ' + (isTemp ? 'text-amber-300/90' : 'text-slate-400') + ' truncate">' + (isTemp ? ('Temporary House · Built ' + (item.villa.followedAt || "Today")) : ('Followed ' + (item.villa.followedAt || "Verified"))) + '</div>' +
               '</div>' +
-              '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 shrink-0">View</span>';
+              '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + (isTemp ? 'bg-amber-400/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300') + ' shrink-0">' + (isTemp ? 'Temp' : 'View') + '</span>';
             row.addEventListener("click", function () {
               selectVillaByIndex(item.idx, true);
               document.getElementById("search-drawer").classList.add("hidden");
@@ -8319,142 +8328,61 @@
       }
 
       // =========================================================================
-      // 12. STRICT FAIL-CLOSED MANYCHAT "BUILD" DM FOLLOW VERIFICATION
+      // 12. INSTANT TEMPORARY HOUSE BUILDER (NO FOLLOW VALIDATION REQUIRED)
       // =========================================================================
-      function setVerifyPillState(stateType, pillText, messageHtml, showActions) {
-        var pill = document.getElementById("follow-status-pill");
-        var msgEl = document.getElementById("follow-verify-msg");
-        var actionsEl = document.getElementById("non-follower-actions");
-        if (!pill || !msgEl) return;
-
-        pill.textContent = pillText;
-        pill.className = "px-2 py-0.5 rounded-full text-[10px] font-bold border ";
-        if (stateType === "verified") {
-          pill.className += "bg-emerald-500/20 text-emerald-300 border-emerald-400/40";
-        } else if (stateType === "checking") {
-          pill.className += "bg-sky-500/20 text-sky-300 border-sky-400/40";
-        } else if (stateType === "blocked") {
-          pill.className += "bg-rose-500/20 text-rose-300 border-rose-400/40";
+      function showBuilderError(msg) {
+        var errEl = document.getElementById("builder-error-msg");
+        if (!errEl) return;
+        if (!msg) {
+          errEl.textContent = "";
+          errEl.classList.add("hidden");
         } else {
-          pill.className += "bg-slate-800 text-slate-300 border-white/10";
-        }
-
-        msgEl.innerHTML = messageHtml;
-        if (actionsEl) {
-          actionsEl.style.display = showActions ? "flex" : "none";
+          errEl.textContent = msg;
+          errEl.classList.remove("hidden");
         }
       }
 
-      function verifyFollowFailClosed(rawHandle, callback) {
+      function startTemporaryHouseBuild(rawHandle) {
+        if (!BUILD_FEATURE_ENABLED) return false;
         var clean = normalizeHandle(rawHandle);
-        if (!clean) {
-          setVerifyPillState("blocked", "Invalid ID", "Please enter a valid Instagram username.", true);
-          callback({ verified: false, reason: "invalid_username" });
-          return;
+        if (!clean || clean.length < 2) {
+          showBuilderError("Please enter a valid username or name (at least 2 letters or numbers).");
+          return false;
         }
+        showBuilderError("");
 
-        // Check URL parameters from ManyChat DM (?buildUser=<username>&verified=1)
-        var params = new URLSearchParams(window.location.search);
-        var urlUser = normalizeHandle(params.get("buildUser") || params.get("user") || "");
-        var urlVerified = params.get("verified");
-
-        if (urlUser === clean && (urlVerified === "1" || urlVerified === "true")) {
-          setVerifyPillState(
-            "verified",
-            "✓ ManyChat Verified",
-            "Follow confirmed for <strong>@" + clean + "</strong> via ManyChat DM!",
-            false
-          );
-          callback({ verified: true, reason: "manychat_verified" });
-          return;
+        if (clean === "sheru_team__") {
+          selectRoyalPalace(true);
+          showStatusBanner("👑 <strong>@sheru_team__</strong> already owns the Royal Aranmanai Palace!");
+          return true;
         }
-
-        if (urlUser === clean && (urlVerified === "0" || urlVerified === "false")) {
-          setVerifyPillState(
-            "blocked",
-            "Not Following",
-            "<strong>@" + clean + "</strong> is not following <strong>@sheru_team__</strong> yet. Tap Follow below and then Check Again.",
-            true
-          );
-          callback({ verified: false, reason: "not_following" });
-          return;
-        }
-
-        // Check live backend endpoint if configured (?verifyApi= or modal input)
-        var apiInput = document.getElementById("verify-api-input");
-        var endpoint = (apiInput && apiInput.value.trim()) || verifyApiUrl;
-        if (!endpoint) {
-          setVerifyPillState(
-            "blocked",
-            "Locked (No Endpoint)",
-            "<strong>@" + clean + "</strong> — Verification locked (no_endpoint). Follow <strong>@sheru_team__</strong> and DM <strong>BUILD</strong> on Instagram to get your verified link, or enter a live API endpoint above.",
-            true
-          );
-          callback({ verified: false, reason: "no_endpoint" });
-          return;
-        }
-
-        try {
-          verifyApiUrl = endpoint;
-          safeWriteStorage(STORAGE_VERIFY_API, endpoint);
-          var checkUrl = new URL(endpoint, window.location.origin);
-          checkUrl.searchParams.set("username", clean);
-          checkUrl.searchParams.set("target", "sheru_team__");
-
-          setVerifyPillState("checking", "Checking Live...", "Verifying live follow status for <strong>@" + clean + "</strong>...", true);
-
-          fetch(checkUrl.toString(), { method: "GET", headers: { "Accept": "application/json" } })
-            .then(function (res) {
-              if (!res.ok) throw new Error("HTTP " + res.status);
-              return res.json();
-            })
-            .then(function (data) {
-              var isOk = Boolean(data && (data.verified === true || data.verified === 1 || data.is_following === true || data.follows === true));
-              if (isOk) {
-                setVerifyPillState("verified", "✓ Live Verified", "Live API confirmed <strong>@" + clean + "</strong> follows <strong>@sheru_team__</strong>!", false);
-                callback({ verified: true, reason: "api_verified" });
-              } else {
-                setVerifyPillState("blocked", "Not Following", "Live API reports <strong>@" + clean + "</strong> does not follow <strong>@sheru_team__</strong> yet.", true);
-                callback({ verified: false, reason: "api_not_following" });
-              }
-            })
-            .catch(function (err) {
-              setVerifyPillState(
-                "blocked",
-                "Verification Locked",
-                "Live API check could not verify <strong>@" + clean + "</strong> (" + (err && err.message ? err.message : "unreachable") + "). Construction remains locked.",
-                true
-              );
-              callback({ verified: false, reason: "api_error" });
-            });
-        } catch (urlErr) {
-          setVerifyPillState("blocked", "Invalid Endpoint", "Please enter a valid HTTPS verification endpoint URL.", true);
-          callback({ verified: false, reason: "bad_endpoint_url" });
-        }
-      }
-
-      function startVerifiedHouseConstruction(rawHandle) {
-        if (!BUILD_FEATURE_ENABLED) return;
-        var clean = normalizeHandle(rawHandle);
-        if (!clean) return;
 
         var existingIdx = builtVillas.findIndex(function (v) { return v.handle === clean; });
         if (existingIdx !== -1) {
+          var existingVilla = builtVillas[existingIdx];
           selectVillaByIndex(existingIdx, true);
-          showStatusBanner("🏡 <strong>@" + clean + "</strong> already has a constructed villa in Sheru Bhai Village!");
-          return;
+          showStatusBanner("🏡 <strong>@" + clean + "</strong> already has House #" + (existingVilla.villaNumber || (existingIdx + 1)) + " in Sheru Bhai Village!");
+          return true;
         }
 
-        var nowTs = Math.floor(Date.now() / 1000);
-        var formattedDate = formatUnixTimestamp(nowTs);
+        var lastTs = builtVillas.length > 0 ? (builtVillas[builtVillas.length - 1].followedTs || 0) : 0;
+        var nowTs = Math.max(Math.floor(Date.now() / 1000), lastTs + 1);
+        var formattedDate = formatUnixTimestamp(Math.floor(Date.now() / 1000));
+
         saveCustomVillaRecord({
           handle: clean,
           followedTs: nowTs,
           followedAt: formattedDate,
-          status: "Constructed Villa"
+          status: "Temporary House",
+          isTemporary: true,
+          rosterSig: activeRosterSignature
         });
 
+        var prevBound = CITY_BOUND;
         ensurePlotCapacity(builtVillas.length + 1);
+        if (CITY_BOUND > prevBound && typeof window.__sheruRebuildRoadGrid === "function") {
+          window.__sheruRebuildRoadGrid();
+        }
         if (MAX_HOUSES > villaInstCap) {
           initRealisticFollowerHouses();
         }
@@ -8467,30 +8395,36 @@
           followedTs: nowTs,
           followedAt: formattedDate,
           villaNumber: builtVillas.length + 1,
-          status: "Constructed Villa"
+          status: "Temporary House",
+          isTemporary: true
         };
 
-        rosterMap.set(clean, { handle: clean, followedTs: nowTs, followedAt: villa.followedAt, status: villa.status });
+        rosterMap.set(clean, {
+          handle: clean,
+          followedTs: nowTs,
+          followedAt: villa.followedAt,
+          status: villa.status,
+          isTemporary: true
+        });
         builtVillas.push(villa);
         latestRosterDateLabel = formattedDate;
         latestRosterHandle = clean;
 
-        activeBuild = {
-          handle: clean,
-          x: plot.x,
-          z: plot.z,
-          startedAt: Date.now()
-        };
-        safeWriteStorage(STORAGE_ACTIVE_BUILD, activeBuild);
+        activeBuild = null;
+        safeWriteStorage(STORAGE_ACTIVE_BUILD, null);
+        updateActiveBuildProgress();
 
+        refreshConstructionPlotsList();
         rebuildFollowerHouses();
         rebuildConstructionSites();
         updateHudCounts();
         renderDirectoryList("");
 
+        spawnCelebrationBurst(plot.x, 5.2, plot.z, 0xfbbf24, 24);
         var newIdx = builtVillas.length - 1;
         selectVillaByIndex(newIdx, true);
-        showStatusBanner("🎉 Verified follower <strong>@" + clean + "</strong> — House #" + villa.villaNumber + " started at Plot (" + plot.x + ", " + plot.z + ")!");
+        showStatusBanner("🎉 House #" + villa.villaNumber + " built for <strong>@" + clean + "</strong>! (Temporary until the next followers list is uploaded)");
+        return true;
       }
 
       function updateActiveBuildProgress() {
@@ -8742,19 +8676,18 @@
           showStatusBanner("✅ Construction completed for <strong>@" + h + "</strong>!");
         });
 
-        // Builder Modal & Fail-Closed Verification
+        // Builder Modal (Instant Temporary House Build - No Validation Required)
         var builderModal = document.getElementById("builder-modal");
         var idInput = document.getElementById("builder-id-input");
-        var apiInput = document.getElementById("verify-api-input");
 
         function openBuilderModal(prefillHandle) {
           if (!BUILD_FEATURE_ENABLED) return;
-          if (prefillHandle) idInput.value = prefillHandle;
-          if (verifyApiUrl) apiInput.value = verifyApiUrl;
+          showBuilderError("");
+          idInput.value = prefillHandle ? String(prefillHandle) : "";
           builderModal.classList.remove("hidden");
-          if (idInput.value.trim()) {
-            verifyFollowFailClosed(idInput.value, function () {});
-          }
+          setTimeout(function () {
+            if (idInput) idInput.focus();
+          }, 40);
         }
 
         document.getElementById("open-builder-btn").addEventListener("click", function () {
@@ -8767,24 +8700,18 @@
         document.getElementById("cancel-builder-btn").addEventListener("click", function () {
           builderModal.classList.add("hidden");
         });
-
-        document.getElementById("recheck-follow-btn").addEventListener("click", function () {
-          verifyFollowFailClosed(idInput.value, function (res) {
-            if (res.verified) {
-              builderModal.classList.add("hidden");
-              startVerifiedHouseConstruction(idInput.value);
-            }
-          });
+        builderModal.addEventListener("click", function (ev) {
+          if (ev.target === builderModal) {
+            builderModal.classList.add("hidden");
+          }
         });
 
         document.getElementById("builder-form").addEventListener("submit", function (ev) {
           ev.preventDefault();
-          verifyFollowFailClosed(idInput.value, function (res) {
-            if (res.verified) {
-              builderModal.classList.add("hidden");
-              startVerifiedHouseConstruction(idInput.value);
-            }
-          });
+          if (startTemporaryHouseBuild(idInput.value)) {
+            idInput.value = "";
+            builderModal.classList.add("hidden");
+          }
         });
 
         // Pointer / Touch Drag + Pinch Zoom + Raycast Tap Selection
@@ -8945,21 +8872,12 @@
           syncCameraTransform();
         }, { passive: false });
 
-        // Handle URL query params (?verifyApi=... & ?buildUser=...&verified=1|0)
+        // Handle optional URL query param (?buildUser=... or ?user=...)
         var params = new URLSearchParams(window.location.search);
-        var savedApi = safeReadStorage(STORAGE_VERIFY_API, "");
-        verifyApiUrl = params.get("verifyApi") || savedApi || "";
-        if (verifyApiUrl) apiInput.value = verifyApiUrl;
-
-        var savedActive = safeReadStorage(STORAGE_ACTIVE_BUILD, null);
-        if (savedActive && savedActive.handle && (Date.now() - savedActive.startedAt) < BUILD_DURATION_MS) {
-          activeBuild = savedActive;
-          updateActiveBuildProgress();
-        }
+        safeWriteStorage(STORAGE_ACTIVE_BUILD, null);
 
         var urlBuildUser = normalizeHandle(params.get("buildUser") || params.get("user") || "");
-        var urlVerified = params.get("verified");
-        window.__sheruPendingBuild = urlBuildUser ? { user: urlBuildUser, verified: urlVerified } : null;
+        window.__sheruPendingBuild = urlBuildUser ? { user: urlBuildUser } : null;
       }
 
       function processPendingBuildParam() {
@@ -8967,14 +8885,7 @@
         var pending = window.__sheruPendingBuild;
         if (!pending || !pending.user) return;
         window.__sheruPendingBuild = null;
-        if (pending.verified === "1" || pending.verified === "true") {
-          startVerifiedHouseConstruction(pending.user);
-        } else {
-          openBuilderModal(pending.user);
-          showStatusBanner(
-            "🔒 <strong>@" + pending.user + "</strong> — Follow <strong>@sheru_team__</strong> and DM <strong>BUILD</strong> on Instagram to unlock house construction!"
-          );
-        }
+        startTemporaryHouseBuild(pending.user);
       }
 
       var appliedLiveFollowers = false;
@@ -8990,10 +8901,19 @@
           if (isLive) appliedLiveFollowers = true;
           appliedAnyFollowers = true;
 
-          if (replaceAll) {
+          var newSig = computeRosterSignature(extracted);
+          var prevSig = safeReadStorage(STORAGE_CUSTOM_ROSTER_SIG, "");
+          if (replaceAll || (isLive && prevSig && prevSig !== newSig)) {
             try {
               window.localStorage.removeItem(STORAGE_CUSTOM_VILLAS);
+              window.localStorage.removeItem(STORAGE_ACTIVE_BUILD);
             } catch (e) {}
+            activeBuild = null;
+            updateActiveBuildProgress();
+          }
+          activeRosterSignature = newSig;
+          if (isLive || replaceAll) {
+            safeWriteStorage(STORAGE_CUSTOM_ROSTER_SIG, newSig);
           }
 
           var prevBound = CITY_BOUND;
