@@ -384,6 +384,11 @@ async function commitFollowersToGithub(
     }
   } else if (getRes.status !== 404) {
     const errText = await getRes.text();
+    if (getRes.status === 403 && /Resource not accessible by personal access token/i.test(errText)) {
+      throw new Error(
+        'GitHub token permission error (403): Enable Repository permissions -> Contents: Read and write for this repo on your Fine-grained PAT (or use a Classic PAT with repo scope), update GITHUB_TOKEN in Vercel, and redeploy.',
+      );
+    }
     throw new Error(`GitHub lookup failed (${getRes.status}): ${errText.slice(0, 180)}`);
   }
 
@@ -407,6 +412,11 @@ async function commitFollowersToGithub(
 
   if (!putRes.ok) {
     const errText = await putRes.text();
+    if (putRes.status === 403 && /Resource not accessible by personal access token/i.test(errText)) {
+      throw new Error(
+        'GitHub token permission error (403): Enable Repository permissions -> Contents: Read and write for this repo on your Fine-grained PAT (or use a Classic PAT with repo scope), update GITHUB_TOKEN in Vercel, and redeploy.',
+      );
+    }
     throw new Error(`GitHub commit failed (${putRes.status}): ${errText.slice(0, 200)}`);
   }
 

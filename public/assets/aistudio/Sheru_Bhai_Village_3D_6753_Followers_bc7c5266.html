@@ -205,11 +205,20 @@
     <div>
       <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">City Landmarks &amp; Frontier</div>
       <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" data-landmark="sherubhai" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-300/60 text-[11px] font-bold text-amber-100 truncate">
+          👑 Sheru Bhai &amp; Car
+        </button>
         <button type="button" data-landmark="king" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[11px] font-bold text-amber-200 truncate">
-          👑 Aranmanai Palace
+          🏰 Aranmanai Palace
         </button>
         <button type="button" data-landmark="tower" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-300/45 text-[11px] font-bold text-yellow-200 truncate">
           🗼 Sheru City Tower
+        </button>
+        <button type="button" data-landmark="cricket" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-[11px] font-bold text-emerald-200 truncate">
+          🏏 Cricket Ground
+        </button>
+        <button type="button" data-landmark="playzone" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-[11px] font-bold text-sky-200 truncate">
+          ⚽ Kids Play Avenue
         </button>
         <button type="button" data-landmark="construction" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 text-[11px] font-bold text-orange-200 truncate">
           🚧 New Follower Sites
@@ -439,7 +448,7 @@
           "../../followers_1.json",
           "/followers_1.json",
           "./followers_1.json",
-          "/assets/aistudio/followers_1_3a2cd9c2.json"
+          "/assets/aistudio/followers_1_146b1a92.json"
         );
         return list;
       })();
@@ -706,10 +715,11 @@
         if (Math.abs(x) < 22 && z >= 82 && z <= 340) return true;
         // Monumental SHERU CITY Sky Tower plaza pad beside Royal Aranmanai Palace (34, -138)
         if (Math.abs(x - 34) < 28 && Math.abs(z + 138) < 28) return true;
-        // Outer landmark pads
+        // Outer landmark pads (HQ, Tea Kadai, Talkies, Sheru Cricket Stadium)
         if (Math.abs(x + 216) < 24 && Math.abs(z + 216) < 24) return true;
         if (Math.abs(x - 216) < 24 && Math.abs(z + 216) < 24) return true;
         if (Math.abs(x + 216) < 24 && Math.abs(z - 216) < 24) return true;
+        if (Math.abs(x - 216) < 30 && Math.abs(z - 216) < 30) return true;
 
         for (var i = 0; i < CITY_ROADS.length; i++) {
           if (Math.abs(x - CITY_ROADS[i]) < 14) return true;
@@ -1002,6 +1012,7 @@
       var constructionGroup = new THREE.Group();
       var landmarksGroup = new THREE.Group();
       var trafficGroup = new THREE.Group();
+      var peopleGroup = new THREE.Group();
       var decorGroup = new THREE.Group();
       var weatherGroup = new THREE.Group();
       var selectionGroup = new THREE.Group();
@@ -1013,6 +1024,7 @@
       scene.add(constructionGroup);
       scene.add(landmarksGroup);
       scene.add(trafficGroup);
+      scene.add(peopleGroup);
       scene.add(decorGroup);
       scene.add(weatherGroup);
       scene.add(selectionGroup);
@@ -1614,6 +1626,8 @@
           palaceWindowMat.emissiveIntensity = preset.palaceWinEm;
           if (towerWindowMat) towerWindowMat.emissiveIntensity = preset.palaceWinEm * 0.95;
           if (towerSkyBeamMat) towerSkyBeamMat.opacity = (mode === "night") ? 0.11 : (mode === "sunset" || mode === "rain" ? 0.045 : 0.0);
+          if (stadiumFloodMat) stadiumFloodMat.emissiveIntensity = (mode === "night") ? 2.8 : (mode === "day" ? 0.25 : 1.5);
+          if (stadiumBeamMat) stadiumBeamMat.opacity = (mode === "night") ? 0.10 : (mode === "sunset" || mode === "rain" ? 0.04 : 0.0);
           streetLampBulbMat.emissiveIntensity = preset.lampEm;
           for (var u = 0; u < palaceUplights.length; u++) palaceUplights[u].intensity = preset.uplightInt;
           rainFactor = preset.rainTarget;
@@ -1724,6 +1738,17 @@
           var targetBeamOp = (currentSkyMode === "night") ? 0.11 : (currentSkyMode === "sunset" || currentSkyMode === "rain" ? 0.045 : 0.0);
           towerSkyBeamMat.opacity += (targetBeamOp - towerSkyBeamMat.opacity) * k;
           if (sheruTowerSkyBeams) sheruTowerSkyBeams.visible = towerSkyBeamMat.opacity > 0.005;
+        }
+        if (stadiumFloodMat) {
+          var targetFloodEm = (currentSkyMode === "night") ? 2.8 : (currentSkyMode === "day" ? 0.25 : 1.5);
+          stadiumFloodMat.emissiveIntensity += (targetFloodEm - stadiumFloodMat.emissiveIntensity) * k;
+        }
+        if (stadiumBeamMat) {
+          var targetStBeamOp = (currentSkyMode === "night") ? 0.10 : (currentSkyMode === "sunset" || currentSkyMode === "rain" ? 0.04 : 0.0);
+          stadiumBeamMat.opacity += (targetStBeamOp - stadiumBeamMat.opacity) * k;
+          if (cricketSim && cricketSim.floodBeamsGroup) {
+            cricketSim.floodBeamsGroup.visible = stadiumBeamMat.opacity > 0.005;
+          }
         }
         streetLampBulbMat.emissiveIntensity += (preset.lampEm - streetLampBulbMat.emissiveIntensity) * k;
         for (var u = 0; u < palaceUplights.length; u++) {
@@ -1837,6 +1862,19 @@
       var sheruTowerHaloRing = null;
       var sheruTowerSkyBeams = null;
       var towerSkyBeamMat = null;
+      var stadiumFloodMat = null;
+      var stadiumBeamMat = null;
+      var cricketSim = null;
+      var palaceDoorLeftPivot = null;
+      var palaceDoorRightPivot = null;
+      var palaceFoyerGlowMat = null;
+      var sheruPalaceSim = null;
+      var sheruVipCarObj = null;
+      var streetLifeHitboxes = [];
+      var streetWalkers = [];
+      var streetCyclists = [];
+      var streetActivityGroups = [];
+      var celebrationBursts = [];
       var fountainJetDrops = [];
       var vehicles = [];
       var landmarks = [];
@@ -2355,10 +2393,45 @@
           pCap.position.set(px, 9.75, 14.2);
           palaceGroup.add(pCap);
         }
-        // Grand Arched Teakwood Royal Main Doors inside Portico
-        addBox(6.4, 6.2, 0.65, 0, 5.7, 5.1, marbleMat, true, true);
-        addBox(4.8, 5.4, 0.75, 0, 5.3, 5.2, teakMat, false, true);
-        addBox(0.28, 5.4, 0.82, 0, 5.3, 5.22, goldMat, false, false);
+        // Grand Arched Teakwood Royal Double Doors inside Portico (Hinged & Openable for Sheru Bhai!)
+        addBox(6.4, 6.2, 0.65, 0, 5.7, 4.95, marbleMat, true, true);
+        palaceFoyerGlowMat = new THREE.MeshStandardMaterial({
+          color: 0xfef3c7,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.72,
+          roughness: 0.35
+        });
+        addBox(4.75, 5.35, 0.20, 0, 5.28, 4.68, palaceFoyerGlowMat, false, false);
+
+        palaceDoorLeftPivot = new THREE.Group();
+        palaceDoorLeftPivot.position.set(-2.38, 2.57, 5.22);
+        var dLeafGeo = new THREE.BoxGeometry(2.34, 5.38, 0.24);
+        var dTrimGeo = new THREE.BoxGeometry(1.75, 4.55, 0.28);
+        var dKnobGeo = new THREE.TorusGeometry(0.16, 0.035, 6, 12);
+
+        var leftDoorLeaf = new THREE.Mesh(dLeafGeo, teakMat);
+        leftDoorLeaf.position.set(1.17, 2.69, 0);
+        var leftDoorTrim = new THREE.Mesh(dTrimGeo, goldMat);
+        leftDoorTrim.position.set(1.17, 2.69, 0.02);
+        var leftDoorInner = new THREE.Mesh(new THREE.BoxGeometry(1.48, 4.25, 0.31), teakMat);
+        leftDoorInner.position.set(1.17, 2.69, 0.02);
+        var leftDoorRing = new THREE.Mesh(dKnobGeo, brightGoldMat);
+        leftDoorRing.position.set(2.05, 2.35, 0.16);
+        palaceDoorLeftPivot.add(leftDoorLeaf, leftDoorTrim, leftDoorInner, leftDoorRing);
+        palaceGroup.add(palaceDoorLeftPivot);
+
+        palaceDoorRightPivot = new THREE.Group();
+        palaceDoorRightPivot.position.set(2.38, 2.57, 5.22);
+        var rightDoorLeaf = new THREE.Mesh(dLeafGeo, teakMat);
+        rightDoorLeaf.position.set(-1.17, 2.69, 0);
+        var rightDoorTrim = new THREE.Mesh(dTrimGeo, goldMat);
+        rightDoorTrim.position.set(-1.17, 2.69, 0.02);
+        var rightDoorInner = new THREE.Mesh(new THREE.BoxGeometry(1.48, 4.25, 0.31), teakMat);
+        rightDoorInner.position.set(-1.17, 2.69, 0.02);
+        var rightDoorRing = new THREE.Mesh(dKnobGeo, brightGoldMat);
+        rightDoorRing.position.set(-2.05, 2.35, 0.16);
+        palaceDoorRightPivot.add(rightDoorLeaf, rightDoorTrim, rightDoorInner, rightDoorRing);
+        palaceGroup.add(palaceDoorRightPivot);
 
         // 6. Second Floor Royal Durbar Hall, Wrap-Around Balcony & Central Jharokha
         addBox(42, 6.6, 26, 0, 14.8, -12, creamPalaceMat, true, true);
@@ -2555,41 +2628,44 @@
           var guard = new THREE.Group();
           guard.position.set(gx, 0.38, gz);
 
-          var legs = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.95, 8), darkBronzeMat);
-          legs.position.y = 0.48;
-          guard.add(legs);
+          var guardPerson = createArticulatedPerson({
+            scale: 1.24,
+            shirtColor: 0x162238,
+            pantsColor: 0x0f172a,
+            skinColor: 0xd99b6c,
+            hairColor: 0x181310,
+            shoeColor: 0x090d14,
+            longSleeves: true,
+            shorts: false,
+            headgear: "beret",
+            capColor: 0xb91c1c,
+            hasSash: true
+          });
+          guardPerson.leftArm.rotation.x = -0.62;
+          guardPerson.leftArm.rotation.z = -0.22;
+          guardPerson.rightArm.rotation.x = -0.82;
+          guardPerson.rightArm.rotation.z = 0.08;
+          guard.add(guardPerson.root);
 
-          var body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 1.05, 8), uniformMat);
-          body.position.y = 1.42;
-          setShadows(body, true, false);
-          guard.add(body);
-
-          var sash = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.48), goldMat);
-          sash.position.y = 1.85;
-          guard.add(sash);
-
-          var head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 8), skinMat);
-          head.position.y = 2.24;
-          guard.add(head);
-
-          var beret = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.18, 10), capMat);
-          beret.position.y = 2.50;
-          guard.add(beret);
-
-          var rifle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 1.4), rifleMat);
-          rifle.position.set(0.38, 1.48, 0.45);
+          var rifle = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 1.42), rifleMat);
+          rifle.position.set(0.34, 1.54, 0.56);
           guard.add(rifle);
 
           var laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 11.5, 6), laserMat);
           laserBeam.rotation.x = Math.PI / 2;
-          laserBeam.position.set(0.38, 1.48, 6.8);
+          laserBeam.position.set(0.34, 1.54, 6.95);
           guard.add(laserBeam);
           laserLines.push(laserBeam);
 
           palaceGroup.add(guard);
         }
 
-        // 11. 6 Detailed Glossy PBR Luxury Cars & Escort SUVs in Palace Forecourt
+        // 11. Sheru Bhai's Bespoke Royal Flagship VIP Car (SHERU 01) + Palace Escort Fleet
+        sheruVipCarObj = buildSheruVipFlagshipCar();
+        sheruVipCarObj.root.position.set(4.15, 0.42, 31.6);
+        sheruVipCarObj.root.rotation.y = -0.56;
+        palaceGroup.add(sheruVipCarObj.root);
+
         var fleetSpecs = [
           { x: 22, z: 33, color: 0x111827, suv: true, rot: -0.15 },
           { x: 30, z: 33, color: 0xf8fafc, suv: false, rot: -0.15 },
@@ -2700,105 +2776,899 @@
       // =========================================================================
       // 8. MULTI-PART PBR VEHICLES, 3D CITY INFRASTRUCTURE, LANDMARKS & SKYLINE
       // =========================================================================
+      var vehicleAssetCache = null;
+
+      function ensureVehicleAssets() {
+        if (vehicleAssetCache) return vehicleAssetCache;
+
+        function makeSideProfileGeo(pts, width, bevelSize, bevelThick) {
+          var shape = new THREE.Shape();
+          shape.moveTo(pts[0][0], pts[0][1]);
+          for (var i = 1; i < pts.length; i++) {
+            shape.lineTo(pts[i][0], pts[i][1]);
+          }
+          shape.closePath();
+          var geo = new THREE.ExtrudeGeometry(shape, {
+            depth: width,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: bevelSize,
+            bevelThickness: bevelThick
+          });
+          geo.translate(0, 0, -width * 0.5);
+          geo.rotateY(-Math.PI / 2);
+          geo.computeVertexNormals();
+          return geo;
+        }
+
+        function createBusSignTexture() {
+          var c = document.createElement("canvas");
+          c.width = 512;
+          c.height = 96;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, 512, 96);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(4, 4, 504, 88);
+          ctx.font = "900 40px system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.shadowColor = "rgba(251, 191, 36, 0.85)";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "#fde047";
+          ctx.fillText("SHERU CITY EXPRESS", 256, 50);
+          var tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        function createLicensePlateTexture() {
+          var c = document.createElement("canvas");
+          c.width = 128;
+          c.height = 40;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(0, 0, 128, 40);
+          ctx.fillStyle = "#1d4ed8";
+          ctx.fillRect(0, 0, 16, 40);
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(2, 2, 124, 36);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "900 18px monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("TN 01 SH", 72, 21);
+          var tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          return tex;
+        }
+
+        // 1. Sleek Aerodynamic Sedan Profiles
+        var sedanBodyGeo = makeSideProfileGeo([
+          [-2.32, 0.30], [-2.36, 0.62], [-2.28, 0.92], [-1.52, 0.94],
+          [0.98, 0.92], [2.22, 0.80], [2.38, 0.56], [2.34, 0.28],
+          [1.88, 0.26], [1.78, 0.78], [1.10, 0.78], [1.00, 0.26],
+          [-1.00, 0.26], [-1.10, 0.78], [-1.78, 0.78], [-1.88, 0.26]
+        ], 1.84, 0.05, 0.07);
+
+        var sedanCabinGeo = makeSideProfileGeo([
+          [-1.56, 0.90], [-0.88, 1.44], [0.24, 1.45], [0.96, 0.90]
+        ], 1.50, 0.05, 0.06);
+
+        var sedanRoofGeo = makeSideProfileGeo([
+          [-0.90, 1.41], [-0.82, 1.49], [0.20, 1.50], [0.30, 1.41]
+        ], 1.46, 0.03, 0.04);
+
+        // 2. Muscular Tall SUV Profiles
+        var suvBodyGeo = makeSideProfileGeo([
+          [-2.44, 0.36], [-2.48, 1.06], [1.06, 1.08], [2.36, 1.00],
+          [2.48, 0.72], [2.44, 0.36], [2.00, 0.34], [1.90, 0.92],
+          [1.14, 0.92], [1.04, 0.34], [-1.04, 0.34], [-1.14, 0.92],
+          [-1.90, 0.92], [-2.00, 0.34]
+        ], 1.98, 0.06, 0.08);
+
+        var suvCabinGeo = makeSideProfileGeo([
+          [-2.36, 1.04], [-2.06, 1.80], [0.46, 1.82], [1.06, 1.04]
+        ], 1.72, 0.05, 0.06);
+
+        var suvRoofGeo = makeSideProfileGeo([
+          [-2.08, 1.77], [-2.00, 1.87], [0.42, 1.88], [0.52, 1.77]
+        ], 1.68, 0.03, 0.04);
+
+        // 3. Modern Metropolitan Express Bus Profile (9.2m x 2.66m x 3.22m)
+        var busBodyGeo = makeSideProfileGeo([
+          [-4.58, 0.42], [-4.60, 2.94], [-4.38, 3.18], [4.16, 3.18],
+          [4.46, 2.90], [4.64, 1.24], [4.60, 0.42], [3.44, 0.40],
+          [3.34, 1.08], [2.36, 1.08], [2.26, 0.40], [-2.26, 0.40],
+          [-2.36, 1.08], [-3.34, 1.08], [-3.44, 0.40]
+        ], 2.50, 0.06, 0.08);
+
+        // 4. Authentic Curved South Indian Auto-Rickshaw Profiles
+        var autoLowerGeo = makeSideProfileGeo([
+          [-1.38, 0.36], [-1.36, 0.96], [-0.46, 0.96], [-0.40, 0.44],
+          [0.36, 0.44], [0.46, 0.94], [1.16, 1.02], [1.44, 0.80],
+          [1.42, 0.34], [0.76, 0.34], [-0.46, 0.34], [-0.54, 0.68],
+          [-1.14, 0.68], [-1.22, 0.34]
+        ], 1.36, 0.04, 0.05);
+
+        var autoCanopyGeo = makeSideProfileGeo([
+          [-1.36, 0.94], [-1.34, 1.74], [-0.90, 1.92], [0.58, 1.92],
+          [0.98, 1.74], [0.88, 1.64], [-1.20, 1.64], [-1.24, 0.94]
+        ], 1.34, 0.04, 0.05);
+
+        vehicleAssetCache = {
+          sedanBody: sedanBodyGeo,
+          sedanCabin: sedanCabinGeo,
+          sedanRoof: sedanRoofGeo,
+          suvBody: suvBodyGeo,
+          suvCabin: suvCabinGeo,
+          suvRoof: suvRoofGeo,
+          busBody: busBodyGeo,
+          autoLower: autoLowerGeo,
+          autoCanopy: autoCanopyGeo,
+          busSignTex: createBusSignTexture(),
+          plateTex: createLicensePlateTexture(),
+          glassMat: new THREE.MeshStandardMaterial({ color: 0x0f1d2e, roughness: 0.07, metalness: 0.88 }),
+          busNightGlassMat: new THREE.MeshStandardMaterial({
+            color: 0x16263b,
+            roughness: 0.12,
+            metalness: 0.72,
+            emissive: 0xffc86b,
+            emissiveIntensity: 0.24
+          }),
+          tireMat: new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.88, metalness: 0.06 }),
+          rimMat: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.88 }),
+          brakeMat: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.6 }),
+          chromeMat: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.16, metalness: 0.94 }),
+          darkTrimMat: new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.65, metalness: 0.22 }),
+          grilleMat: new THREE.MeshStandardMaterial({ color: 0x0f131a, roughness: 0.55, metalness: 0.45 }),
+          headMat: new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: 0xfff6cc,
+            emissiveIntensity: 1.55,
+            roughness: 0.12
+          }),
+          drlMat: new THREE.MeshBasicMaterial({ color: 0xe0f2fe }),
+          tailMat: new THREE.MeshStandardMaterial({
+            color: 0xdc2626,
+            emissive: 0xef4444,
+            emissiveIntensity: 1.35,
+            roughness: 0.2
+          }),
+          amberMat: new THREE.MeshStandardMaterial({
+            color: 0xf59e0b,
+            emissive: 0xf59e0b,
+            emissiveIntensity: 1.1,
+            roughness: 0.25
+          }),
+          autoGreenMat: new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.34, metalness: 0.32 }),
+          autoYellowMat: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.12 }),
+          seatMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.82, metalness: 0.04 }),
+          whiteRoofMat: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.18 }),
+          plateMat: null,
+          busSignMat: null,
+          wheelGeos: {}
+        };
+        vehicleAssetCache.plateMat = new THREE.MeshBasicMaterial({ map: vehicleAssetCache.plateTex });
+        vehicleAssetCache.busSignMat = new THREE.MeshBasicMaterial({ map: vehicleAssetCache.busSignTex });
+        return vehicleAssetCache;
+      }
+
+      function buildWheelAssembly(radius, width, assets) {
+        var key = radius.toFixed(2) + "_" + width.toFixed(2);
+        var wg = assets.wheelGeos[key];
+        if (!wg) {
+          var tireG = new THREE.CylinderGeometry(radius, radius, width, 16);
+          tireG.rotateZ(Math.PI / 2);
+          var rimG = new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.02, 12);
+          rimG.rotateZ(Math.PI / 2);
+          var hubG = new THREE.CylinderGeometry(radius * 0.22, radius * 0.22, width + 0.05, 8);
+          hubG.rotateZ(Math.PI / 2);
+          var spokeG = new THREE.BoxGeometry(width + 0.035, radius * 1.12, radius * 0.13);
+          wg = { tire: tireG, rim: rimG, hub: hubG, spoke: spokeG };
+          assets.wheelGeos[key] = wg;
+        }
+        var wheelGroup = new THREE.Group();
+        wheelGroup.add(new THREE.Mesh(wg.tire, assets.tireMat));
+        wheelGroup.add(new THREE.Mesh(wg.rim, assets.brakeMat));
+        var sp1 = new THREE.Mesh(wg.spoke, assets.rimMat);
+        var sp2 = new THREE.Mesh(wg.spoke, assets.rimMat);
+        sp2.rotation.x = Math.PI / 3;
+        var sp3 = new THREE.Mesh(wg.spoke, assets.rimMat);
+        sp3.rotation.x = -Math.PI / 3;
+        wheelGroup.add(sp1, sp2, sp3);
+        wheelGroup.add(new THREE.Mesh(wg.hub, assets.chromeMat));
+        return wheelGroup;
+      }
+
       function buildDetailedVehicleMesh(bodyHex, kind) {
+        var a = ensureVehicleAssets();
         var g = new THREE.Group();
+        var wheels = [];
         var bodyMat = new THREE.MeshStandardMaterial({
           color: bodyHex,
-          roughness: 0.24,
-          metalness: 0.48
+          roughness: 0.22,
+          metalness: 0.56
         });
-        var glassMat = new THREE.MeshStandardMaterial({
-          color: 0x162436,
-          roughness: 0.08,
-          metalness: 0.82
-        });
-        var tireMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.85, metalness: 0.05 });
-        var rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.28, metalness: 0.85 });
-        var headMat = new THREE.MeshBasicMaterial({ color: 0xfff8c9 });
-        var tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
+        // -----------------------------------------------------------------
+        // A. AUTHENTIC SOUTH INDIAN AUTO-RICKSHAW
+        // -----------------------------------------------------------------
         if (kind === "auto") {
-          // Iconic South Indian Yellow-and-Dark-Green Auto-Rickshaw
-          var autoGreen = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.35, metalness: 0.3 });
-          var autoYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.2 });
-          var lower = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.78, 2.55), autoGreen);
-          lower.position.y = 0.68;
+          var lower = new THREE.Mesh(a.autoLower, a.autoGreenMat);
+          setShadows(lower, true, false);
           g.add(lower);
-          var canopy = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.86, 2.15), autoYellow);
-          canopy.position.set(0, 1.48, -0.1);
+
+          // Yellow signature body stripe
+          var stripe = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.12, 2.66), a.autoYellowMat);
+          stripe.position.set(0, 0.72, 0.02);
+          g.add(stripe);
+
+          // Sculpted arched yellow canvas canopy roof
+          var canopy = new THREE.Mesh(a.autoCanopy, a.autoYellowMat);
+          setShadows(canopy, true, false);
           g.add(canopy);
-          var windshield = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.56, 0.12), glassMat);
-          windshield.position.set(0, 1.38, 1.02);
-          g.add(windshield);
-          var head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 8), headMat);
-          head.rotation.x = Math.PI / 2;
-          head.position.set(0, 0.72, 1.30);
-          g.add(head);
-          var wPos = [[0, 0.32, 0.98], [-0.72, 0.32, -0.82], [0.72, 0.32, -0.82]];
-          for (var aw = 0; aw < wPos.length; aw++) {
-            var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 8), tireMat);
-            wh.rotation.z = Math.PI / 2;
-            wh.position.set(wPos[aw][0], wPos[aw][1], wPos[aw][2]);
-            g.add(wh);
+
+          // Sloped front windshield surround + tinted glass + wiper
+          var wsFrame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.72, 0.12), a.autoYellowMat);
+          wsFrame.position.set(0, 1.35, 1.05);
+          wsFrame.rotation.x = -0.22;
+          g.add(wsFrame);
+
+          var wsGlass = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.54, 0.14), a.glassMat);
+          wsGlass.position.set(0, 1.37, 1.06);
+          wsGlass.rotation.x = -0.22;
+          g.add(wsGlass);
+
+          // Open passenger doorway tubular steel support pillars
+          var pillarGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.78, 6);
+          var pillarSpots = [[-0.64, 1.30, 0.42], [0.64, 1.30, 0.42], [-0.64, 1.30, -0.44], [0.64, 1.30, -0.44]];
+          for (var ap = 0; ap < pillarSpots.length; ap++) {
+            var pil = new THREE.Mesh(pillarGeo, a.darkTrimMat);
+            pil.position.set(pillarSpots[ap][0], pillarSpots[ap][1], pillarSpots[ap][2]);
+            g.add(pil);
           }
+
+          // Visible interior passenger bench seat & driver saddle
+          var rearSeat = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.22, 0.56), a.seatMat);
+          rearSeat.position.set(0, 0.68, -0.82);
+          g.add(rearSeat);
+          var rearBack = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.52, 0.16), a.seatMat);
+          rearBack.position.set(0, 1.04, -1.06);
+          g.add(rearBack);
+          var driverSeat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 0.36), a.seatMat);
+          driverSeat.position.set(0, 0.80, 0.46);
+          g.add(driverSeat);
+
+          // Curved front fender over single front wheel + chrome front bumper
+          var frontFender = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.28, 10, 1, false, Math.PI * 0.05, Math.PI * 0.90), a.autoYellowMat);
+          frontFender.rotation.z = Math.PI / 2;
+          frontFender.position.set(0, 0.34, 1.04);
+          g.add(frontFender);
+
+          var frontBumper = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.38, 8), a.chromeMat);
+          frontBumper.rotation.z = Math.PI / 2;
+          frontBumper.position.set(0, 0.38, 1.48);
+          g.add(frontBumper);
+
+          // Classic round chrome-ring headlamp + amber indicators + tail lights
+          var headHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.14, 12), a.chromeMat);
+          headHousing.rotation.x = Math.PI / 2;
+          headHousing.position.set(0, 0.78, 1.44);
+          g.add(headHousing);
+          var headLens = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.16, 12), a.headMat);
+          headLens.rotation.x = Math.PI / 2;
+          headLens.position.set(0, 0.78, 1.46);
+          g.add(headLens);
+
+          var indGeo = new THREE.BoxGeometry(0.14, 0.09, 0.08);
+          var indL = new THREE.Mesh(indGeo, a.amberMat);
+          indL.position.set(-0.56, 0.80, 1.38);
+          var indR = new THREE.Mesh(indGeo, a.amberMat);
+          indR.position.set(0.56, 0.80, 1.38);
+          g.add(indL, indR);
+
+          var tailGeo = new THREE.BoxGeometry(0.24, 0.12, 0.08);
+          var tlL = new THREE.Mesh(tailGeo, a.tailMat);
+          tlL.position.set(-0.50, 0.62, -1.42);
+          var tlR = new THREE.Mesh(tailGeo, a.tailMat);
+          tlR.position.set(0.50, 0.62, -1.42);
+          g.add(tlL, tlR);
+
+          // 3 Spinning Auto Wheels
+          var autoWheels = [[0, 0.30, 1.04], [-0.68, 0.30, -0.84], [0.68, 0.30, -0.84]];
+          for (var aw = 0; aw < autoWheels.length; aw++) {
+            var wMesh = buildWheelAssembly(0.30, 0.20, a);
+            wMesh.position.set(autoWheels[aw][0], autoWheels[aw][1], autoWheels[aw][2]);
+            g.add(wMesh);
+            wheels.push(wMesh);
+          }
+          g.userData.wheels = wheels;
+          g.userData.wheelRadius = 0.30;
           return g;
         }
 
-        var isBus = kind === "bus";
-        var isSuv = kind === "suv";
-        var w = isBus ? 2.65 : 2.12;
-        var l = isBus ? 8.2 : (isSuv ? 4.9 : 4.55);
-        var h1 = isBus ? 2.45 : (isSuv ? 1.02 : 0.82);
+        // -----------------------------------------------------------------
+        // B. MODERN METROPOLITAN / EXPRESS CITY BUS
+        // -----------------------------------------------------------------
+        if (kind === "bus") {
+          var busBody = new THREE.Mesh(a.busBody, bodyMat);
+          setShadows(busBody, true, false);
+          g.add(busBody);
 
-        var chassis = new THREE.Mesh(new THREE.BoxGeometry(w, h1, l), bodyMat);
-        chassis.position.y = 0.44 + h1 / 2;
-        setShadows(chassis, true, false);
-        g.add(chassis);
+          // White upper roof crown + twin aerodynamic AC condenser units
+          var roofSkin = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.09, 8.35), a.whiteRoofMat);
+          roofSkin.position.set(0, 3.23, -0.10);
+          g.add(roofSkin);
 
-        if (!isBus) {
-          var roofTop = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.14, l * 0.50), bodyMat);
-          roofTop.position.set(0, 0.44 + h1 + (isSuv ? 0.76 : 0.64), -0.18);
-          g.add(roofTop);
+          var acUnitGeo = new THREE.BoxGeometry(1.56, 0.28, 2.25);
+          var acFront = new THREE.Mesh(acUnitGeo, a.whiteRoofMat);
+          acFront.position.set(0, 3.38, 1.35);
+          var acRear = new THREE.Mesh(acUnitGeo, a.whiteRoofMat);
+          acRear.position.set(0, 3.38, -1.75);
+          g.add(acFront, acRear);
 
-          var cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, isSuv ? 0.74 : 0.62, l * 0.54), glassMat);
-          cabin.position.set(0, 0.44 + h1 + (isSuv ? 0.36 : 0.30), -0.18);
-          g.add(cabin);
-        } else {
-          var busWindows = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.92, l * 0.86), glassMat);
-          busWindows.position.set(0, 1.98, 0.12);
-          g.add(busWindows);
-          var busStripe = new THREE.Mesh(new THREE.BoxGeometry(w * 1.03, 0.24, l * 0.98), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }));
-          busStripe.position.set(0, 1.18, 0);
-          g.add(busStripe);
+          var acVentGeo = new THREE.BoxGeometry(1.32, 0.06, 1.92);
+          var acVent1 = new THREE.Mesh(acVentGeo, a.grilleMat);
+          acVent1.position.set(0, 3.53, 1.35);
+          var acVent2 = new THREE.Mesh(acVentGeo, a.grilleMat);
+          acVent2.position.set(0, 3.53, -1.75);
+          g.add(acVent1, acVent2);
+
+          // Contrasting metallic express livery stripes along both sides
+          var stripeBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.32, metalness: 0.42 });
+          var liveryBand = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 8.98), stripeBlueMat);
+          liveryBand.position.set(0, 1.24, 0.0);
+          g.add(liveryBand);
+
+          var goldPin = new THREE.Mesh(new THREE.BoxGeometry(2.70, 0.08, 8.96), a.chromeMat);
+          goldPin.position.set(0, 1.46, 0.0);
+          g.add(goldPin);
+
+          // Dark recessed side window belt with warm night interior glow + 6 window mullions
+          var sideGlassBelt = new THREE.Mesh(new THREE.BoxGeometry(2.68, 1.12, 7.65), a.busNightGlassMat);
+          sideGlassBelt.position.set(0, 2.18, -0.18);
+          g.add(sideGlassBelt);
+
+          var mullionGeo = new THREE.BoxGeometry(2.71, 1.16, 0.13);
+          for (var bm = -3.45; bm <= 3.45; bm += 1.15) {
+            var mul = new THREE.Mesh(mullionGeo, a.darkTrimMat);
+            mul.position.set(0, 2.18, bm);
+            g.add(mul);
+          }
+
+          // Front & rear folding entry doors on curb side (-X)
+          var doorFrameGeo = new THREE.BoxGeometry(0.10, 2.18, 1.02);
+          var doorGlassGeo = new THREE.BoxGeometry(0.12, 1.54, 0.78);
+          var doorZs = [3.68, -0.85];
+          for (var bd = 0; bd < doorZs.length; bd++) {
+            var df = new THREE.Mesh(doorFrameGeo, a.darkTrimMat);
+            df.position.set(-1.31, 1.62, doorZs[bd]);
+            var dg = new THREE.Mesh(doorGlassGeo, a.busNightGlassMat);
+            dg.position.set(-1.32, 1.84, doorZs[bd]);
+            g.add(df, dg);
+          }
+
+          // Panoramic raked front windshield + center pillar + wiper blades
+          var busWindshield = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.36, 0.14), a.glassMat);
+          busWindshield.position.set(0, 2.02, 4.54);
+          busWindshield.rotation.x = -0.11;
+          g.add(busWindshield);
+
+          var wsCenter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.38, 0.16), a.darkTrimMat);
+          wsCenter.position.set(0, 2.02, 4.55);
+          wsCenter.rotation.x = -0.11;
+          g.add(wsCenter);
+
+          // Illuminated Amber LED Destination Marquee ("SHERU CITY EXPRESS")
+          var ledBox = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.36, 0.12), a.darkTrimMat);
+          ledBox.position.set(0, 2.86, 4.44);
+          ledBox.rotation.x = -0.12;
+          g.add(ledBox);
+          var ledFace = new THREE.Mesh(new THREE.PlaneGeometry(2.04, 0.30), a.busSignMat);
+          ledFace.position.set(0, 2.86, 4.51);
+          ledFace.rotation.x = -0.12;
+          g.add(ledFace);
+
+          // Rabbit-ear long bus side mirrors
+          var armGeo = new THREE.BoxGeometry(0.10, 0.08, 0.42);
+          var mirrorHeadGeo = new THREE.BoxGeometry(0.14, 0.44, 0.18);
+          var mirrorSides = [-1.42, 1.42];
+          for (var ms = 0; ms < mirrorSides.length; ms++) {
+            var sx = mirrorSides[ms];
+            var mArm = new THREE.Mesh(armGeo, a.darkTrimMat);
+            mArm.position.set(sx * 0.96, 2.48, 4.62);
+            var mHead = new THREE.Mesh(mirrorHeadGeo, a.darkTrimMat);
+            mHead.position.set(sx, 2.24, 4.82);
+            g.add(mArm, mHead);
+          }
+
+          // Front grille, heavy bumpers, dual LED headlights, fog lamps, rear tail clusters & plate
+          var bGrille = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.36, 0.10), a.grilleMat);
+          bGrille.position.set(0, 0.94, 4.65);
+          g.add(bGrille);
+
+          var fBumper = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 0.24), a.darkTrimMat);
+          fBumper.position.set(0, 0.56, 4.64);
+          var rBumper = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.34, 0.24), a.darkTrimMat);
+          rBumper.position.set(0, 0.56, -4.64);
+          g.add(fBumper, rBumper);
+
+          var bHeadGeo = new THREE.BoxGeometry(0.46, 0.20, 0.12);
+          var bHlL = new THREE.Mesh(bHeadGeo, a.headMat);
+          bHlL.position.set(-0.92, 0.94, 4.66);
+          var bHlR = new THREE.Mesh(bHeadGeo, a.headMat);
+          bHlR.position.set(0.92, 0.94, 4.66);
+          g.add(bHlL, bHlR);
+
+          var bTurnGeo = new THREE.BoxGeometry(0.24, 0.14, 0.12);
+          var bTnL = new THREE.Mesh(bTurnGeo, a.amberMat);
+          bTnL.position.set(-1.08, 1.14, 4.65);
+          var bTnR = new THREE.Mesh(bTurnGeo, a.amberMat);
+          bTnR.position.set(1.08, 1.14, 4.65);
+          g.add(bTnL, bTnR);
+
+          var bRearGlass = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.92, 0.10), a.glassMat);
+          bRearGlass.position.set(0, 2.28, -4.64);
+          g.add(bRearGlass);
+
+          var bTailGeo = new THREE.BoxGeometry(0.26, 0.64, 0.12);
+          var bTlL = new THREE.Mesh(bTailGeo, a.tailMat);
+          bTlL.position.set(-1.06, 1.10, -4.66);
+          var bTlR = new THREE.Mesh(bTailGeo, a.tailMat);
+          bTlR.position.set(1.06, 1.10, -4.66);
+          g.add(bTlL, bTlR);
+
+          var bMarkerGeo = new THREE.BoxGeometry(0.20, 0.10, 0.10);
+          var mL = new THREE.Mesh(bMarkerGeo, a.tailMat);
+          mL.position.set(-1.06, 3.04, -4.62);
+          var mR = new THREE.Mesh(bMarkerGeo, a.tailMat);
+          mR.position.set(1.06, 3.04, -4.62);
+          g.add(mL, mR);
+
+          var bPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.20), a.plateMat);
+          bPlate.position.set(0, 0.60, 4.77);
+          g.add(bPlate);
+
+          // 4 Spinning Heavy-Duty Bus Wheels
+          var busWheelZ = [-2.85, 2.85];
+          var busWheelX = [-1.18, 1.18];
+          for (var bwz = 0; bwz < busWheelZ.length; bwz++) {
+            for (var bwx = 0; bwx < busWheelX.length; bwx++) {
+              var bwh = buildWheelAssembly(0.50, 0.36, a);
+              bwh.position.set(busWheelX[bwx], 0.50, busWheelZ[bwz]);
+              g.add(bwh);
+              wheels.push(bwh);
+            }
+          }
+          g.userData.wheels = wheels;
+          g.userData.wheelRadius = 0.50;
+          return g;
         }
 
-        var hlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.12), headMat);
-        hlLeft.position.set(-w * 0.32, 0.78, l / 2 + 0.03);
-        g.add(hlLeft);
-        var hlRight = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.12), headMat);
-        hlRight.position.set(w * 0.32, 0.78, l / 2 + 0.03);
-        g.add(hlRight);
+        // -----------------------------------------------------------------
+        // C. SCULPTED MODERN SEDAN & MUSCULAR SUV
+        // -----------------------------------------------------------------
+        var isSuv = kind === "suv";
+        var bodyMesh = new THREE.Mesh(isSuv ? a.suvBody : a.sedanBody, bodyMat);
+        setShadows(bodyMesh, true, false);
+        g.add(bodyMesh);
 
-        var tl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, 0.20, 0.12), tailMat);
-        tl.position.set(0, 0.82, -l / 2 - 0.03);
-        g.add(tl);
+        var cabinMesh = new THREE.Mesh(isSuv ? a.suvCabin : a.sedanCabin, a.glassMat);
+        g.add(cabinMesh);
 
-        var wheelZ = isBus ? [-2.6, 2.6] : [-1.42, 1.42];
-        var wheelX = [-w * 0.49, w * 0.49];
+        var roofMesh = new THREE.Mesh(isSuv ? a.suvRoof : a.sedanRoof, bodyMat);
+        setShadows(roofMesh, true, false);
+        g.add(roofMesh);
+
+        var halfW = isSuv ? 1.07 : 0.98;
+        var frontZ = isSuv ? 2.52 : 2.40;
+        var rearZ = isSuv ? -2.50 : -2.38;
+
+        // Window B-Pillar & C-Pillar dividers
+        var pillarH = isSuv ? 0.74 : 0.54;
+        var pillarY = isSuv ? 1.44 : 1.18;
+        var bPillar = new THREE.Mesh(new THREE.BoxGeometry((isSuv ? 1.84 : 1.62), pillarH, 0.14), a.darkTrimMat);
+        bPillar.position.set(0, pillarY, isSuv ? -0.15 : -0.18);
+        g.add(bPillar);
+
+        if (isSuv) {
+          var cPillar = new THREE.Mesh(new THREE.BoxGeometry(1.84, pillarH, 0.18), bodyMat);
+          cPillar.position.set(0, pillarY, -1.24);
+          g.add(cPillar);
+
+          // Twin metallic SUV roof rails + side running boards + lower cladding
+          var railGeo = new THREE.BoxGeometry(0.08, 0.09, 2.15);
+          var railL = new THREE.Mesh(railGeo, a.chromeMat);
+          railL.position.set(-0.74, 1.94, -0.78);
+          var railR = new THREE.Mesh(railGeo, a.chromeMat);
+          railR.position.set(0.74, 1.94, -0.78);
+          g.add(railL, railR);
+
+          var stepGeo = new THREE.BoxGeometry(0.18, 0.08, 2.05);
+          var stepL = new THREE.Mesh(stepGeo, a.darkTrimMat);
+          stepL.position.set(-1.08, 0.34, 0);
+          var stepR = new THREE.Mesh(stepGeo, a.darkTrimMat);
+          stepR.position.set(1.08, 0.34, 0);
+          g.add(stepL, stepR);
+
+          // Front & rear silver skid plates
+          var skidF = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 0.14), a.chromeMat);
+          skidF.position.set(0, 0.40, frontZ + 0.02);
+          var skidR = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.16, 0.14), a.chromeMat);
+          skidR.position.set(0, 0.40, rearZ - 0.02);
+          g.add(skidF, skidR);
+        } else {
+          // Subtle rear sport trunk lip spoiler + shark-fin antenna
+          var spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.07, 0.18), a.darkTrimMat);
+          spoiler.position.set(0, 0.99, -2.26);
+          g.add(spoiler);
+
+          var fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.22), bodyMat);
+          fin.position.set(0, 1.54, -0.68);
+          g.add(fin);
+        }
+
+        // Aerodynamic Side Mirrors on stalks
+        var mirGeo = new THREE.BoxGeometry(0.24, 0.13, 0.18);
+        var mirY = isSuv ? 1.18 : 1.00;
+        var mirZ = isSuv ? 0.72 : 0.62;
+        var mirL = new THREE.Mesh(mirGeo, bodyMat);
+        mirL.position.set(-(halfW + 0.04), mirY, mirZ);
+        var mirR = new THREE.Mesh(mirGeo, bodyMat);
+        mirR.position.set(halfW + 0.04, mirY, mirZ);
+        g.add(mirL, mirR);
+
+        // Chrome Door Handles
+        var handleGeo = new THREE.BoxGeometry(0.06, 0.05, 0.20);
+        var hY = isSuv ? 0.96 : 0.80;
+        var hZs = [0.22, -0.68];
+        for (var hi = 0; hi < hZs.length; hi++) {
+          var hL = new THREE.Mesh(handleGeo, a.chromeMat);
+          hL.position.set(-halfW - 0.01, hY, hZs[hi]);
+          var hR = new THREE.Mesh(handleGeo, a.chromeMat);
+          hR.position.set(halfW + 0.01, hY, hZs[hi]);
+          g.add(hL, hR);
+        }
+
+        // Front Radiator Grille + Chrome Bar + Bumpers
+        var grilleH = isSuv ? 0.34 : 0.24;
+        var grilleY = isSuv ? 0.76 : 0.58;
+        var grille = new THREE.Mesh(new THREE.BoxGeometry(isSuv ? 1.18 : 1.08, grilleH, 0.10), a.grilleMat);
+        grille.position.set(0, grilleY, frontZ);
+        g.add(grille);
+
+        var grilleBar = new THREE.Mesh(new THREE.BoxGeometry(isSuv ? 1.12 : 1.02, 0.05, 0.12), a.chromeMat);
+        grilleBar.position.set(0, grilleY + 0.04, frontZ + 0.01);
+        g.add(grilleBar);
+
+        // Glowing LED Headlamps + Crisp White DRL Strips
+        var hlY = isSuv ? 0.84 : 0.66;
+        var hlX = isSuv ? 0.76 : 0.68;
+        var hlGeo = new THREE.BoxGeometry(0.42, isSuv ? 0.18 : 0.14, 0.14);
+        var hlL = new THREE.Mesh(hlGeo, a.headMat);
+        hlL.position.set(-hlX, hlY, frontZ - 0.02);
+        var hlR = new THREE.Mesh(hlGeo, a.headMat);
+        hlR.position.set(hlX, hlY, frontZ - 0.02);
+        g.add(hlL, hlR);
+
+        var drlGeo = new THREE.BoxGeometry(0.44, 0.04, 0.15);
+        var drlL = new THREE.Mesh(drlGeo, a.drlMat);
+        drlL.position.set(-hlX, hlY + (isSuv ? 0.10 : 0.08), frontZ - 0.01);
+        var drlR = new THREE.Mesh(drlGeo, a.drlMat);
+        drlR.position.set(hlX, hlY + (isSuv ? 0.10 : 0.08), frontZ - 0.01);
+        g.add(drlL, drlR);
+
+        // Rear Full-Width Glowing LED Tail-Light Bar + License Plate + Twin Chrome Exhausts
+        var tlY = isSuv ? 0.90 : 0.76;
+        var tailBar = new THREE.Mesh(new THREE.BoxGeometry(isSuv ? 1.92 : 1.78, 0.14, 0.12), a.tailMat);
+        tailBar.position.set(0, tlY, rearZ);
+        g.add(tailBar);
+
+        var plateF = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.16), a.plateMat);
+        plateF.position.set(0, isSuv ? 0.54 : 0.40, frontZ + 0.06);
+        g.add(plateF);
+        var plateR = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.16), a.plateMat);
+        plateR.position.set(0, isSuv ? 0.64 : 0.52, rearZ - 0.07);
+        plateR.rotation.y = Math.PI;
+        g.add(plateR);
+
+        var exGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.14, 8);
+        exGeo.rotateX(Math.PI / 2);
+        var exL = new THREE.Mesh(exGeo, a.chromeMat);
+        exL.position.set(-0.56, isSuv ? 0.38 : 0.30, rearZ - 0.03);
+        var exR = new THREE.Mesh(exGeo, a.chromeMat);
+        exR.position.set(0.56, isSuv ? 0.38 : 0.30, rearZ - 0.03);
+        g.add(exL, exR);
+
+        // 4 Spinning 5-Spoke Alloy Wheels tucked cleanly into sculpted wheel arches
+        var wRadius = isSuv ? 0.43 : 0.36;
+        var wThick = isSuv ? 0.30 : 0.25;
+        var wheelZ = isSuv ? [-1.52, 1.52] : [-1.44, 1.44];
+        var wheelX = isSuv ? [-0.98, 0.98] : [-0.90, 0.90];
         for (var wz = 0; wz < wheelZ.length; wz++) {
           for (var wx = 0; wx < wheelX.length; wx++) {
-            var wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 10), tireMat);
-            wheel.rotation.z = Math.PI / 2;
-            wheel.position.set(wheelX[wx], 0.42, wheelZ[wz]);
-            g.add(wheel);
-
-            var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.34, 8), rimMat);
-            hub.rotation.z = Math.PI / 2;
-            hub.position.set(wheelX[wx], 0.42, wheelZ[wz]);
-            g.add(hub);
+            var wh = buildWheelAssembly(wRadius, wThick, a);
+            wh.position.set(wheelX[wx], wRadius, wheelZ[wz]);
+            g.add(wh);
+            wheels.push(wh);
           }
         }
+        g.userData.wheels = wheels;
+        g.userData.wheelRadius = wRadius;
         return g;
+      }
+
+      // Bespoke Ultra-Luxury Royal Flagship Limousine for Sheru Bhai ("SHERU 01")
+      function buildSheruVipFlagshipCar() {
+        var a = ensureVehicleAssets();
+        var root = new THREE.Group();
+
+        function makeLimoGeo(pts, width, bSize, bThick) {
+          var sh = new THREE.Shape();
+          sh.moveTo(pts[0][0], pts[0][1]);
+          for (var i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+          sh.closePath();
+          var g = new THREE.ExtrudeGeometry(sh, {
+            depth: width,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: bSize,
+            bevelThickness: bThick
+          });
+          g.translate(0, 0, -width * 0.5);
+          g.rotateY(-Math.PI / 2);
+          g.computeVertexNormals();
+          return g;
+        }
+
+        function createSheruPlateTex() {
+          var c = document.createElement("canvas");
+          c.width = 256;
+          c.height = 64;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = "#090d16";
+          ctx.fillRect(0, 0, 256, 64);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(3, 3, 250, 58);
+          ctx.fillStyle = "#fde047";
+          ctx.font = "900 30px system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("SHERU 01", 128, 34);
+          var t = new THREE.CanvasTexture(c);
+          t.encoding = THREE.sRGBEncoding;
+          return t;
+        }
+
+        var obsidianMat = new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.12, metalness: 0.78 });
+        var royalGoldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.18, metalness: 0.88 });
+        var champagneMat = new THREE.MeshStandardMaterial({ color: 0xf2cb6b, roughness: 0.20, metalness: 0.82 });
+        var darkPrivacyGlass = new THREE.MeshStandardMaterial({ color: 0x091321, roughness: 0.05, metalness: 0.94 });
+        var vipHeadMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xfff8dc,
+          emissiveIntensity: 2.0,
+          roughness: 0.08
+        });
+        var vipDrlMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
+        var vipTailMat = new THREE.MeshStandardMaterial({
+          color: 0xdc2626,
+          emissive: 0xef4444,
+          emissiveIntensity: 1.65,
+          roughness: 0.15
+        });
+        var sheruPlateMat = new THREE.MeshBasicMaterial({ map: createSheruPlateTex() });
+
+        // 1. Extended-Wheelbase Sculpted Royal Flagship Lower Body (5.85m long)
+        var lowerGeo = makeLimoGeo([
+          [-2.86, 0.30], [-2.92, 0.70], [-2.78, 1.04], [-1.72, 1.08],
+          [1.08, 1.08], [2.80, 1.04], [2.94, 0.86], [2.90, 0.30],
+          [2.26, 0.28], [2.16, 0.86], [1.46, 0.86], [1.36, 0.28],
+          [-1.36, 0.28], [-1.46, 0.86], [-2.16, 0.86], [-2.26, 0.28]
+        ], 1.98, 0.06, 0.08);
+        var lowerMesh = new THREE.Mesh(lowerGeo, obsidianMat);
+        setShadows(lowerMesh, true, true);
+        root.add(lowerMesh);
+
+        // Two-Tone Champagne-Gold Sculpted Hood Bonnet & Upper Belt Deck
+        var hoodGold = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.08, 1.80), champagneMat);
+        hoodGold.position.set(0, 1.11, 1.94);
+        root.add(hoodGold);
+
+        // Hand-Painted Royal Gold Coachline Pinstripe along both flanks + Chrome Rocker Sill
+        var coachline = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.045, 5.45), royalGoldMat);
+        coachline.position.set(0, 0.94, 0.02);
+        root.add(coachline);
+        var chromeSill = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.07, 2.68), a.chromeMat);
+        chromeSill.position.set(0, 0.34, 0);
+        root.add(chromeSill);
+
+        // 2. Stately Flagship Greenhouse Cabin + Two-Tone Champagne Gold Roof Crown + Moonroof
+        var cabinGeo = makeLimoGeo([
+          [-1.90, 1.04], [-1.32, 1.62], [0.34, 1.63], [1.08, 1.04]
+        ], 1.68, 0.05, 0.06);
+        root.add(new THREE.Mesh(cabinGeo, darkPrivacyGlass));
+
+        var roofGeo = makeLimoGeo([
+          [-1.36, 1.59], [-1.26, 1.68], [0.30, 1.69], [0.42, 1.59]
+        ], 1.64, 0.03, 0.04);
+        var roofMesh = new THREE.Mesh(roofGeo, champagneMat);
+        setShadows(roofMesh, true, false);
+        root.add(roofMesh);
+
+        var moonroof = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 1.06), darkPrivacyGlass);
+        moonroof.position.set(0, 1.71, -0.45);
+        root.add(moonroof);
+
+        // Chrome B-Pillar & Wide Stately C-Pillar Privacy Columns
+        var bPil = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.58, 0.16), a.chromeMat);
+        bPil.position.set(0, 1.34, -0.18);
+        var cPil = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.58, 0.42), obsidianMat);
+        cPil.position.set(0, 1.34, -1.32);
+        root.add(bPil, cPil);
+
+        // 3. Iconic Tall Vertical Chrome Pantheon Grille + Golden Flying Hood Ornament
+        var grilleBack = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.66, 0.12), a.grilleMat);
+        grilleBack.position.set(0, 0.76, 2.94);
+        root.add(grilleBack);
+
+        var grilleFrameTop = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.08, 0.15), a.chromeMat);
+        grilleFrameTop.position.set(0, 1.08, 2.95);
+        var grilleFrameBot = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.07, 0.15), a.chromeMat);
+        grilleFrameBot.position.set(0, 0.42, 2.95);
+        var grilleSideL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.15), a.chromeMat);
+        grilleSideL.position.set(-0.54, 0.75, 2.95);
+        var grilleSideR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.15), a.chromeMat);
+        grilleSideR.position.set(0.54, 0.75, 2.95);
+        root.add(grilleFrameTop, grilleFrameBot, grilleSideL, grilleSideR);
+
+        var barGeo = new THREE.BoxGeometry(0.04, 0.62, 0.14);
+        for (var gb = -3; gb <= 3; gb++) {
+          var gBar = new THREE.Mesh(barGeo, a.chromeMat);
+          gBar.position.set(gb * 0.145, 0.75, 2.96);
+          root.add(gBar);
+        }
+
+        // Golden Winged Crown Hood Mascot Ornament
+        var mascotBase = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.06, 8), royalGoldMat);
+        mascotBase.position.set(0, 1.15, 2.84);
+        var mascotBody = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.18, 6), royalGoldMat);
+        mascotBody.position.set(0, 1.25, 2.84);
+        var mascotWingL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.08), royalGoldMat);
+        mascotWingL.position.set(-0.07, 1.24, 2.81);
+        mascotWingL.rotation.z = 0.42;
+        var mascotWingR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.08), royalGoldMat);
+        mascotWingR.position.set(0.07, 1.24, 2.81);
+        mascotWingR.rotation.z = -0.42;
+        root.add(mascotBase, mascotBody, mascotWingL, mascotWingR);
+
+        // Twin Diplomatic Royal Gold Flags on Chrome Front Fender Masts
+        var mastGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.42, 6);
+        var flagGeo = new THREE.BoxGeometry(0.02, 0.14, 0.24);
+        var flagXs = [-0.94, 0.94];
+        for (var fl = 0; fl < 2; fl++) {
+          var mast = new THREE.Mesh(mastGeo, a.chromeMat);
+          mast.position.set(flagXs[fl], 1.26, 2.52);
+          var flg = new THREE.Mesh(flagGeo, royalGoldMat);
+          flg.position.set(flagXs[fl], 1.39, 2.40);
+          root.add(mast, flg);
+        }
+
+        // 4. Crystal Matrix LED Headlamps, DRLs, Floor Light Beams, Tail Bar & "SHERU 01" Plates
+        var hlGeo = new THREE.BoxGeometry(0.42, 0.16, 0.14);
+        var hlL = new THREE.Mesh(hlGeo, vipHeadMat);
+        hlL.position.set(-0.79, 0.84, 2.91);
+        var hlR = new THREE.Mesh(hlGeo, vipHeadMat);
+        hlR.position.set(0.79, 0.84, 2.91);
+        root.add(hlL, hlR);
+
+        var drlGeo = new THREE.BoxGeometry(0.45, 0.04, 0.15);
+        var drlL = new THREE.Mesh(drlGeo, vipDrlMat);
+        drlL.position.set(-0.79, 0.95, 2.92);
+        var drlR = new THREE.Mesh(drlGeo, vipDrlMat);
+        drlR.position.set(0.79, 0.95, 2.92);
+        root.add(drlL, drlR);
+
+        // Subtle warm VIP under-door puddle glow & front headlight carpet glow
+        var puddleMat = new THREE.MeshBasicMaterial({
+          color: 0xfde047,
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false
+        });
+        var puddle = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 3.2), puddleMat);
+        puddle.rotation.x = -Math.PI / 2;
+        puddle.position.set(0, 0.03, -0.1);
+        root.add(puddle);
+
+        // Plush Crimson & Gold VIP Welcome Step Mat beside left VIP door
+        var vipMatBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 1.85), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.85 }));
+        vipMatBase.position.set(-1.58, 0.02, -0.25);
+        var vipMatTrim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.03, 1.92), royalGoldMat);
+        vipMatTrim.position.set(-1.58, 0.015, -0.25);
+        root.add(vipMatBase, vipMatTrim);
+
+        // Full-Width Ruby Crystal Tail Bar + Chrome Garnish + Quad Chrome Exhausts
+        var tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.16, 0.12), vipTailMat);
+        tailBar.position.set(0, 0.84, -2.92);
+        var rearChrome = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.05, 0.14), a.chromeMat);
+        rearChrome.position.set(0, 0.72, -2.93);
+        root.add(tailBar, rearChrome);
+
+        var exGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.16, 8);
+        exGeo.rotateX(Math.PI / 2);
+        var exXs = [-0.74, -0.58, 0.58, 0.74];
+        for (var ei = 0; ei < exXs.length; ei++) {
+          var ex = new THREE.Mesh(exGeo, a.chromeMat);
+          ex.position.set(exXs[ei], 0.34, -2.94);
+          root.add(ex);
+        }
+
+        // Front & Rear Golden-Bordered "SHERU 01" VIP Plates
+        var plateF = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.18), sheruPlateMat);
+        plateF.position.set(0, 0.44, 3.03);
+        var plateR = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.18), sheruPlateMat);
+        plateR.position.set(0, 0.56, -2.99);
+        plateR.rotation.y = Math.PI;
+        root.add(plateF, plateR);
+
+        // Gold-Capped Side Mirrors & Chrome Door Handles
+        var mirGeo = new THREE.BoxGeometry(0.26, 0.14, 0.19);
+        var mL = new THREE.Mesh(mirGeo, champagneMat);
+        mL.position.set(-1.12, 1.16, 0.72);
+        var mR = new THREE.Mesh(mirGeo, champagneMat);
+        mR.position.set(1.12, 1.16, 0.72);
+        root.add(mL, mR);
+
+        var hGeo = new THREE.BoxGeometry(0.06, 0.05, 0.24);
+        var hZs = [0.28, -0.78];
+        for (var hi = 0; hi < hZs.length; hi++) {
+          var hL = new THREE.Mesh(hGeo, royalGoldMat);
+          hL.position.set(-1.08, 0.94, hZs[hi]);
+          var hR = new THREE.Mesh(hGeo, royalGoldMat);
+          hR.position.set(1.08, 0.94, hZs[hi]);
+          root.add(hL, hR);
+        }
+
+        // 5. 4 Bespoke 22-Inch Gold-and-Chrome Forged Luxury Wheels
+        var limoWZs = [-1.82, 1.82];
+        var limoWXs = [-0.99, 0.99];
+        var tireG = new THREE.CylinderGeometry(0.41, 0.41, 0.28, 18);
+        tireG.rotateZ(Math.PI / 2);
+        var rimBarrelG = new THREE.CylinderGeometry(0.29, 0.29, 0.30, 16);
+        rimBarrelG.rotateZ(Math.PI / 2);
+        var rimHubG = new THREE.CylinderGeometry(0.11, 0.11, 0.33, 10);
+        rimHubG.rotateZ(Math.PI / 2);
+        var limoSpokeG = new THREE.BoxGeometry(0.31, 0.52, 0.045);
+
+        for (var wz = 0; wz < limoWZs.length; wz++) {
+          for (var wx = 0; wx < limoWXs.length; wx++) {
+            var wg = new THREE.Group();
+            wg.position.set(limoWXs[wx], 0.41, limoWZs[wz]);
+            wg.add(new THREE.Mesh(tireG, a.tireMat));
+            wg.add(new THREE.Mesh(rimBarrelG, a.chromeMat));
+            for (var sp = 0; sp < 4; sp++) {
+              var sMesh = new THREE.Mesh(limoSpokeG, royalGoldMat);
+              sMesh.rotation.x = (sp * Math.PI) / 4;
+              wg.add(sMesh);
+            }
+            wg.add(new THREE.Mesh(rimHubG, royalGoldMat));
+            root.add(wg);
+          }
+        }
+
+        return {
+          root: root,
+          headMat: vipHeadMat,
+          puddleMat: puddleMat,
+          flashUntil: 0
+        };
       }
 
       function buildCityRoadsLandmarksAndTraffic() {
@@ -3012,6 +3882,7 @@
         // 4. Upgraded Iconic 3D City Landmarks (Detailed Architectural Compositions)
         var landmarkDefs = [
           { id: "tower", x: 34, z: -138, title: "🗼 SHERU CITY TOWER", subtitle: "136m Sculpted Supertall Landmark · Reflecting Pool Plaza · Lotus Sky Observatory · Illuminated Crown & Spire", color: 0xf59e0b },
+          { id: "cricket", x: 216, z: 216, title: "🏏 Sheru Cricket Ground", subtitle: "Live Floodlit Match · Sheru XI vs City XI · 11 Animated Players, Umpire & Digital Scoreboard (Tap to Hit a SIX!)", color: 0x10b981 },
           { id: "hq", x: -216, z: -216, title: "🏗️ Constructor HQ", subtitle: "Sheru Bhai City Urban Planning & Engineering Tower", color: 0xd97706 },
           { id: "tea", x: 216, z: -216, title: "☕ Bhai Tea Kadai", subtitle: "24/7 Heritage Ginger Tea, Vada & City Hangout Corner", color: 0x059669 },
           { id: "talkies", x: -216, z: 216, title: "🎬 Sheru Talkies", subtitle: "Grand Art Deco Cinema & Premiere Multiplex", color: 0xdb2777 }
@@ -3699,6 +4570,12 @@
             continue;
           }
 
+          if (lm.id === "cricket") {
+            buildSheruCricketGround(bGroup, lm);
+            landmarksGroup.add(bGroup);
+            continue;
+          }
+
           // Paved civic plaza pad
           var pad = new THREE.Mesh(new THREE.BoxGeometry(34, 0.45, 34), lmStoneMat);
           pad.position.y = 0.22;
@@ -3969,6 +4846,2315 @@
               dir: rt.dir,
               speed: rt.speed
             });
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8B. HUMAN CHARACTERS, FLOODLIT CRICKET GROUND & ROAD PLAY INTERACTIONS
+      // =========================================================================
+      var humanSharedGeos = null;
+      var humanMatCache = null;
+
+      function getHumanMat(hex, roughness, metalness, emissiveHex, emissiveInt) {
+        if (!humanMatCache) humanMatCache = {};
+        var key = hex + "_" + (roughness !== undefined ? roughness : 0.72) + "_" + (metalness || 0) + "_" + (emissiveHex || 0) + "_" + (emissiveInt || 0);
+        if (!humanMatCache[key]) {
+          humanMatCache[key] = new THREE.MeshStandardMaterial({
+            color: hex,
+            roughness: roughness !== undefined ? roughness : 0.72,
+            metalness: metalness || 0.04,
+            emissive: emissiveHex || 0x000000,
+            emissiveIntensity: emissiveInt || 0
+          });
+        }
+        return humanMatCache[key];
+      }
+
+      function ensureHumanGeometries() {
+        if (humanSharedGeos) return humanSharedGeos;
+
+        function makeLathe(pairs, segs) {
+          var pts = [];
+          for (var i = 0; i < pairs.length; i++) {
+            pts.push(new THREE.Vector2(pairs[i][0], pairs[i][1]));
+          }
+          var g = new THREE.LatheGeometry(pts, segs || 10);
+          g.computeVertexNormals();
+          return g;
+        }
+
+        // 1. Sculpted Anatomical Legs (hip pivot at local y = 0, ground at y = -0.93)
+        var thighGeo = makeLathe([
+          [0.004, 0.05], [0.088, 0.03], [0.108, -0.06], [0.102, -0.22],
+          [0.084, -0.38], [0.072, -0.45], [0.004, -0.46]
+        ], 10);
+        var calfGeo = makeLathe([
+          [0.004, -0.41], [0.072, -0.43], [0.080, -0.56], [0.068, -0.70],
+          [0.052, -0.83], [0.004, -0.84]
+        ], 10);
+        var sockGeo = new THREE.CylinderGeometry(0.058, 0.054, 0.09, 8);
+        sockGeo.translate(0, -0.80, 0);
+
+        // Two-tone athletic sneaker (white rubber sole + sculpted shoe upper + rounded toe)
+        var shoeSoleGeo = new THREE.BoxGeometry(0.155, 0.042, 0.30);
+        shoeSoleGeo.translate(0, -0.909, 0.048);
+        var shoeUpperGeo = new THREE.BoxGeometry(0.142, 0.074, 0.25);
+        shoeUpperGeo.translate(0, -0.858, 0.036);
+        var shoeToeGeo = new THREE.SphereGeometry(0.071, 8, 6);
+        shoeToeGeo.scale(1.0, 0.62, 1.12);
+        shoeToeGeo.translate(0, -0.868, 0.145);
+
+        // Sculpted cricket batting leg pad (curved shin guard + knee roll)
+        var padShinGeo = new THREE.CylinderGeometry(0.105, 0.090, 0.44, 8, 1, false, -Math.PI * 0.48, Math.PI * 0.96);
+        padShinGeo.translate(0, -0.60, 0.035);
+        var padKneeGeo = new THREE.SphereGeometry(0.108, 8, 6);
+        padKneeGeo.scale(0.95, 0.72, 0.85);
+        padKneeGeo.translate(0, -0.37, 0.058);
+
+        // 2. Anatomical Pelvis, Waist, Contoured Ribcage/Chest Torso & Neck
+        var pelvisGeo = makeLathe([
+          [0.004, 0.84], [0.155, 0.88], [0.175, 0.96], [0.168, 1.05], [0.004, 1.06]
+        ], 12);
+        pelvisGeo.scale(1.26, 1.0, 0.78);
+
+        var beltGeo = new THREE.CylinderGeometry(0.176, 0.176, 0.055, 12);
+        beltGeo.scale(1.26, 1.0, 0.78);
+        beltGeo.translate(0, 1.045, 0);
+
+        var torsoGeo = makeLathe([
+          [0.004, 1.03], [0.164, 1.05], [0.176, 1.18], [0.205, 1.32],
+          [0.222, 1.44], [0.202, 1.53], [0.112, 1.58], [0.004, 1.59]
+        ], 12);
+        torsoGeo.scale(1.28, 1.0, 0.74);
+
+        var collarGeo = new THREE.TorusGeometry(0.098, 0.020, 6, 12);
+        collarGeo.rotateX(Math.PI / 2);
+        collarGeo.scale(1.12, 1.0, 0.92);
+        collarGeo.translate(0, 1.575, 0.005);
+
+        var sashGeo = new THREE.BoxGeometry(0.46, 0.09, 0.34);
+        sashGeo.rotateZ(-0.42);
+        sashGeo.translate(0, 1.32, 0.01);
+
+        var neckGeo = new THREE.CylinderGeometry(0.068, 0.082, 0.16, 10);
+        neckGeo.translate(0, 1.63, 0);
+
+        // 3. Articulated Anatomical Arms (shoulder deltoid + upper arm + natural bent forearm + hand)
+        var shoulderGeo = new THREE.SphereGeometry(0.086, 8, 7);
+        var upperArmGeo = makeLathe([
+          [0.004, 0.02], [0.078, -0.02], [0.072, -0.14], [0.064, -0.25], [0.004, -0.27]
+        ], 9);
+        var sleeveGeo = makeLathe([
+          [0.004, 0.03], [0.088, -0.01], [0.084, -0.11], [0.080, -0.20], [0.004, -0.21]
+        ], 9);
+        var forearmGeo = makeLathe([
+          [0.004, -0.22], [0.062, -0.24], [0.058, -0.36], [0.044, -0.54], [0.004, -0.56]
+        ], 9);
+        forearmGeo.rotateX(-0.14);
+        forearmGeo.translate(0, 0.00, 0.032);
+
+        var handGeo = new THREE.SphereGeometry(0.058, 8, 6);
+        handGeo.scale(0.78, 1.25, 0.92);
+        handGeo.translate(0, -0.59, 0.078);
+
+        // 4. Sculpted Anatomical Head + Facial Features + Hair & Headgear
+        var headGeo = makeLathe([
+          [0.004, -0.142], [0.056, -0.132], [0.104, -0.095], [0.130, -0.030],
+          [0.140, 0.045], [0.128, 0.118], [0.086, 0.158], [0.004, 0.170]
+        ], 12);
+        headGeo.scale(0.92, 1.0, 1.02);
+
+        var earGeo = new THREE.SphereGeometry(0.030, 6, 5);
+        earGeo.scale(0.55, 1.25, 0.85);
+        var noseGeo = new THREE.ConeGeometry(0.020, 0.052, 6);
+        noseGeo.rotateX(Math.PI * 0.45);
+        noseGeo.translate(0, -0.012, 0.142);
+
+        var eyeGeo = new THREE.SphereGeometry(0.017, 6, 5);
+        var browGeo = new THREE.BoxGeometry(0.038, 0.010, 0.014);
+
+        // Full natural sculpted hair crown + back volume (clean 90-deg front face opening)
+        var hairCrownGeo = new THREE.SphereGeometry(0.148, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52);
+        hairCrownGeo.scale(0.94, 1.04, 1.05);
+        hairCrownGeo.translate(0, 0.036, -0.008);
+        var hairBackGeo = new THREE.SphereGeometry(0.145, 10, 7, Math.PI * 0.75, Math.PI * 1.50, Math.PI * 0.32, Math.PI * 0.44);
+        hairBackGeo.scale(0.95, 1.0, 1.06);
+        hairBackGeo.translate(0, 0.015, -0.014);
+
+        // Sport Cap, Cricket Helmet with Steel Face Grille, Umpire Sunhat & Beret
+        var capCrownGeo = new THREE.SphereGeometry(0.152, 11, 7, 0, Math.PI * 2, 0, Math.PI * 0.54);
+        capCrownGeo.scale(0.95, 1.02, 1.05);
+        capCrownGeo.translate(0, 0.036, 0);
+        var capBrimGeo = new THREE.CylinderGeometry(0.155, 0.185, 0.024, 10, 1, false, -Math.PI * 0.42, Math.PI * 0.84);
+        capBrimGeo.translate(0, 0.048, 0.052);
+
+        var helmetShellGeo = new THREE.SphereGeometry(0.168, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.66);
+        helmetShellGeo.scale(0.96, 1.02, 1.06);
+        helmetShellGeo.translate(0, 0.034, -0.006);
+        var grilleBarGeo = new THREE.TorusGeometry(0.144, 0.008, 5, 12, Math.PI * 0.65);
+        grilleBarGeo.rotateX(Math.PI / 2);
+        grilleBarGeo.rotateY(-Math.PI * 0.175);
+
+        var sunHatBrimGeo = new THREE.CylinderGeometry(0.28, 0.30, 0.028, 14);
+        sunHatBrimGeo.translate(0, 0.068, 0);
+
+        var beretGeo = new THREE.CylinderGeometry(0.155, 0.142, 0.075, 12);
+        beretGeo.rotateZ(0.18);
+        beretGeo.translate(0.018, 0.145, 0);
+
+        // Detailed Willow Cricket Bat + Rubber Handle Grip + Chai Cup
+        var batBladeGeo = new THREE.BoxGeometry(0.125, 0.72, 0.048);
+        batBladeGeo.translate(0, -0.92, 0.155);
+        var batHandleGeo = new THREE.CylinderGeometry(0.024, 0.028, 0.32, 7);
+        batHandleGeo.translate(0, -0.52, 0.115);
+
+        var cupGeo = new THREE.CylinderGeometry(0.052, 0.038, 0.115, 8);
+        cupGeo.translate(0, -0.58, 0.14);
+
+        humanSharedGeos = {
+          thigh: thighGeo,
+          calf: calfGeo,
+          sock: sockGeo,
+          shoeSole: shoeSoleGeo,
+          shoeUpper: shoeUpperGeo,
+          shoeToe: shoeToeGeo,
+          padShin: padShinGeo,
+          padKnee: padKneeGeo,
+          pelvis: pelvisGeo,
+          belt: beltGeo,
+          torso: torsoGeo,
+          collar: collarGeo,
+          sash: sashGeo,
+          neck: neckGeo,
+          shoulder: shoulderGeo,
+          upperArm: upperArmGeo,
+          sleeve: sleeveGeo,
+          forearm: forearmGeo,
+          hand: handGeo,
+          head: headGeo,
+          ear: earGeo,
+          nose: noseGeo,
+          eye: eyeGeo,
+          brow: browGeo,
+          hairCrown: hairCrownGeo,
+          hairBack: hairBackGeo,
+          capCrown: capCrownGeo,
+          capBrim: capBrimGeo,
+          helmetShell: helmetShellGeo,
+          grilleBar: grilleBarGeo,
+          sunHatBrim: sunHatBrimGeo,
+          beret: beretGeo,
+          batBlade: batBladeGeo,
+          batHandle: batHandleGeo,
+          cup: cupGeo
+        };
+        return humanSharedGeos;
+      }
+
+      // Sculpted Anatomical 3D Human Character Builder (grounded flush at y = 0)
+      function createArticulatedPerson(opts) {
+        var g = ensureHumanGeometries();
+        var o = opts || {};
+        var scale = o.scale || 1.0;
+        var skinHex = o.skinColor || 0xd69a6c;
+        var shirtHex = o.shirtColor || 0x2563eb;
+        var pantsHex = o.pantsColor || 0x1e293b;
+        var hairHex = o.hairColor || 0x1a1412;
+        var wearShorts = o.shorts !== undefined ? !!o.shorts : (scale < 0.86 && !o.hasPads);
+        var longSleeves = !!o.longSleeves;
+
+        var skinMat = getHumanMat(skinHex, 0.66, 0.02);
+        var shirtMat = getHumanMat(shirtHex, 0.62, 0.04);
+        var pantsMat = getHumanMat(pantsHex, 0.76, 0.03);
+        var hairMat = getHumanMat(hairHex, 0.84, 0.02);
+        var shoeMat = getHumanMat(o.shoeColor || 0x1e293b, 0.48, 0.08);
+        var whiteMat = getHumanMat(0xf8fafc, 0.56, 0.04);
+        var beltMat = getHumanMat(0x0f172a, 0.45, 0.18);
+        var eyeMat = getHumanMat(0x0b0f19, 0.20, 0.12);
+
+        var root = new THREE.Group();
+        var body = new THREE.Group();
+        root.add(body);
+
+        // 1. Left & Right Sculpted Anatomical Legs (hip pivot at y = 0.93)
+        var legOffsets = [-0.112, 0.112];
+        var legGroups = [];
+        for (var li = 0; li < 2; li++) {
+          var legGrp = new THREE.Group();
+          legGrp.position.set(legOffsets[li], 0.93, 0);
+          legGrp.add(new THREE.Mesh(g.thigh, pantsMat));
+          legGrp.add(new THREE.Mesh(g.calf, wearShorts ? skinMat : pantsMat));
+          if (wearShorts) {
+            legGrp.add(new THREE.Mesh(g.sock, whiteMat));
+          }
+          legGrp.add(new THREE.Mesh(g.shoeSole, whiteMat));
+          legGrp.add(new THREE.Mesh(g.shoeUpper, shoeMat));
+          legGrp.add(new THREE.Mesh(g.shoeToe, shoeMat));
+          if (o.hasPads) {
+            legGrp.add(new THREE.Mesh(g.padShin, whiteMat));
+            legGrp.add(new THREE.Mesh(g.padKnee, whiteMat));
+          }
+          body.add(legGrp);
+          legGroups.push(legGrp);
+        }
+        var leftLeg = legGroups[0];
+        var rightLeg = legGroups[1];
+
+        // 2. Anatomical Pelvis, Belt, Sculpted Chest/Shoulders Torso, Collar & Neck
+        body.add(new THREE.Mesh(g.pelvis, pantsMat));
+        body.add(new THREE.Mesh(g.belt, beltMat));
+        var torso = new THREE.Mesh(g.torso, shirtMat);
+        setShadows(torso, true, true);
+        body.add(torso);
+        body.add(new THREE.Mesh(g.collar, whiteMat));
+        body.add(new THREE.Mesh(g.neck, skinMat));
+
+        if (o.hasSash) {
+          body.add(new THREE.Mesh(g.sash, getHumanMat(0xf59e0b, 0.30, 0.72)));
+        }
+        if (o.jacketTrimHex) {
+          var trimMat = getHumanMat(o.jacketTrimHex, 0.22, 0.85, o.jacketTrimHex, 0.18);
+          var placket = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.48, 0.04), trimMat);
+          placket.position.set(0, 1.31, 0.165);
+          body.add(placket);
+          var goldCollar = new THREE.Mesh(g.collar, trimMat);
+          goldCollar.position.y = 0.008;
+          body.add(goldCollar);
+        }
+
+        // Sheru Bhai's Iconic Signature "King of Gold" Jewelry & Royal Styling
+        var goldBlingMat = null;
+        if (o.isSheruGoldStyle) {
+          goldBlingMat = getHumanMat(0xfacc15, 0.14, 0.94, 0xf59e0b, 0.30);
+          var diamondMat = getHumanMat(0xffffff, 0.05, 0.4, 0xe0f2fe, 0.95);
+
+          // Wide gleaming 24K gold blazer lapels & shoulder epaulettes
+          var lapelGeo = new THREE.BoxGeometry(0.068, 0.44, 0.042);
+          var lapelL = new THREE.Mesh(lapelGeo, goldBlingMat);
+          lapelL.position.set(-0.088, 1.34, 0.158);
+          lapelL.rotation.z = -0.22;
+          var lapelR = new THREE.Mesh(lapelGeo, goldBlingMat);
+          lapelR.position.set(0.088, 1.34, 0.158);
+          lapelR.rotation.z = 0.22;
+          body.add(lapelL, lapelR);
+
+          var epGeo = new THREE.BoxGeometry(0.14, 0.032, 0.09);
+          var epL = new THREE.Mesh(epGeo, goldBlingMat);
+          epL.position.set(-0.22, 1.545, 0.0);
+          epL.rotation.z = 0.16;
+          var epR = new THREE.Mesh(epGeo, goldBlingMat);
+          epR.position.set(0.22, 1.545, 0.0);
+          epR.rotation.z = -0.16;
+          body.add(epL, epR);
+
+          // 3 Heavy Layered 24K Gold Cuban-Link Neck Chains cascading down chest
+          var chainSpecs = [
+            { r: 0.118, tube: 0.022, y: 1.525, z: 0.045, rx: 1.02 },
+            { r: 0.148, tube: 0.026, y: 1.462, z: 0.068, rx: 1.18 },
+            { r: 0.178, tube: 0.028, y: 1.392, z: 0.086, rx: 1.30 }
+          ];
+          for (var ci = 0; ci < chainSpecs.length; ci++) {
+            var cs = chainSpecs[ci];
+            var ch = new THREE.Mesh(new THREE.TorusGeometry(cs.r, cs.tube, 7, 18), goldBlingMat);
+            ch.rotation.x = cs.rx;
+            ch.position.set(0, cs.y, cs.z);
+            body.add(ch);
+          }
+
+          // Heavy Royal Gold Lion/Crown Medallion Pendant with gleaming centerpiece
+          var medDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.026, 12), goldBlingMat);
+          medDisc.rotation.x = Math.PI / 2;
+          medDisc.position.set(0, 1.295, 0.188);
+          var medGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.026, 0), diamondMat);
+          medGem.position.set(0, 1.295, 0.205);
+          body.add(medDisc, medGem);
+
+          // Heavy 24K Gold Belt Buckle + Royal Gold Shirt Buttons
+          var buckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.072, 0.045), goldBlingMat);
+          buckle.position.set(0, 1.045, 0.152);
+          body.add(buckle);
+
+          // Gold accent trim on both luxury loafers
+          var shoeTrimGeo = new THREE.BoxGeometry(0.148, 0.026, 0.06);
+          shoeTrimGeo.translate(0, -0.838, 0.10);
+          leftLeg.add(new THREE.Mesh(shoeTrimGeo, goldBlingMat));
+          rightLeg.add(new THREE.Mesh(shoeTrimGeo, goldBlingMat));
+        }
+
+        // 3. Articulated Anatomical Arms (deltoid shoulder + sleeve + natural elbow + forearm + hand)
+        var armOffsets = [-0.278, 0.278];
+        var armGroups = [];
+        var gloveMat = o.hasBat ? whiteMat : skinMat;
+        for (var ai = 0; ai < 2; ai++) {
+          var armGrp = new THREE.Group();
+          armGrp.position.set(armOffsets[ai], 1.49, 0);
+          armGrp.add(new THREE.Mesh(g.shoulder, shirtMat));
+          armGrp.add(new THREE.Mesh(longSleeves ? g.upperArm : g.sleeve, shirtMat));
+          if (!longSleeves) {
+            armGrp.add(new THREE.Mesh(g.upperArm, skinMat));
+          }
+          armGrp.add(new THREE.Mesh(g.forearm, longSleeves ? shirtMat : skinMat));
+          armGrp.add(new THREE.Mesh(g.hand, gloveMat));
+
+          if (o.isSheruGoldStyle && goldBlingMat) {
+            // Gold cuff + chunky stacked 24K gold kada bracelets + luxury gold watch + gold rings!
+            var cuffRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.015, 6, 12), goldBlingMat);
+            cuffRing.rotation.x = Math.PI / 2 - 0.14;
+            cuffRing.position.set(0, -0.475, 0.066);
+            armGrp.add(cuffRing);
+
+            var kada1 = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.018, 7, 12), goldBlingMat);
+            kada1.rotation.x = Math.PI / 2 - 0.14;
+            kada1.position.set(0, -0.525, 0.073);
+            armGrp.add(kada1);
+
+            if (ai === 0) {
+              // Luxury oversized solid-gold watch dial on left wrist
+              var watchDial = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.022, 10), goldBlingMat);
+              watchDial.rotation.x = Math.PI / 2;
+              watchDial.position.set(-0.02, -0.525, 0.118);
+              armGrp.add(watchDial);
+            } else {
+              // Extra stacked thick gold kada bracelet on right wrist
+              var kada2 = new THREE.Mesh(new THREE.TorusGeometry(0.053, 0.016, 7, 12), goldBlingMat);
+              kada2.rotation.x = Math.PI / 2 - 0.14;
+              kada2.position.set(0, -0.555, 0.077);
+              armGrp.add(kada2);
+            }
+            // Gold finger rings on both hands
+            var ringMesh = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.008, 5, 8), goldBlingMat);
+            ringMesh.position.set(0, -0.615, 0.112);
+            armGrp.add(ringMesh);
+          }
+
+          body.add(armGrp);
+          armGroups.push(armGrp);
+        }
+        var leftArm = armGroups[0];
+        var rightArm = armGroups[1];
+
+        // Optional Detailed Multi-Part Tactical Rifle / Gun for Armed Bodyguards
+        var gunRig = null;
+        if (o.hasGun) {
+          var gunMetalMat = getHumanMat(0x161b24, 0.34, 0.78);
+          var gunDarkMat = getHumanMat(0x0a0d12, 0.58, 0.42);
+          var gunLaserMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.78 });
+
+          gunRig = new THREE.Group();
+          gunRig.position.set(0.14, 1.17, 0.25);
+
+          var receiver = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.115, 0.44), gunMetalMat);
+          var handguard = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.082, 0.28), gunDarkMat);
+          handguard.position.set(0, 0.006, 0.32);
+          var barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.36, 8), gunMetalMat);
+          barrel.rotation.x = Math.PI / 2;
+          barrel.position.set(0, 0.012, 0.56);
+          var muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.024, 0.08, 8), gunDarkMat);
+          muzzle.rotation.x = Math.PI / 2;
+          muzzle.position.set(0, 0.012, 0.74);
+          var stock = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.105, 0.28), gunDarkMat);
+          stock.position.set(0, -0.01, -0.32);
+          var mag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.24, 0.082), gunDarkMat);
+          mag.position.set(0, -0.14, 0.12);
+          mag.rotation.x = 0.24;
+          var grip = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.13, 0.062), gunDarkMat);
+          grip.position.set(0, -0.10, -0.09);
+          grip.rotation.x = -0.26;
+          var scope = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.18, 8), gunMetalMat);
+          scope.rotation.x = Math.PI / 2;
+          scope.position.set(0, 0.092, 0.04);
+          var laserDot = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.4, 5), gunLaserMat);
+          laserDot.rotation.x = Math.PI / 2;
+          laserDot.position.set(0, -0.012, 1.92);
+
+          gunRig.add(receiver, handguard, barrel, muzzle, stock, mag, grip, scope, laserDot);
+          body.add(gunRig);
+        }
+
+        // Optional Hand Props
+        if (o.hasBat) {
+          var willowMat = getHumanMat(0xe7c68c, 0.56, 0.04);
+          var gripMat = getHumanMat(0x1e293b, 0.72, 0.06);
+          rightArm.add(new THREE.Mesh(g.batHandle, gripMat));
+          rightArm.add(new THREE.Mesh(g.batBlade, willowMat));
+        }
+        if (o.hasCup) {
+          rightArm.add(new THREE.Mesh(g.cup, getHumanMat(0xd97706, 0.42, 0.12)));
+        }
+        var balloonRef = null;
+        if (o.balloonColor) {
+          var bGroup = new THREE.Group();
+          bGroup.position.set(0, -0.58, 0.10);
+          var bString = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.011, 0.011, 1.42, 5),
+            getHumanMat(0xe2e8f0, 0.8, 0)
+          );
+          bString.position.y = 0.71;
+          bGroup.add(bString);
+          var bSphere = new THREE.Mesh(
+            new THREE.SphereGeometry(0.27, 10, 8),
+            getHumanMat(o.balloonColor, 0.24, 0.12, o.balloonColor, 0.24)
+          );
+          bSphere.scale.set(0.92, 1.16, 0.92);
+          bSphere.position.y = 1.60;
+          bGroup.add(bSphere);
+          leftArm.add(bGroup);
+          balloonRef = bGroup;
+        }
+
+        // 4. Anatomical Head, Ears, Nose, Eyes, Eyebrows & Hair / Headgear
+        var headPivot = new THREE.Group();
+        headPivot.position.y = 1.77;
+        headPivot.add(new THREE.Mesh(g.head, skinMat));
+        headPivot.add(new THREE.Mesh(g.nose, skinMat));
+
+        var earL = new THREE.Mesh(g.ear, skinMat);
+        earL.position.set(-0.126, 0.0, -0.010);
+        var earR = new THREE.Mesh(g.ear, skinMat);
+        earR.position.set(0.126, 0.0, -0.010);
+        headPivot.add(earL, earR);
+
+        var eyeL = new THREE.Mesh(g.eye, eyeMat);
+        eyeL.position.set(-0.048, 0.022, 0.124);
+        var eyeR = new THREE.Mesh(g.eye, eyeMat);
+        eyeR.position.set(0.048, 0.022, 0.124);
+        var browL = new THREE.Mesh(g.brow, hairMat);
+        browL.position.set(-0.048, 0.052, 0.128);
+        var browR = new THREE.Mesh(g.brow, hairMat);
+        browR.position.set(0.048, 0.052, 0.128);
+        headPivot.add(eyeL, eyeR, browL, browR);
+
+        if (o.hasBeard) {
+          // Sculpted bold trimmed full beard & mustache (signature boss look!)
+          var beardJaw = new THREE.Mesh(
+            new THREE.SphereGeometry(0.122, 10, 7, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.56, Math.PI * 0.44),
+            hairMat
+          );
+          beardJaw.scale.set(0.96, 1.08, 1.08);
+          beardJaw.position.set(0, -0.025, 0.012);
+          var mustache = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.024, 0.036), hairMat);
+          mustache.position.set(0, -0.048, 0.128);
+          headPivot.add(beardJaw, mustache);
+        }
+
+        if (o.sunglasses) {
+          var lensMat = getHumanMat(0x05070c, 0.06, 0.90);
+          var frameGold = getHumanMat(0xfacc15, 0.16, 0.94, 0xf59e0b, 0.22);
+          var lensGeo = new THREE.BoxGeometry(0.068, 0.042, 0.018);
+          var sl = new THREE.Mesh(lensGeo, lensMat);
+          sl.position.set(-0.048, 0.024, 0.142);
+          var sr = new THREE.Mesh(lensGeo, lensMat);
+          sr.position.set(0.048, 0.024, 0.142);
+          var bridge = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.012, 0.016), frameGold);
+          bridge.position.set(0, 0.032, 0.144);
+          var browBar = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.010, 0.016), frameGold);
+          browBar.position.set(0, 0.045, 0.143);
+          headPivot.add(sl, sr, bridge, browBar);
+        }
+
+        if (o.headgear === "helmet") {
+          var helmMat = getHumanMat(o.helmetColor || shirtHex, 0.24, 0.48);
+          var steelMat = getHumanMat(0x94a3b8, 0.28, 0.85);
+          headPivot.add(new THREE.Mesh(g.helmetShell, helmMat));
+          var peak = new THREE.Mesh(g.capBrim, helmMat);
+          peak.position.set(0, -0.012, 0.012);
+          headPivot.add(peak);
+          var grille1 = new THREE.Mesh(g.grilleBar, steelMat);
+          grille1.position.set(0, -0.032, 0.025);
+          var grille2 = new THREE.Mesh(g.grilleBar, steelMat);
+          grille2.position.set(0, -0.072, 0.020);
+          headPivot.add(grille1, grille2);
+        } else if (o.headgear === "cap") {
+          var capMat = getHumanMat(o.capColor || shirtHex, 0.56, 0.05);
+          headPivot.add(new THREE.Mesh(g.capCrown, capMat));
+          headPivot.add(new THREE.Mesh(g.capBrim, capMat));
+        } else if (o.headgear === "sunhat") {
+          headPivot.add(new THREE.Mesh(g.capCrown, whiteMat));
+          headPivot.add(new THREE.Mesh(g.sunHatBrim, whiteMat));
+        } else if (o.headgear === "beret") {
+          var beretMat = getHumanMat(o.capColor || 0xb91c1c, 0.55, 0.04);
+          headPivot.add(new THREE.Mesh(g.hairBack, hairMat));
+          headPivot.add(new THREE.Mesh(g.beret, beretMat));
+        } else {
+          headPivot.add(new THREE.Mesh(g.hairCrown, hairMat));
+          headPivot.add(new THREE.Mesh(g.hairBack, hairMat));
+          if (o.isSheruGoldStyle) {
+            // Styled volumetric mass-hero pompadour / quiff hair
+            var quiff = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 7), hairMat);
+            quiff.scale.set(1.05, 0.62, 1.18);
+            quiff.position.set(0, 0.165, 0.042);
+            quiff.rotation.x = -0.22;
+            headPivot.add(quiff);
+          }
+        }
+        body.add(headPivot);
+
+        root.scale.set(scale, scale, scale);
+        return {
+          root: root,
+          body: body,
+          leftLeg: leftLeg,
+          rightLeg: rightLeg,
+          leftArm: leftArm,
+          rightArm: rightArm,
+          head: headPivot,
+          balloon: balloonRef,
+          gunRig: gunRig,
+          scale: scale
+        };
+      }
+
+      // Reusable Sparkle / Confetti Celebration Burst (pooled, lightweight)
+      function spawnCelebrationBurst(wx, wy, wz, colorHex, count) {
+        var n = count || 14;
+        var bGroup = new THREE.Group();
+        bGroup.position.set(wx, wy, wz);
+        var particles = [];
+        var pGeo = new THREE.BoxGeometry(0.28, 0.28, 0.28);
+        var palette = [colorHex || 0xfbbf24, 0xfef08a, 0x38bdf8, 0x34d399, 0xf472b6];
+        for (var i = 0; i < n; i++) {
+          var pMat = new THREE.MeshBasicMaterial({ color: palette[i % palette.length], fog: false });
+          var pm = new THREE.Mesh(pGeo, pMat);
+          var ang = (i / n) * Math.PI * 2 + (i % 3) * 0.25;
+          var spd = 4.2 + (i % 4) * 1.45;
+          bGroup.add(pm);
+          particles.push({
+            mesh: pm,
+            vx: Math.cos(ang) * spd,
+            vy: 6.2 + (i % 3) * 2.1,
+            vz: Math.sin(ang) * spd
+          });
+        }
+        peopleGroup.add(bGroup);
+        celebrationBursts.push({ group: bGroup, particles: particles, age: 0, maxAge: 1.45 });
+      }
+
+      // Procedural Mowed Turf & 22-Yard Pitch Texture for Sheru Cricket Ground
+      function createCricketFieldTexture() {
+        var size = 1024;
+        var c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        var ctx = c.getContext("2d");
+
+        // Lush concentric mowed stadium stripes
+        ctx.fillStyle = "#166534";
+        ctx.fillRect(0, 0, size, size);
+        for (var ring = 14; ring >= 1; ring--) {
+          ctx.beginPath();
+          ctx.arc(size / 2, size / 2, ring * 38, 0, Math.PI * 2);
+          ctx.fillStyle = (ring % 2 === 0) ? "#1f7a3e" : "#176734";
+          ctx.fill();
+        }
+        // Subtle vertical lawn mowing sheen
+        for (var sx = 0; sx < size; sx += 32) {
+          ctx.fillStyle = (sx % 64 === 0) ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.03)";
+          ctx.fillRect(sx, 0, 16, size);
+        }
+
+        // Crisp white outer boundary circle
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, 444, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 30-yard dashed inner fielding circle
+        ctx.save();
+        ctx.setLineDash([16, 14]);
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(size / 2, size / 2, 224, 260, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Center 22-yard golden clay pitch strip
+        var pw = 56;
+        var ph = 340;
+        var px = size / 2 - pw / 2;
+        var py = size / 2 - ph / 2;
+        var pGrad = ctx.createLinearGradient(px, py, px + pw, py + ph);
+        pGrad.addColorStop(0, "#d6b984");
+        pGrad.addColorStop(0.5, "#e6cf9e");
+        pGrad.addColorStop(1, "#cfb078");
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(px, py, pw, ph);
+
+        // White popping & bowling creases at both ends
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        // North crease
+        ctx.moveTo(px - 10, py + 24); ctx.lineTo(px + pw + 10, py + 24);
+        ctx.moveTo(px - 10, py + 44); ctx.lineTo(px + pw + 10, py + 44);
+        // South crease
+        ctx.moveTo(px - 10, py + ph - 24); ctx.lineTo(px + pw + 10, py + ph - 24);
+        ctx.moveTo(px - 10, py + ph - 44); ctx.lineTo(px + pw + 10, py + ph - 44);
+        // Return creases
+        ctx.moveTo(px + 2, py + 12); ctx.lineTo(px + 2, py + 52);
+        ctx.moveTo(px + pw - 2, py + 12); ctx.lineTo(px + pw - 2, py + 52);
+        ctx.moveTo(px + 2, py + ph - 12); ctx.lineTo(px + 2, py + ph - 52);
+        ctx.moveTo(px + pw - 2, py + ph - 12); ctx.lineTo(px + pw - 2, py + ph - 52);
+        ctx.stroke();
+
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createCricketScoreboardRig() {
+        var sc = document.createElement("canvas");
+        sc.width = 512;
+        sc.height = 256;
+        var ctx = sc.getContext("2d");
+        var tex = new THREE.CanvasTexture(sc);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
+
+        function redraw(runs, wickets, balls, bannerText, bannerHex) {
+          var ov = Math.floor(balls / 6) + "." + (balls % 6);
+          var bg = ctx.createLinearGradient(0, 0, 0, 256);
+          bg.addColorStop(0, "#050c1f");
+          bg.addColorStop(1, "#0b1a38");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 512, 256);
+
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(8, 8, 496, 240);
+
+          ctx.fillStyle = "#fde047";
+          ctx.font = "900 26px Inter, Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("SHERU CITY CRICKET GROUND", 256, 44);
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 66px Inter, Arial, sans-serif";
+          ctx.fillText("SHERU XI  " + runs + "/" + wickets, 256, 128);
+
+          ctx.fillStyle = "#7dd3fc";
+          ctx.font = "800 28px Inter, Arial, sans-serif";
+          ctx.fillText("OVERS " + ov + "   ·   TARGET 120", 256, 174);
+
+          ctx.fillStyle = bannerHex || "#10b981";
+          ctx.fillRect(42, 194, 428, 42);
+          ctx.fillStyle = "#040b18";
+          ctx.font = "900 26px Inter, Arial, sans-serif";
+          ctx.fillText(bannerText || "LIVE FLOODLIT MATCH", 256, 224);
+
+          tex.needsUpdate = true;
+        }
+        redraw(74, 2, 51, "LIVE FLOODLIT MATCH", "#34d399");
+        return { tex: tex, redraw: redraw };
+      }
+
+      // Build Complete Floodlit 3D Sheru Cricket Ground with 11 Animated Players + Umpire + Crowd
+      function buildSheruCricketGround(bGroup, lm) {
+        var stoneMat = new THREE.MeshStandardMaterial({ map: texStonePlinth, color: 0x334155, roughness: 0.72, metalness: 0.15 });
+        var rimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+        var steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.36, metalness: 0.78 });
+        var goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.78 });
+
+        stadiumFloodMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xfff7dc,
+          emissiveIntensity: 2.8,
+          roughness: 0.12
+        });
+        stadiumBeamMat = new THREE.MeshBasicMaterial({
+          color: 0xfff2cc,
+          transparent: true,
+          opacity: 0.10,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          fog: false
+        });
+
+        // 1. Concrete Outer Concourse Base + Raised Turf Oval Field
+        var outerPad = new THREE.Mesh(new THREE.BoxGeometry(53, 0.36, 53), stoneMat);
+        outerPad.position.y = 0.18;
+        setShadows(outerPad, false, true);
+        bGroup.add(outerPad);
+
+        var fieldTex = createCricketFieldTexture();
+        var fieldMat = new THREE.MeshStandardMaterial({ map: fieldTex, roughness: 0.84, metalness: 0.02 });
+        var turfDisk = new THREE.Mesh(new THREE.CylinderGeometry(23.2, 23.8, 0.26, 48), fieldMat);
+        turfDisk.position.y = 0.42;
+        setShadows(turfDisk, false, true);
+        bGroup.add(turfDisk);
+
+        // Crisp White Boundary Rope Ring + Low Perimeter Ad-Wall
+        var boundaryRope = new THREE.Mesh(new THREE.TorusGeometry(20.1, 0.16, 8, 56), rimMat);
+        boundaryRope.rotation.x = Math.PI / 2;
+        boundaryRope.position.y = 0.62;
+        bGroup.add(boundaryRope);
+
+        var adWallMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          emissive: 0x1d4ed8,
+          emissiveIntensity: 0.35,
+          roughness: 0.4
+        });
+        var adWall = new THREE.Mesh(new THREE.CylinderGeometry(23.35, 23.6, 0.95, 48, 1, true), adWallMat);
+        adWall.position.y = 0.88;
+        bGroup.add(adWall);
+
+        // 2. Two Sets of 3 Wooden Stumps + Bails (North z = -7.4, South z = +7.4)
+        var stumpMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45, emissive: 0xf59e0b, emissiveIntensity: 0.18 });
+        var stumpGeo = new THREE.CylinderGeometry(0.042, 0.045, 0.96, 6);
+        var bailGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.30, 5);
+        bailGeo.rotateZ(Math.PI / 2);
+        var stumpEnds = [-7.4, 7.4];
+        for (var se = 0; se < stumpEnds.length; se++) {
+          var sz = stumpEnds[se];
+          for (var sp = -1; sp <= 1; sp++) {
+            var st = new THREE.Mesh(stumpGeo, stumpMat);
+            st.position.set(sp * 0.22, 1.02, sz);
+            bGroup.add(st);
+          }
+          var bl1 = new THREE.Mesh(bailGeo, goldTrimMat);
+          bl1.position.set(-0.11, 1.52, sz);
+          bGroup.add(bl1);
+          var bl2 = new THREE.Mesh(bailGeo, goldTrimMat);
+          bl2.position.set(0.11, 1.52, sz);
+          bGroup.add(bl2);
+        }
+
+        // 3. North Grandstand Pavilion + Shaded Roof + 14 Animated Cheering Spectators
+        var pavGroup = new THREE.Group();
+        pavGroup.position.set(0, 0.36, -24.4);
+        var tierColors = [0x1e3a8a, 0x1d4ed8, 0x2563eb];
+        for (var tr = 0; tr < 3; tr++) {
+          var stepMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(20, 0.95 + tr * 0.85, 1.45),
+            new THREE.MeshStandardMaterial({ color: tierColors[tr], roughness: 0.55 })
+          );
+          stepMesh.position.set(0, (0.95 + tr * 0.85) * 0.5, -tr * 1.3);
+          setShadows(stepMesh, true, true);
+          pavGroup.add(stepMesh);
+        }
+        var roofCanopy = new THREE.Mesh(
+          new THREE.BoxGeometry(21.6, 0.36, 5.2),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.2 })
+        );
+        roofCanopy.position.set(0, 6.2, -1.5);
+        roofCanopy.rotation.x = -0.14;
+        pavGroup.add(roofCanopy);
+        for (var pp = -8.6; pp <= 8.6; pp += 5.73) {
+          var col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 5.8, 8), goldTrimMat);
+          col.position.set(pp, 3.1, -3.2);
+          pavGroup.add(col);
+        }
+
+        var spectators = [];
+        var crowdShirts = [0xf59e0b, 0xef4444, 0x38bdf8, 0x22c55e, 0xa855f7, 0xfbbf24, 0xfb7185];
+        var skinTones = [0xd89d70, 0xc68652, 0xe4b086, 0xa56940, 0xd49664];
+        for (var spIdx = 0; spIdx < 14; spIdx++) {
+          var row = spIdx < 7 ? 0 : 1;
+          var colIdx = spIdx % 7;
+          var spec = createArticulatedPerson({
+            scale: 0.84,
+            shirtColor: crowdShirts[spIdx % crowdShirts.length],
+            pantsColor: 0x0f172a,
+            skinColor: skinTones[spIdx % skinTones.length],
+            headgear: (spIdx % 3 === 0) ? "cap" : "hair",
+            capColor: 0xf59e0b
+          });
+          spec.root.position.set(-7.6 + colIdx * 2.52, row === 0 ? 0.96 : 1.82, row === 0 ? 0.05 : -1.28);
+          pavGroup.add(spec.root);
+          spectators.push({ person: spec, baseY: spec.root.position.y, phase: spIdx * 0.75 });
+        }
+        bGroup.add(pavGroup);
+
+        // 4. South Glowing Digital Live Scoreboard Tower
+        var scoreRig = createCricketScoreboardRig();
+        var sbGroup = new THREE.Group();
+        sbGroup.position.set(0, 0.36, 24.4);
+        var sbLegL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 5.8, 8), steelMat);
+        sbLegL.position.set(-4.2, 2.9, 0);
+        sbGroup.add(sbLegL);
+        var sbLegR = sbLegL.clone();
+        sbLegR.position.x = 4.2;
+        sbGroup.add(sbLegR);
+
+        var sbHousing = new THREE.Mesh(new THREE.BoxGeometry(11.4, 5.6, 0.72), steelMat);
+        sbHousing.position.set(0, 6.2, 0);
+        sbGroup.add(sbHousing);
+
+        var sbFaceMat = new THREE.MeshBasicMaterial({ map: scoreRig.tex, fog: false });
+        var sbFaceFront = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 5.1), sbFaceMat);
+        sbFaceFront.position.set(0, 6.2, -0.38);
+        sbFaceFront.rotation.y = Math.PI;
+        sbGroup.add(sbFaceFront);
+        var sbFaceBack = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 5.1), sbFaceMat);
+        sbFaceBack.position.set(0, 6.2, 0.38);
+        sbGroup.add(sbFaceBack);
+        bGroup.add(sbGroup);
+
+        // 5. Four Tall Stadium Floodlight Towers with Night Volumetric Cones
+        var floodBeamsGroup = new THREE.Group();
+        var towerSpots = [[-19.5, -19.5], [19.5, -19.5], [-19.5, 19.5], [19.5, 19.5]];
+        var floodConeGeo = new THREE.ConeGeometry(8.5, 22, 12, 1, true);
+        floodConeGeo.translate(0, -11, 0);
+        for (var ft = 0; ft < towerSpots.length; ft++) {
+          var fx = towerSpots[ft][0];
+          var fz = towerSpots[ft][1];
+          var fMast = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.48, 17.5, 8), steelMat);
+          fMast.position.set(fx, 9.0, fz);
+          bGroup.add(fMast);
+
+          var fHead = new THREE.Group();
+          fHead.position.set(fx, 17.8, fz);
+          fHead.lookAt(0, 1.5, 0);
+          var fBacking = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.2, 0.45), steelMat);
+          fHead.add(fBacking);
+          var fPanel = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 1.85), stadiumFloodMat);
+          fPanel.position.z = 0.25;
+          fHead.add(fPanel);
+          bGroup.add(fHead);
+
+          var fBeam = new THREE.Mesh(floodConeGeo, stadiumBeamMat);
+          fBeam.position.set(fx, 17.5, fz);
+          fBeam.rotation.z = (fx > 0 ? -0.58 : 0.58);
+          fBeam.rotation.x = (fz > 0 ? 0.58 : -0.58);
+          floodBeamsGroup.add(fBeam);
+        }
+        bGroup.add(floodBeamsGroup);
+
+        // Dedicated Stadium Floodlight PointLight (auto-scales with night/sunset presets!)
+        var stadiumLight = new THREE.PointLight(0xfff1c4, 2.5, 92, 1.45);
+        stadiumLight.position.set(lm.x, 18.5, lm.z);
+        scene.add(stadiumLight);
+        palaceUplights.push(stadiumLight);
+
+        // 6. 11 Articulated Animated Cricket Players + Umpire + Glowing Match Ball
+        var fieldY = 0.56;
+        var striker = createArticulatedPerson({
+          scale: 1.02,
+          shirtColor: 0xf59e0b,
+          pantsColor: 0xfef3c7,
+          skinColor: 0xd69a6c,
+          headgear: "helmet",
+          helmetColor: 0x0f172a,
+          hasBat: true,
+          hasPads: true
+        });
+        striker.root.position.set(0.35, fieldY, 6.7);
+        striker.root.rotation.y = Math.PI;
+        bGroup.add(striker.root);
+
+        var nonStriker = createArticulatedPerson({
+          scale: 1.0,
+          shirtColor: 0xf59e0b,
+          pantsColor: 0xfef3c7,
+          skinColor: 0xc58555,
+          headgear: "helmet",
+          helmetColor: 0x0f172a,
+          hasBat: true,
+          hasPads: true
+        });
+        nonStriker.root.position.set(-1.35, fieldY, -6.5);
+        nonStriker.root.rotation.y = 0;
+        bGroup.add(nonStriker.root);
+
+        var bowler = createArticulatedPerson({
+          scale: 1.02,
+          shirtColor: 0x0284c7,
+          pantsColor: 0x0f172a,
+          skinColor: 0xb87648,
+          headgear: "cap",
+          capColor: 0x0369a1
+        });
+        bowler.root.position.set(0.55, fieldY, -13.5);
+        bowler.root.rotation.y = 0;
+        bGroup.add(bowler.root);
+
+        var keeper = createArticulatedPerson({
+          scale: 0.98,
+          shirtColor: 0x0284c7,
+          pantsColor: 0x0f172a,
+          skinColor: 0xd89d70,
+          headgear: "helmet",
+          helmetColor: 0x0284c7,
+          hasPads: true
+        });
+        keeper.root.position.set(0, fieldY, 9.8);
+        keeper.root.rotation.y = Math.PI;
+        bGroup.add(keeper.root);
+
+        var umpire = createArticulatedPerson({
+          scale: 1.03,
+          shirtColor: 0xf8fafc,
+          pantsColor: 0x1e293b,
+          skinColor: 0xc98a5b,
+          headgear: "sunhat"
+        });
+        umpire.root.position.set(-0.2, fieldY, -9.2);
+        umpire.root.rotation.y = 0;
+        bGroup.add(umpire.root);
+
+        // 7 Outfielders distributed realistically around the oval
+        var fielderCoords = [
+          [-10.5, -1.5], // Cover
+          [11.2, -2.0],  // Mid-wicket
+          [-14.2, 8.8],  // Deep point
+          [14.0, 9.2],   // Fine leg
+          [-9.5, -14.8], // Long-off
+          [10.2, -14.5], // Long-on
+          [16.2, -7.2]   // Deep mid-wicket
+        ];
+        var fielders = [];
+        for (var fi = 0; fi < fielderCoords.length; fi++) {
+          var fp = createArticulatedPerson({
+            scale: 0.96,
+            shirtColor: 0x0284c7,
+            pantsColor: 0x0f172a,
+            skinColor: skinTones[fi % skinTones.length],
+            headgear: (fi % 2 === 0) ? "cap" : "hair",
+            capColor: 0x38bdf8
+          });
+          fp.root.position.set(fielderCoords[fi][0], fieldY, fielderCoords[fi][1]);
+          fp.root.rotation.y = Math.atan2(-fielderCoords[fi][0], -fielderCoords[fi][1]);
+          bGroup.add(fp.root);
+          fielders.push({
+            person: fp,
+            homeX: fielderCoords[fi][0],
+            homeZ: fielderCoords[fi][1],
+            phase: fi * 0.9
+          });
+        }
+
+        // High-visibility Cricket Ball + Subtle Glowing Impact Ring
+        var ballMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 10, 8),
+          new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: 0xfef08a,
+            emissiveIntensity: 0.9,
+            roughness: 0.25
+          })
+        );
+        ballMesh.position.set(0.55, 2.2, -13.5);
+        bGroup.add(ballMesh);
+
+        var shotPresets = [
+          { type: "SIX", runs: 6, label: "💥 MASSIVE SIX!!", color: "#fbbf24", tx: 14.5, tz: -21.5, peakY: 16.5, fielderIdx: 5 },
+          { type: "FOUR", runs: 4, label: "🔥 CRISP COVER FOUR!", color: "#38bdf8", tx: -19.2, tz: -6.5, peakY: 3.4, fielderIdx: 0 },
+          { type: "TWO", runs: 2, label: "🏃 QUICK 2 RUNS!", color: "#34d399", tx: 15.6, tz: -6.8, peakY: 6.2, fielderIdx: 6 },
+          { type: "SIX", runs: 6, label: "🚀 ROOFTOP SIX!!", color: "#fbbf24", tx: -12.0, tz: -21.8, peakY: 17.8, fielderIdx: 4 },
+          { type: "SINGLE", runs: 1, label: "⚡ SHARP SINGLE!", color: "#a3e635", tx: -12.8, tz: 7.4, peakY: 4.5, fielderIdx: 2 }
+        ];
+
+        cricketSim = {
+          worldX: lm.x,
+          worldZ: lm.z,
+          fieldY: fieldY,
+          striker: striker,
+          nonStriker: nonStriker,
+          bowler: bowler,
+          keeper: keeper,
+          umpire: umpire,
+          fielders: fielders,
+          spectators: spectators,
+          ball: ballMesh,
+          scoreRig: scoreRig,
+          floodBeamsGroup: floodBeamsGroup,
+          runs: 74,
+          wickets: 2,
+          balls: 51,
+          phaseTime: 0,
+          cycleDuration: 7.2,
+          shotIdx: 0,
+          scoredThisBall: false,
+          cheerUntil: 0,
+          shots: shotPresets,
+          lastBanner: "LIVE FLOODLIT MATCH",
+          triggerBigSix: function (nowMs) {
+            // Instant celebratory BIG SIX when user clicks the stadium!
+            cricketSim.shotIdx = 0;
+            cricketSim.phaseTime = 2.15;
+            cricketSim.scoredThisBall = false;
+            cricketSim.cheerUntil = (nowMs || performance.now()) + 3400;
+            spawnCelebrationBurst(lm.x, 8.5, lm.z, 0xfbbf24, 18);
+          }
+        };
+      }
+
+      // Build Multi-Part Bicycle + Pedaling Rider (grounded at y = 0)
+      function createBicycleWithRider(shirtHex, bikeHex, skinHex, isKid) {
+        var group = new THREE.Group();
+        var frameMat = getHumanMat(bikeHex || 0xef4444, 0.32, 0.72);
+        var tireMat = getHumanMat(0x111827, 0.85, 0.08);
+        var rimMat = getHumanMat(0xcbd5e1, 0.28, 0.82);
+
+        var wheelGeo = new THREE.TorusGeometry(0.42, 0.06, 7, 16);
+        wheelGeo.rotateY(Math.PI / 2);
+        var hubGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.14, 6);
+        hubGeo.rotateZ(Math.PI / 2);
+
+        var frontWheel = new THREE.Group();
+        frontWheel.position.set(0, 0.44, 0.68);
+        frontWheel.add(new THREE.Mesh(wheelGeo, tireMat));
+        frontWheel.add(new THREE.Mesh(hubGeo, rimMat));
+        var spoke1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.76, 0.03), rimMat);
+        var spoke2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.76), rimMat);
+        frontWheel.add(spoke1, spoke2);
+        group.add(frontWheel);
+
+        var rearWheel = frontWheel.clone();
+        rearWheel.position.set(0, 0.44, -0.68);
+        group.add(rearWheel);
+
+        // Tubular Frame + Saddle + Fork + Handlebars + Glowing Front Lamp
+        var topTube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.12, 6), frameMat);
+        topTube.rotation.x = Math.PI / 2;
+        topTube.position.set(0, 0.94, -0.02);
+        group.add(topTube);
+
+        var downTube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.02, 6), frameMat);
+        downTube.position.set(0, 0.68, 0.14);
+        downTube.rotation.x = 0.72;
+        group.add(downTube);
+
+        var seatTube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.78, 6), frameMat);
+        seatTube.position.set(0, 0.74, -0.32);
+        seatTube.rotation.x = 0.25;
+        group.add(seatTube);
+
+        var saddle = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.07, 0.34), tireMat);
+        saddle.position.set(0, 1.12, -0.38);
+        group.add(saddle);
+
+        var forkTube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.88, 6), frameMat);
+        forkTube.position.set(0, 0.82, 0.56);
+        forkTube.rotation.x = -0.25;
+        group.add(forkTube);
+
+        var handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.74, 6), rimMat);
+        handleBar.rotation.z = Math.PI / 2;
+        handleBar.position.set(0, 1.24, 0.46);
+        group.add(handleBar);
+
+        var bikeLamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.075, 7, 6),
+          getHumanMat(0xfef08a, 0.2, 0.1, 0xfef08a, 1.8)
+        );
+        bikeLamp.position.set(0, 1.12, 0.62);
+        group.add(bikeLamp);
+
+        var rider = createArticulatedPerson({
+          scale: isKid ? 0.82 : 0.96,
+          shirtColor: shirtHex,
+          pantsColor: 0x1e293b,
+          skinColor: skinHex || 0xd69a6c,
+          headgear: "cap",
+          capColor: bikeHex || 0xf59e0b
+        });
+        rider.root.position.set(0, 0.26, -0.24);
+        rider.body.rotation.x = 0.18;
+        rider.leftArm.rotation.x = -1.04;
+        rider.rightArm.rotation.x = -1.04;
+        group.add(rider.root);
+
+        if (isKid) group.scale.set(0.86, 0.86, 0.86);
+        return { root: group, frontWheel: frontWheel, rearWheel: rearWheel, rider: rider };
+      }
+
+      // Build All Road Kids Playing, Gully Cricket, Street Football, Hopscotch, Walkers & Cyclists
+      function buildRoadHumanInteractions() {
+        streetLifeHitboxes = [];
+        streetWalkers = [];
+        streetCyclists = [];
+        streetActivityGroups = [];
+
+        var hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        var skinPool = [0xd69a6c, 0xc68652, 0xe4b086, 0xb27348, 0xd89f72];
+
+        function registerActivityHitbox(x, z, radius, info, groupRef) {
+          var hb = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 4.5, 10), hitMat);
+          hb.position.set(x, 2.25, z);
+          hb.userData.streetActivity = {
+            info: info,
+            groupRef: groupRef
+          };
+          peopleGroup.add(hb);
+          streetLifeHitboxes.push(hb);
+        }
+
+        // -----------------------------------------------------------------
+        // 1. GULLY / STREET CRICKET KIDS ON ROYAL AVENUE EAST (15.2, 134)
+        // -----------------------------------------------------------------
+        var gullyGroup = new THREE.Group();
+        gullyGroup.position.set(15.2, 0.16, 134);
+        peopleGroup.add(gullyGroup);
+
+        // Makeshift 3 wooden sticks & crate stumps
+        var gStumpMat = getHumanMat(0xfde68a, 0.65, 0.04);
+        for (var gs = -1; gs <= 1; gs++) {
+          var gStick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.038, 0.78, 6), gStumpMat);
+          gStick.position.set(gs * 0.18, 0.40, 4.2);
+          gullyGroup.add(gStick);
+        }
+        var gBatter = createArticulatedPerson({ scale: 0.74, shirtColor: 0xf97316, pantsColor: 0x1e3a8a, skinColor: skinPool[0], headgear: "cap", capColor: 0xfacc15, hasBat: true });
+        gBatter.root.position.set(0.15, 0, 3.4);
+        gBatter.root.rotation.y = Math.PI;
+        gullyGroup.add(gBatter.root);
+
+        var gBowler = createArticulatedPerson({ scale: 0.73, shirtColor: 0x14b8a6, pantsColor: 0x1e293b, skinColor: skinPool[1] });
+        gBowler.root.position.set(0.25, 0, -4.6);
+        gullyGroup.add(gBowler.root);
+
+        var gKeeper = createArticulatedPerson({ scale: 0.71, shirtColor: 0x3b82f6, pantsColor: 0x0f172a, skinColor: skinPool[2], headgear: "cap", capColor: 0xef4444 });
+        gKeeper.root.position.set(-0.2, 0, 5.4);
+        gKeeper.root.rotation.y = Math.PI;
+        gullyGroup.add(gKeeper.root);
+
+        var gFielder = createArticulatedPerson({ scale: 0.72, shirtColor: 0xec4899, pantsColor: 0x1e293b, skinColor: skinPool[3] });
+        gFielder.root.position.set(-3.4, 0, -0.4);
+        gFielder.root.rotation.y = Math.PI * 0.45;
+        gullyGroup.add(gFielder.root);
+
+        var tennisBall = new THREE.Mesh(
+          new THREE.SphereGeometry(0.17, 8, 6),
+          getHumanMat(0xd9f99d, 0.35, 0.05, 0xbef264, 0.75)
+        );
+        tennisBall.position.set(0.2, 1.0, -4.4);
+        gullyGroup.add(tennisBall);
+
+        var gullyRef = {
+          kind: "gullyCricket",
+          worldX: 15.2,
+          worldZ: 134,
+          batter: gBatter,
+          bowler: gBowler,
+          keeper: gKeeper,
+          fielder: gFielder,
+          ball: tennisBall,
+          people: [gBatter, gBowler, gKeeper, gFielder],
+          cheerUntil: 0
+        };
+        streetActivityGroups.push(gullyRef);
+        registerActivityHitbox(15.2, 134, 6.4, {
+          badge: "STREET LIFE · KIDS PLAYING",
+          title: "🏏 Gully Cricket Kids",
+          subtitle: "Neighborhood kids playing evening street tennis-ball cricket beside Royal Avenue! Tap again to make them cheer.",
+          coords: "Royal Ave East (15, 134)",
+          status: "4 Kids Playing"
+        }, gullyRef);
+
+        // -----------------------------------------------------------------
+        // 2. STREET FOOTBALL / KICKABOUT KIDS ON ROYAL AVENUE WEST (-15.2, 126)
+        // -----------------------------------------------------------------
+        var footGroup = new THREE.Group();
+        footGroup.position.set(-15.2, 0.16, 126);
+        peopleGroup.add(footGroup);
+
+        // Mini bright orange training cone goals
+        var coneMat = getHumanMat(0xf97316, 0.42, 0.05, 0xf97316, 0.25);
+        var coneGeo = new THREE.ConeGeometry(0.22, 0.48, 8);
+        var conePts = [[-1.6, -4.6], [1.6, -4.6], [-1.6, 4.6], [1.6, 4.6]];
+        for (var cn = 0; cn < conePts.length; cn++) {
+          var cm = new THREE.Mesh(coneGeo, coneMat);
+          cm.position.set(conePts[cn][0], 0.24, conePts[cn][1]);
+          footGroup.add(cm);
+        }
+
+        var footKids = [];
+        var fkSpecs = [
+          { x: -2.4, z: -2.2, shirt: 0xef4444, cap: true },
+          { x: 2.4, z: -1.8, shirt: 0x38bdf8, cap: false },
+          { x: 2.2, z: 2.6, shirt: 0xef4444, cap: false },
+          { x: -2.3, z: 2.4, shirt: 0x38bdf8, cap: true }
+        ];
+        for (var fk = 0; fk < fkSpecs.length; fk++) {
+          var kObj = createArticulatedPerson({
+            scale: 0.74,
+            shirtColor: fkSpecs[fk].shirt,
+            pantsColor: 0x0f172a,
+            skinColor: skinPool[(fk + 1) % skinPool.length],
+            headgear: fkSpecs[fk].cap ? "cap" : "hair",
+            capColor: fkSpecs[fk].shirt
+          });
+          kObj.root.position.set(fkSpecs[fk].x, 0, fkSpecs[fk].z);
+          footGroup.add(kObj.root);
+          footKids.push({ person: kObj, baseX: fkSpecs[fk].x, baseZ: fkSpecs[fk].z, phase: fk * 1.57 });
+        }
+
+        // Patterned Soccer Ball (white + dark pentagon accents)
+        var soccerBall = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.24, 1),
+          getHumanMat(0xf8fafc, 0.35, 0.05, 0xe2e8f0, 0.35)
+        );
+        soccerBall.position.set(0, 0.26, 0);
+        footGroup.add(soccerBall);
+
+        var footRef = {
+          kind: "streetFootball",
+          worldX: -15.2,
+          worldZ: 126,
+          kids: footKids,
+          ball: soccerBall,
+          people: footKids.map(function (item) { return item.person; }),
+          cheerUntil: 0
+        };
+        streetActivityGroups.push(footRef);
+        registerActivityHitbox(-15.2, 126, 6.2, {
+          badge: "STREET LIFE · KIDS PLAYING",
+          title: "⚽ Street Football Match",
+          subtitle: "Kids passing, dribbling, and scoring goals between orange street cones right outside Royal Palace Gate!",
+          coords: "Royal Ave West (-15, 126)",
+          status: "4 Kids Playing"
+        }, footRef);
+
+        // -----------------------------------------------------------------
+        // 3. HOPSCOTCH, TAG & BALLOON KIDS ON SIDEWALKS (14.5, 106) & (-14.5, 162)
+        // -----------------------------------------------------------------
+        var hopGroup = new THREE.Group();
+        hopGroup.position.set(14.5, 0.18, 106);
+        peopleGroup.add(hopGroup);
+
+        // Painted Chalk Hopscotch Squares on Sidewalk
+        var hopCols = [0xf472b6, 0x38bdf8, 0xfbbf24, 0x34d399, 0xa78bfa];
+        var hopCoords = [[0, -1.8], [0, -0.9], [-0.46, 0], [0.46, 0], [0, 0.9], [-0.46, 1.8], [0.46, 1.8]];
+        var hopSqGeo = new THREE.PlaneGeometry(0.76, 0.76);
+        hopSqGeo.rotateX(-Math.PI / 2);
+        for (var hq = 0; hq < hopCoords.length; hq++) {
+          var sq = new THREE.Mesh(
+            hopSqGeo,
+            new THREE.MeshBasicMaterial({ color: hopCols[hq % hopCols.length], transparent: true, opacity: 0.72 })
+          );
+          sq.position.set(hopCoords[hq][0], 0.04, hopCoords[hq][1]);
+          hopGroup.add(sq);
+        }
+
+        var hopKid = createArticulatedPerson({ scale: 0.70, shirtColor: 0xf472b6, pantsColor: 0x312e81, skinColor: skinPool[2], balloonColor: 0x38bdf8 });
+        hopKid.root.position.set(0, 0, -1.8);
+        hopGroup.add(hopKid.root);
+
+        var tagKid1 = createArticulatedPerson({ scale: 0.72, shirtColor: 0xfacc15, pantsColor: 0x1e293b, skinColor: skinPool[0] });
+        var tagKid2 = createArticulatedPerson({ scale: 0.70, shirtColor: 0x22c55e, pantsColor: 0x1e3a8a, skinColor: skinPool[4], balloonColor: 0xf43f5e });
+        hopGroup.add(tagKid1.root, tagKid2.root);
+
+        var hopRef = {
+          kind: "hopscotchTag",
+          worldX: 14.5,
+          worldZ: 106,
+          hopKid: hopKid,
+          hopCoords: hopCoords,
+          tagKid1: tagKid1,
+          tagKid2: tagKid2,
+          people: [hopKid, tagKid1, tagKid2],
+          cheerUntil: 0
+        };
+        streetActivityGroups.push(hopRef);
+        registerActivityHitbox(14.5, 106, 5.2, {
+          badge: "STREET LIFE · KIDS PLAYING",
+          title: "🎈 Hopscotch & Tag Kids",
+          subtitle: "Kids hopping colorful chalk squares and chasing balloons along the Royal Palace front promenade!",
+          coords: "Palace Sidewalk (14, 106)",
+          status: "3 Kids Playing"
+        }, hopRef);
+
+        // -----------------------------------------------------------------
+        // 4. SOCIAL HANGOUTS (SHERU TOWER PLAZA & BHAI TEA KADAI)
+        // -----------------------------------------------------------------
+        var socialDefs = [
+          {
+            x: 34, z: -112.5,
+            badge: "CITY LIFE · TOWER PLAZA",
+            title: "🗼 Tower Plaza Visitors & Kids",
+            subtitle: "Friends chatting and kids playing by the glowing reflecting pool outside the 136m SHERU CITY Tower.",
+            coords: "Tower Plaza (34, -112)",
+            status: "5 People Visiting",
+            members: [
+              { dx: -1.8, dz: 0.6, rot: 0.9, shirt: 0x6366f1, scale: 0.98 },
+              { dx: 1.4, dz: 0.9, rot: -1.1, shirt: 0xf59e0b, scale: 0.96 },
+              { dx: 0.0, dz: 2.2, rot: Math.PI, shirt: 0xec4899, scale: 0.94 },
+              { dx: -3.2, dz: -1.0, rot: 0.4, shirt: 0x38bdf8, scale: 0.72, balloon: 0xfbbf24 },
+              { dx: 3.0, dz: -0.8, rot: -0.5, shirt: 0x22c55e, scale: 0.70 }
+            ]
+          },
+          {
+            x: 216, z: -206,
+            badge: "CITY LIFE · HANGOUT",
+            title: "☕ Bhai Tea Kadai Chatters",
+            subtitle: "Neighbors enjoying hot ginger tea, gesturing and chatting outside Bhai Tea Kadai.",
+            coords: "Tea Kadai (216, -206)",
+            status: "4 Neighbors Chatting",
+            members: [
+              { dx: -1.6, dz: 0.0, rot: 1.3, shirt: 0xf8fafc, scale: 1.0, cup: true },
+              { dx: 1.5, dz: 0.2, rot: -1.4, shirt: 0x10b981, scale: 0.98, cup: true },
+              { dx: -0.2, dz: 1.6, rot: Math.PI, shirt: 0xf97316, scale: 0.96, cup: true },
+              { dx: 0.1, dz: -1.4, rot: 0.1, shirt: 0x0ea5e9, scale: 0.98 }
+            ]
+          }
+        ];
+
+        for (var sd = 0; sd < socialDefs.length; sd++) {
+          var sDef = socialDefs[sd];
+          var sGrp = new THREE.Group();
+          sGrp.position.set(sDef.x, 0.18, sDef.z);
+          peopleGroup.add(sGrp);
+          var sPeople = [];
+          for (var sm = 0; sm < sDef.members.length; sm++) {
+            var m = sDef.members[sm];
+            var sp = createArticulatedPerson({
+              scale: m.scale,
+              shirtColor: m.shirt,
+              pantsColor: (sm % 2 === 0) ? 0x1e293b : 0x334155,
+              skinColor: skinPool[(sd + sm) % skinPool.length],
+              hasCup: Boolean(m.cup),
+              balloonColor: m.balloon || 0
+            });
+            sp.root.position.set(m.dx, 0, m.dz);
+            sp.root.rotation.y = m.rot;
+            sGrp.add(sp.root);
+            sPeople.push({ person: sp, baseRot: m.rot, phase: sm * 1.15 });
+          }
+          var sRef = {
+            kind: "socialChat",
+            worldX: sDef.x,
+            worldZ: sDef.z,
+            members: sPeople,
+            people: sPeople.map(function (it) { return it.person; }),
+            cheerUntil: 0
+          };
+          streetActivityGroups.push(sRef);
+          registerActivityHitbox(sDef.x, sDef.z, 4.8, {
+            badge: sDef.badge,
+            title: sDef.title,
+            subtitle: sDef.subtitle,
+            coords: sDef.coords,
+            status: sDef.status
+          }, sRef);
+        }
+
+        // -----------------------------------------------------------------
+        // 5. 18 ARTICULATED SIDEWALK WALKERS & FAMILIES ALONG CITY ROADS
+        // -----------------------------------------------------------------
+        var walkerPaths = [
+          // Front Grand Boulevard East & West sidewalks
+          { axis: "z", fixed: 10.6, min: 92, max: 305, dir: 1, speed: 3.1, shirt: 0x38bdf8, scale: 0.98 },
+          { axis: "z", fixed: 10.6, min: 92, max: 305, dir: -1, speed: 2.8, shirt: 0xf472b6, scale: 0.94 },
+          { axis: "z", fixed: -10.6, min: 92, max: 305, dir: 1, speed: 3.3, shirt: 0xf59e0b, scale: 1.0 },
+          { axis: "z", fixed: -10.6, min: 92, max: 305, dir: -1, speed: 2.9, shirt: 0x22c55e, scale: 0.74 },
+          { axis: "z", fixed: 11.4, min: 110, max: 260, dir: 1, speed: 3.0, shirt: 0xa855f7, scale: 0.95 },
+          { axis: "z", fixed: -11.4, min: 110, max: 260, dir: -1, speed: 3.2, shirt: 0xfef08a, scale: 0.97 },
+          // Royal Palace Inner Ring Road sidewalks (north, south, east, west)
+          { axis: "x", fixed: 86.2, min: -84, max: 84, dir: 1, speed: 3.0, shirt: 0xef4444, scale: 0.98 },
+          { axis: "x", fixed: 86.2, min: -84, max: 84, dir: -1, speed: 2.7, shirt: 0x14b8a6, scale: 0.94 },
+          { axis: "x", fixed: -86.2, min: -84, max: 84, dir: 1, speed: 3.1, shirt: 0x3b82f6, scale: 1.0 },
+          { axis: "x", fixed: -106.2, min: -92, max: 92, dir: -1, speed: 2.9, shirt: 0xf97316, scale: 0.95 },
+          { axis: "z", fixed: 86.2, min: -84, max: 84, dir: 1, speed: 2.8, shirt: 0xec4899, scale: 0.96 },
+          { axis: "z", fixed: -86.2, min: -84, max: 84, dir: -1, speed: 3.2, shirt: 0x84cc16, scale: 0.98 },
+          { axis: "z", fixed: 106.2, min: -92, max: 92, dir: 1, speed: 2.9, shirt: 0x06b6d4, scale: 0.95 },
+          { axis: "z", fixed: -106.2, min: -92, max: 92, dir: -1, speed: 3.0, shirt: 0xfbbf24, scale: 0.74 },
+          // Cricket Stadium Perimeter Sidewalks (z = 188, x = 188)
+          { axis: "x", fixed: 188.5, min: 185, max: 246, dir: 1, speed: 3.4, shirt: 0xf59e0b, scale: 0.98 },
+          { axis: "x", fixed: 188.5, min: 185, max: 246, dir: -1, speed: 3.1, shirt: 0x0284c7, scale: 0.75 },
+          { axis: "z", fixed: 188.5, min: 185, max: 246, dir: 1, speed: 3.2, shirt: 0x10b981, scale: 0.96 },
+          { axis: "z", fixed: 243.5, min: 185, max: 246, dir: -1, speed: 2.9, shirt: 0xeab308, scale: 0.94 }
+        ];
+
+        for (var wp = 0; wp < walkerPaths.length; wp++) {
+          var pathDef = walkerPaths[wp];
+          var person = createArticulatedPerson({
+            scale: pathDef.scale,
+            shirtColor: pathDef.shirt,
+            pantsColor: (wp % 2 === 0) ? 0x1e293b : 0x334155,
+            skinColor: skinPool[wp % skinPool.length],
+            headgear: (wp % 4 === 0) ? "cap" : "hair",
+            capColor: pathDef.shirt
+          });
+          var startCoord = pathDef.min + ((wp * 37) % Math.max(10, Math.floor(pathDef.max - pathDef.min)));
+          if (pathDef.axis === "z") {
+            person.root.position.set(pathDef.fixed, 0.16, startCoord);
+            person.root.rotation.y = pathDef.dir > 0 ? 0 : Math.PI;
+          } else {
+            person.root.position.set(startCoord, 0.16, pathDef.fixed);
+            person.root.rotation.y = pathDef.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+          peopleGroup.add(person.root);
+          streetWalkers.push({
+            person: person,
+            axis: pathDef.axis,
+            fixed: pathDef.fixed,
+            min: pathDef.min,
+            max: pathDef.max,
+            pos: startCoord,
+            dir: pathDef.dir,
+            speed: pathDef.speed,
+            phase: wp * 0.85
+          });
+        }
+
+        // -----------------------------------------------------------------
+        // 6. 6 KIDS & LOCALS RIDING MULTI-PART BICYCLES ALONG AVENUES
+        // -----------------------------------------------------------------
+        var bikeRoutes = [
+          { axis: "z", fixed: 6.4, min: 92, max: 315, dir: 1, speed: 8.6, shirt: 0xf43f5e, bike: 0x38bdf8, kid: true },
+          { axis: "z", fixed: -6.4, min: 92, max: 315, dir: -1, speed: 8.2, shirt: 0xfacc15, bike: 0xef4444, kid: true },
+          { axis: "x", fixed: 92.5, min: -92, max: 92, dir: 1, speed: 9.0, shirt: 0x22c55e, bike: 0xf59e0b, kid: false },
+          { axis: "x", fixed: -92.5, min: -92, max: 92, dir: -1, speed: 8.4, shirt: 0x6366f1, bike: 0x10b981, kid: true },
+          { axis: "z", fixed: 92.5, min: -92, max: 92, dir: 1, speed: 8.8, shirt: 0xf97316, bike: 0xf8fafc, kid: false },
+          { axis: "z", fixed: -92.5, min: -92, max: 92, dir: -1, speed: 8.5, shirt: 0xec4899, bike: 0xfacc15, kid: true }
+        ];
+        for (var br = 0; br < bikeRoutes.length; br++) {
+          var bDef = bikeRoutes[br];
+          var bike = createBicycleWithRider(bDef.shirt, bDef.bike, skinPool[br % skinPool.length], bDef.kid);
+          var bStart = bDef.min + ((br * 43) % Math.max(12, Math.floor(bDef.max - bDef.min)));
+          if (bDef.axis === "z") {
+            bike.root.position.set(bDef.fixed, 0.16, bStart);
+            bike.root.rotation.y = bDef.dir > 0 ? 0 : Math.PI;
+          } else {
+            bike.root.position.set(bStart, 0.16, bDef.fixed);
+            bike.root.rotation.y = bDef.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+          peopleGroup.add(bike.root);
+          streetCyclists.push({
+            bike: bike,
+            axis: bDef.axis,
+            fixed: bDef.fixed,
+            min: bDef.min,
+            max: bDef.max,
+            pos: bStart,
+            dir: bDef.dir,
+            speed: bDef.speed,
+            phase: br * 1.1
+          });
+        }
+
+        // =====================================================================
+        // 6. SHERU BHAI & PERSONAL BODYGUARDS INTERACTION AT ROYAL ARANMANAI
+        //    (Talking & Briefing -> Guards Salute -> Walks Up Stairs Into House)
+        // =====================================================================
+        function createMiniBadgeSprite(text, bgHex, borderHex, textHex) {
+          var c = document.createElement("canvas");
+          c.width = 320;
+          c.height = 84;
+          var ctx = c.getContext("2d");
+          ctx.fillStyle = bgHex;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(6, 6, 308, 72, 24) : ctx.fillRect(6, 6, 308, 72);
+          ctx.fill();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = borderHex;
+          ctx.stroke();
+          ctx.font = "900 32px system-ui, -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = textHex;
+          ctx.fillText(text, 160, 44);
+          var tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+          return new THREE.Sprite(mat);
+        }
+
+        var sheruPerson = createArticulatedPerson({
+          scale: 1.40,
+          shirtColor: 0x0b0f18,
+          pantsColor: 0x070a10,
+          skinColor: 0xd69a6c,
+          hairColor: 0x110e0c,
+          shoeColor: 0x07090e,
+          longSleeves: true,
+          shorts: false,
+          sunglasses: true,
+          hasBeard: true,
+          isSheruGoldStyle: true
+        });
+        sheruPerson.root.position.set(-0.6, 0.42, 27.6);
+        sheruPerson.root.rotation.y = Math.PI;
+        peopleGroup.add(sheruPerson.root);
+
+        var sheruNameSprite = createMiniBadgeSprite("👑 SHERU BHAI", "rgba(15, 23, 42, 0.90)", "#facc15", "#fde047");
+        sheruNameSprite.scale.set(3.6, 0.94, 1);
+        sheruNameSprite.position.set(0, 2.42, 0);
+        sheruPerson.root.add(sheruNameSprite);
+
+        var sheruTalkSprite = createMiniBadgeSprite("💬 Briefing...", "rgba(254, 243, 199, 0.95)", "#f59e0b", "#78350f");
+        sheruTalkSprite.scale.set(2.4, 0.65, 1);
+        sheruTalkSprite.position.set(0.88, 2.94, 0);
+        sheruPerson.root.add(sheruTalkSprite);
+
+        function buildArmedBodyguard(x, z, rotY, skinHex) {
+          var bg = createArticulatedPerson({
+            scale: 1.26,
+            shirtColor: 0x0e131f,
+            pantsColor: 0x080b12,
+            skinColor: skinHex || 0xc68652,
+            hairColor: 0x14100e,
+            shoeColor: 0x07090e,
+            longSleeves: true,
+            shorts: false,
+            sunglasses: true,
+            hasGun: true
+          });
+          bg.root.position.set(x, 0.42, z);
+          bg.root.rotation.y = rotY;
+          peopleGroup.add(bg.root);
+          return bg;
+        }
+
+        // 2 Armed Personal Escort Bodyguards (walk & climb stairs flanking Sheru Bhai!)
+        var escortGuard1 = buildArmedBodyguard(-2.7, 26.2, 1.00, 0xc68652);
+        var escortGuard2 = buildArmedBodyguard(1.9, 26.2, -1.00, 0xd89f72);
+
+        var guardTalkSprite = createMiniBadgeSprite("🫡 Yes Boss!", "rgba(15, 23, 42, 0.92)", "#38bdf8", "#e0f2fe");
+        guardTalkSprite.scale.set(2.3, 0.62, 1);
+        guardTalkSprite.position.set(-0.65, 2.48, 0);
+        escortGuard1.root.add(guardTalkSprite);
+
+        // 4 Additional Armed Tactical Bodyguards securing Sheru's VIP Car & Grand Staircase!
+        var patrolGuards = [
+          { guard: buildArmedBodyguard(6.7, 28.5, 0.55, 0xb87b4c), baseRot: 0.55, phase: 0.0 },
+          { guard: buildArmedBodyguard(1.7, 34.8, 0.25, 0xd69a6c), baseRot: 0.25, phase: 1.4 },
+          { guard: buildArmedBodyguard(-5.0, 22.8, 0.18, 0xc48454), baseRot: 0.18, phase: 2.6 },
+          { guard: buildArmedBodyguard(5.0, 22.8, -0.18, 0xcd9060), baseRot: -0.18, phase: 3.9 }
+        ];
+
+        // Dynamic Interactive Hitbox for Sheru Bhai & Armed Bodyguard Squad
+        var sheruHitbox = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.2, 5.0, 10), hitMat);
+        sheruHitbox.position.set(-0.6, 2.4, 26.8);
+        var sheruSimObj = {
+          sheru: sheruPerson,
+          guard1: escortGuard1,
+          guard2: escortGuard2,
+          patrolGuards: patrolGuards,
+          sheruTalkSprite: sheruTalkSprite,
+          guardTalkSprite: guardTalkSprite,
+          hitbox: sheruHitbox,
+          phaseTime: 0.4,
+          cycleDuration: 24.0,
+          doorOpen: 0,
+          cheerUntil: 0,
+          worldX: -0.6,
+          worldZ: 27.6,
+          statusText: "Briefing 6 Armed Bodyguards"
+        };
+        sheruHitbox.userData.streetActivity = {
+          isSheruBhai: true,
+          info: {
+            badge: "ROYAL PALACE LIVE",
+            title: "👑 Sheru Bhai & 6 Armed Bodyguards",
+            subtitle: "Sheru Bhai in his signature 24K gold chains, lion medallion, gold kada & black-and-gold velvet blazer briefs his 6 armed tactical bodyguards before walking up the marble stairs into Aranmanai Palace!",
+            coords: "Palace Forecourt (0, 26)",
+            status: "Briefing 6 Armed Bodyguards"
+          },
+          groupRef: sheruSimObj
+        };
+        peopleGroup.add(sheruHitbox);
+        streetLifeHitboxes.push(sheruHitbox);
+        sheruPalaceSim = sheruSimObj;
+
+        // Interactive Hitbox for Sheru Bhai's Bespoke VIP Flagship Car ("SHERU 01")
+        var vipCarHitbox = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.4, 3.2, 10), hitMat);
+        vipCarHitbox.position.set(4.15, 1.8, 31.6);
+        vipCarHitbox.userData.streetActivity = {
+          isSheruCar: true,
+          info: {
+            badge: "ROYAL FLEET FLAGSHIP",
+            title: "🚘 Sheru Bhai's VIP Car · SHERU 01",
+            subtitle: "Bespoke two-tone Obsidian Black & Royal Gold luxury limousine guarded by armed bodyguards, with chrome Pantheon grille, winged crown mascot, Matrix LED lamps & 22-inch gold rims!",
+            coords: "VIP Drop-Off (4.2, 31.6)",
+            status: "Guarded · VIP Ready"
+          },
+          groupRef: { worldX: 4.15, worldZ: 31.6, cheerUntil: 0 }
+        };
+        peopleGroup.add(vipCarHitbox);
+        streetLifeHitboxes.push(vipCarHitbox);
+      }
+
+      function getPalaceFloorY(z) {
+        if (z >= 21.8) return 0.42;
+        if (z <= 15.5) return 2.57;
+        var t = (21.8 - z) / (21.8 - 15.5);
+        return 0.42 + t * (2.57 - 0.42);
+      }
+
+      function poseGuardWithRifle(gd, mode, tSec) {
+        gd.leftLeg.rotation.x = 0;
+        gd.rightLeg.rotation.x = 0;
+        gd.body.position.y = 0;
+        if (mode === "salute") {
+          gd.leftArm.rotation.x = -0.62;
+          gd.leftArm.rotation.z = -0.22;
+          gd.rightArm.rotation.x = -2.32;
+          gd.rightArm.rotation.z = -0.28;
+          if (gd.gunRig) {
+            gd.gunRig.rotation.x = 0.42;
+            gd.gunRig.rotation.y = -0.35;
+          }
+        } else if (mode === "talk") {
+          gd.leftArm.rotation.x = -0.62;
+          gd.leftArm.rotation.z = -0.24;
+          gd.rightArm.rotation.x = -0.78 + Math.sin(tSec * 4.2) * 0.26;
+          gd.rightArm.rotation.z = 0.08;
+          if (gd.gunRig) {
+            gd.gunRig.rotation.x = 0.36;
+            gd.gunRig.rotation.y = -0.28;
+          }
+        } else {
+          // Alert tactical two-handed rifle hold
+          gd.leftArm.rotation.x = -0.78;
+          gd.leftArm.rotation.z = -0.30;
+          gd.rightArm.rotation.x = -0.68;
+          gd.rightArm.rotation.z = 0.12;
+          if (gd.gunRig) {
+            gd.gunRig.rotation.x = 0.06;
+            gd.gunRig.rotation.y = -0.06;
+          }
+        }
+      }
+
+      // Per-Frame Zero-Allocation Animation Update for Cricket Match, Sheru Bhai, Kids & Street Life
+      function updateHumanLifeAndCricket(dt, now) {
+        var tSec = now * 0.001;
+        var camTx = camState.targetX;
+        var camTz = camState.targetZ;
+
+        // 0. Update Sheru Bhai, 6 Armed Bodyguards, Hinged Royal Doors & VIP Car Flash
+        if (sheruPalaceSim) {
+          var sp = sheruPalaceSim;
+          sp.phaseTime = (sp.phaseTime + dt) % sp.cycleDuration;
+          var pt = sp.phaseTime;
+          var sh = sp.sheru;
+          var g1 = sp.guard1;
+          var g2 = sp.guard2;
+          var targetDoor = 0;
+
+          // Reset subtle pose baselines for Sheru
+          sh.leftLeg.rotation.x = 0;
+          sh.rightLeg.rotation.x = 0;
+          sh.leftArm.rotation.z = 0;
+          sh.rightArm.rotation.z = 0;
+          sh.head.rotation.x = 0;
+          sh.head.rotation.y = 0;
+          sh.body.position.y = 0;
+
+          // Animate the 4 stationary perimeter armed bodyguards scanning the forecourt
+          var cheeringNow = now < sp.cheerUntil;
+          for (var pg = 0; pg < sp.patrolGuards.length; pg++) {
+            var pItem = sp.patrolGuards[pg];
+            var pGuard = pItem.guard;
+            if (cheeringNow || (pt >= 7.5 && pt < 9.8)) {
+              poseGuardWithRifle(pGuard, "salute", tSec);
+              pGuard.head.rotation.y = 0;
+            } else {
+              poseGuardWithRifle(pGuard, "alert", tSec);
+              pGuard.head.rotation.y = Math.sin(tSec * 1.15 + pItem.phase) * 0.38;
+              pGuard.root.rotation.y = pItem.baseRot + Math.sin(tSec * 0.55 + pItem.phase) * 0.14;
+            }
+          }
+
+          if (pt < 7.5) {
+            // PHASE 1: Standing on Royal Forecourt talking & briefing with Armed Bodyguards
+            sh.root.visible = true;
+            sh.root.position.set(-0.6, 0.42, 27.6);
+            sh.root.rotation.y = Math.PI + Math.sin(tSec * 0.85) * 0.58;
+            g1.root.position.set(-2.7, 0.42, 26.2);
+            g1.root.rotation.y = 1.00;
+            g2.root.position.set(1.9, 0.42, 26.2);
+            g2.root.rotation.y = -1.00;
+
+            var sheruSpeaking = (pt % 3.6) < 2.1;
+            sp.sheruTalkSprite.visible = sheruSpeaking;
+            sp.guardTalkSprite.visible = !sheruSpeaking;
+
+            if (sheruSpeaking) {
+              sh.rightArm.rotation.x = -0.78 + Math.sin(tSec * 4.4) * 0.34;
+              sh.leftArm.rotation.x = -0.26 + Math.cos(tSec * 3.1) * 0.16;
+              sh.head.rotation.x = Math.sin(tSec * 3.6) * 0.12;
+              poseGuardWithRifle(g1, "alert", tSec);
+              poseGuardWithRifle(g2, "alert", tSec);
+              g1.head.rotation.x = Math.sin(tSec * 2.8) * 0.14;
+              g2.head.rotation.x = Math.sin(tSec * 2.6 + 0.8) * 0.12;
+            } else {
+              sh.rightArm.rotation.x = -0.20;
+              sh.leftArm.rotation.x = -0.14;
+              sh.head.rotation.x = Math.sin(tSec * 3.0) * 0.15;
+              poseGuardWithRifle(g1, "talk", tSec);
+              poseGuardWithRifle(g2, "alert", tSec);
+              g1.head.rotation.x = Math.sin(tSec * 3.4) * 0.12;
+            }
+            sp.statusText = "Briefing 6 Armed Bodyguards";
+          } else if (pt < 9.2) {
+            // PHASE 2: Armed Bodyguards snap a crisp salute as Sheru turns toward his palace
+            var u2 = (pt - 7.5) / 1.7;
+            var ease2 = u2 < 0.5 ? 2 * u2 * u2 : 1 - Math.pow(-2 * u2 + 2, 2) / 2;
+            sh.root.visible = true;
+            sh.root.position.set(-0.6, 0.42, 27.6);
+            sh.root.rotation.y = Math.PI;
+            sh.rightArm.rotation.x = -1.65 * Math.sin(u2 * Math.PI);
+            sh.leftArm.rotation.x = -0.12;
+
+            g1.root.position.set(-2.7, 0.42, 26.2);
+            g1.root.rotation.y = 1.00 + ease2 * 0.45;
+            poseGuardWithRifle(g1, "salute", tSec);
+
+            g2.root.position.set(1.9, 0.42, 26.2);
+            g2.root.rotation.y = -1.00 - ease2 * 0.45;
+            poseGuardWithRifle(g2, "salute", tSec);
+
+            sp.sheruTalkSprite.visible = false;
+            sp.guardTalkSprite.visible = true;
+            sp.statusText = "Armed Guards Saluting · Heading Inside";
+          } else if (pt < 15.8) {
+            // PHASE 3: Sheru Bhai walks up the 7 marble steps flanked by BOTH Armed Escort Guards!
+            var u3 = (pt - 9.2) / 6.6;
+            var shZ = 27.6 - u3 * 23.3;
+            var shX = -0.6 * Math.max(0, 1 - u3 * 4.5);
+            var shY = getPalaceFloorY(shZ);
+            var stride3 = Math.sin(tSec * 7.6) * 0.58;
+
+            sh.root.visible = u3 < 0.96;
+            sh.root.position.set(shX, shY, shZ);
+            sh.root.rotation.y = Math.PI;
+            sh.body.position.y = Math.abs(Math.sin(tSec * 7.6)) * 0.06;
+            sh.leftLeg.rotation.x = stride3;
+            sh.rightLeg.rotation.x = -stride3;
+            sh.leftArm.rotation.x = -stride3 * 0.72;
+            sh.rightArm.rotation.x = stride3 * 0.72;
+
+            // Both Armed Escort Guards climb the stairs flanking Sheru to the marble portico!
+            var gU = Math.min(1, u3 / 0.62);
+            var gZ = 26.2 - gU * 11.2;
+            var gY = getPalaceFloorY(gZ);
+            g1.root.position.set(-2.7 + gU * 0.25, gY, gZ);
+            g2.root.position.set(1.9 + gU * 0.55, gY, gZ);
+            if (gU < 1) {
+              var gStride = Math.sin(tSec * 7.6 + 0.5) * 0.54;
+              poseGuardWithRifle(g1, "alert", tSec);
+              poseGuardWithRifle(g2, "alert", tSec);
+              g1.root.rotation.y = Math.PI;
+              g2.root.rotation.y = Math.PI;
+              g1.leftLeg.rotation.x = gStride;
+              g1.rightLeg.rotation.x = -gStride;
+              g2.leftLeg.rotation.x = -gStride;
+              g2.rightLeg.rotation.x = gStride;
+              g1.body.position.y = Math.abs(Math.sin(tSec * 7.6 + 0.5)) * 0.05;
+              g2.body.position.y = Math.abs(Math.sin(tSec * 7.6 + 0.5)) * 0.05;
+            } else {
+              g1.root.rotation.y = Math.PI * 0.62;
+              g2.root.rotation.y = -Math.PI * 0.62;
+              poseGuardWithRifle(g1, "salute", tSec);
+              poseGuardWithRifle(g2, "salute", tSec);
+            }
+
+            sp.sheruTalkSprite.visible = false;
+            sp.guardTalkSprite.visible = false;
+            if (shZ < 12.2 && u3 < 0.94) targetDoor = 1;
+            sp.statusText = shZ > 15.5 ? "Walking Up Stairs with Armed Escort" : "Entering Aranmanai Palace";
+          } else if (pt < 18.2) {
+            // PHASE 4: Inside Royal Aranmanai Palace (doors closed, armed escort guards on portico watch)
+            sh.root.visible = false;
+            sh.root.position.set(0, 2.57, 4.3);
+            g1.root.position.set(-2.45, 2.57, 15.0);
+            g1.root.rotation.y = 0.22;
+            poseGuardWithRifle(g1, "alert", tSec);
+            g2.root.position.set(2.45, 2.57, 15.0);
+            g2.root.rotation.y = -0.22;
+            poseGuardWithRifle(g2, "alert", tSec);
+            sp.sheruTalkSprite.visible = false;
+            sp.guardTalkSprite.visible = false;
+            targetDoor = 0;
+            sp.statusText = "Inside Royal Aranmanai Palace";
+          } else {
+            // PHASE 5: Grand Royal Doors Swing Open & Sheru Walks Back Out with Armed Escort
+            var u5 = (pt - 18.2) / 5.8;
+            if (u5 < 0.16) {
+              targetDoor = 1;
+              sh.root.visible = u5 > 0.04;
+              var stepOut = Math.max(0, (u5 - 0.04) / 0.12);
+              sh.root.position.set(0, 2.57, 4.4 + stepOut * 2.2);
+              sh.root.rotation.y = 0;
+              sh.rightArm.rotation.x = -2.35;
+              sh.rightArm.rotation.z = 0.35 + Math.sin(tSec * 12) * 0.22;
+              g1.root.position.set(-2.45, 2.57, 15.0);
+              g1.root.rotation.y = 0.45;
+              poseGuardWithRifle(g1, "salute", tSec);
+              g2.root.position.set(2.45, 2.57, 15.0);
+              g2.root.rotation.y = -0.45;
+              poseGuardWithRifle(g2, "salute", tSec);
+            } else {
+              var walkU = (u5 - 0.16) / 0.84;
+              var outZ = 6.6 + walkU * 21.0;
+              var outX = -0.6 * Math.max(0, (walkU - 0.72) / 0.28);
+              var outY = getPalaceFloorY(outZ);
+              var stride5 = Math.sin(tSec * 7.4) * 0.56;
+
+              sh.root.visible = true;
+              sh.root.position.set(outX, outY, outZ);
+              sh.root.rotation.y = 0;
+              sh.body.position.y = Math.abs(Math.sin(tSec * 7.4)) * 0.06;
+              sh.leftLeg.rotation.x = stride5;
+              sh.rightLeg.rotation.x = -stride5;
+              sh.leftArm.rotation.x = -stride5 * 0.72;
+              sh.rightArm.rotation.x = stride5 * 0.72;
+
+              if (outZ < 11.2) targetDoor = 1;
+
+              // Both Armed Escort Guards descend the marble stairs flanking Sheru back to forecourt
+              var gBackU = Math.max(0, Math.min(1, (walkU - 0.34) / 0.60));
+              var gBZ = 15.0 + gBackU * 11.2;
+              var gBY = getPalaceFloorY(gBZ);
+              g1.root.position.set(-2.45 - gBackU * 0.25, gBY, gBZ);
+              g2.root.position.set(2.45 - gBackU * 0.55, gBY, gBZ);
+              if (gBackU > 0 && gBackU < 1) {
+                var gs5 = Math.sin(tSec * 7.4 + 0.6) * 0.54;
+                poseGuardWithRifle(g1, "alert", tSec);
+                poseGuardWithRifle(g2, "alert", tSec);
+                g1.root.rotation.y = 0;
+                g2.root.rotation.y = 0;
+                g1.leftLeg.rotation.x = gs5;
+                g1.rightLeg.rotation.x = -gs5;
+                g2.leftLeg.rotation.x = -gs5;
+                g2.rightLeg.rotation.x = gs5;
+                g1.body.position.y = Math.abs(Math.sin(tSec * 7.4 + 0.6)) * 0.05;
+                g2.body.position.y = Math.abs(Math.sin(tSec * 7.4 + 0.6)) * 0.05;
+              } else {
+                poseGuardWithRifle(g1, "alert", tSec);
+                poseGuardWithRifle(g2, "alert", tSec);
+                g1.root.rotation.y = gBackU >= 1 ? 1.00 : 0.45;
+                g2.root.rotation.y = gBackU >= 1 ? -1.00 : -0.45;
+              }
+            }
+            sp.sheruTalkSprite.visible = false;
+            sp.guardTalkSprite.visible = false;
+            sp.statusText = "Stepping Out with Armed Escort";
+          }
+
+          // Cheer wave override when user taps Sheru Bhai
+          if (cheeringNow && sh.root.visible) {
+            sh.rightArm.rotation.x = -2.55;
+            sh.rightArm.rotation.z = 0.32 + Math.sin(tSec * 14) * 0.25;
+            poseGuardWithRifle(g1, "salute", tSec);
+            poseGuardWithRifle(g2, "salute", tSec);
+          }
+
+          // Smoothly animate Hinged Royal Double Teakwood Doors & Foyer Golden Light
+          sp.doorOpen += (targetDoor - sp.doorOpen) * Math.min(1, dt * 4.5);
+          if (palaceDoorLeftPivot && palaceDoorRightPivot) {
+            palaceDoorLeftPivot.rotation.y = 1.18 * sp.doorOpen;
+            palaceDoorRightPivot.rotation.y = -1.18 * sp.doorOpen;
+          }
+          if (palaceFoyerGlowMat) {
+            palaceFoyerGlowMat.emissiveIntensity = 0.65 + sp.doorOpen * 1.35;
+          }
+
+          // Sync Sheru Bhai dynamic tap hitbox & world coordinates
+          sp.worldX = sh.root.position.x;
+          sp.worldZ = sh.root.position.z;
+          sp.hitbox.position.set(sp.worldX, sh.root.position.y + 2.0, sp.worldZ);
+          sp.hitbox.userData.streetActivity.info.status = sp.statusText;
+        }
+
+        // VIP Flagship Car interactive headlight double-flash pulse
+        if (sheruVipCarObj) {
+          if (now < sheruVipCarObj.flashUntil) {
+            var flPulse = (Math.floor((sheruVipCarObj.flashUntil - now) / 140) % 2 === 0);
+            sheruVipCarObj.headMat.emissiveIntensity = flPulse ? 4.8 : 1.2;
+            sheruVipCarObj.puddleMat.opacity = flPulse ? 0.52 : 0.22;
+          } else {
+            sheruVipCarObj.headMat.emissiveIntensity = 2.0;
+            sheruVipCarObj.puddleMat.opacity = 0.22;
+          }
+        }
+
+        // 1. Update Floodlit Sheru Cricket Ground Live Match
+        if (cricketSim) {
+          var cs = cricketSim;
+          cs.phaseTime += dt;
+          if (cs.phaseTime >= cs.cycleDuration) {
+            cs.phaseTime -= cs.cycleDuration;
+            cs.shotIdx = (cs.shotIdx + 1) % cs.shots.length;
+            cs.scoredThisBall = false;
+          }
+
+          var pt = cs.phaseTime;
+          var shot = cs.shots[cs.shotIdx];
+          var fy = cs.fieldY;
+          var activeFielder = cs.fielders[shot.fielderIdx];
+
+          // Phase A (0.0 -> 1.5s): Bowler runs up from z = -14.2 to -7.6 and delivers over-arm
+          if (pt < 1.5) {
+            var uRun = pt / 1.5;
+            var bz = -14.2 + uRun * 6.6;
+            cs.bowler.root.position.set(0.55, fy + Math.abs(Math.sin(uRun * Math.PI * 6)) * 0.18, bz);
+            cs.bowler.root.rotation.y = 0;
+            var swing = Math.sin(uRun * Math.PI * 6) * 0.85;
+            cs.bowler.leftLeg.rotation.x = swing;
+            cs.bowler.rightLeg.rotation.x = -swing;
+            cs.bowler.leftArm.rotation.x = -swing * 0.8;
+            cs.bowler.rightArm.rotation.x = (uRun > 0.78) ? -((uRun - 0.78) / 0.22) * Math.PI * 1.65 : swing * 0.8;
+
+            cs.ball.position.set(0.78, fy + 1.55 + (uRun > 0.78 ? 0.65 : 0), bz + 0.35);
+
+            // Striker ready stance
+            cs.striker.root.position.set(0.35, fy, 6.7);
+            cs.striker.root.rotation.y = Math.PI;
+            cs.striker.rightArm.rotation.x = -0.35;
+            cs.striker.leftArm.rotation.x = -0.30;
+            cs.striker.leftLeg.rotation.x = 0;
+            cs.striker.rightLeg.rotation.x = 0;
+
+            cs.nonStriker.root.position.set(-1.35, fy, -6.4 + uRun * 0.9);
+            cs.nonStriker.root.rotation.y = 0;
+            cs.umpire.leftArm.rotation.z = 0;
+            cs.umpire.rightArm.rotation.z = 0;
+          }
+          // Phase B (1.5 -> 2.15s): Ball travels down the 22-yard pitch, bounces once, batter swings!
+          else if (pt < 2.15) {
+            var uBowl = (pt - 1.5) / 0.65;
+            var ballZ = -7.2 + uBowl * 13.9;
+            var ballY = (uBowl < 0.68)
+              ? fy + 2.1 * (1 - uBowl / 0.68) + Math.sin((uBowl / 0.68) * Math.PI) * 0.35
+              : fy + 0.24 + Math.sin(((uBowl - 0.68) / 0.32) * Math.PI * 0.65) * 1.05;
+            cs.ball.position.set(0.42 * (1 - uBowl) + 0.15 * uBowl, ballY, ballZ);
+
+            // Bowler follow-through
+            cs.bowler.root.position.set(0.55, fy, -7.6 + uBowl * 1.8);
+            cs.bowler.rightArm.rotation.x = -Math.PI * 1.65 + uBowl * 1.2;
+
+            // Batter backlift & explosive swing at contact
+            var batSwing = (uBowl > 0.65) ? ((uBowl - 0.65) / 0.35) : 0;
+            cs.striker.rightArm.rotation.x = -0.4 + batSwing * -1.85;
+            cs.striker.leftArm.rotation.x = -0.35 + batSwing * -1.55;
+            cs.striker.root.rotation.y = Math.PI - batSwing * 0.65;
+          }
+          // Phase C (2.15 -> 4.85s): Ball soars to outfield / over boundary, batters sprint runs, fielder chases!
+          else if (pt < 4.85) {
+            var uHit = (pt - 2.15) / 2.7;
+            if (!cs.scoredThisBall) {
+              cs.scoredThisBall = true;
+              cs.runs += shot.runs;
+              cs.balls += 1;
+              if (cs.runs > 199) { cs.runs = 14; cs.wickets = 0; cs.balls = 6; }
+              cs.lastBanner = shot.label;
+              cs.scoreRig.redraw(cs.runs, cs.wickets, cs.balls, shot.label, shot.color);
+              if (shot.type === "SIX" || shot.type === "FOUR") {
+                cs.cheerUntil = now + 2600;
+                if (Math.hypot(cs.worldX - camTx, cs.worldZ - camTz) < 260) {
+                  spawnCelebrationBurst(cs.worldX, 6.2, cs.worldZ, shot.type === "SIX" ? 0xfbbf24 : 0x38bdf8, 12);
+                }
+              }
+            }
+
+            // Ball trajectory (first 65% outward flight, remaining 35% fielder throw back to keeper)
+            if (uHit < 0.65) {
+              var uf = uHit / 0.65;
+              var bx = 0.15 + (shot.tx - 0.15) * uf;
+              var bz2 = 6.7 + (shot.tz - 6.7) * uf;
+              var by = fy + 0.95 * (1 - uf) + Math.sin(uf * Math.PI) * shot.peakY;
+              cs.ball.position.set(bx, Math.max(fy + 0.24, by), bz2);
+
+              // Nearest fielder sprints toward ball landing spot
+              var fxCur = activeFielder.homeX + (shot.tx * 0.84 - activeFielder.homeX) * uf;
+              var fzCur = activeFielder.homeZ + (shot.tz * 0.84 - activeFielder.homeZ) * uf;
+              activeFielder.person.root.position.set(fxCur, fy + Math.abs(Math.sin(tSec * 14)) * 0.12, fzCur);
+              activeFielder.person.root.rotation.y = Math.atan2(shot.tx - activeFielder.homeX, shot.tz - activeFielder.homeZ);
+              var fStride = Math.sin(tSec * 15) * 0.85;
+              activeFielder.person.leftLeg.rotation.x = fStride;
+              activeFielder.person.rightLeg.rotation.x = -fStride;
+              activeFielder.person.leftArm.rotation.x = -fStride;
+              activeFielder.person.rightArm.rotation.x = fStride;
+            } else {
+              var ur = (uHit - 0.65) / 0.35;
+              var sx = shot.tx * 0.84;
+              var sz = shot.tz * 0.84;
+              cs.ball.position.set(
+                sx + (0 - sx) * ur,
+                fy + 1.4 + Math.sin(ur * Math.PI) * 5.2,
+                sz + (9.4 - sz) * ur
+              );
+              activeFielder.person.rightArm.rotation.x = -1.6 + ur * 1.4;
+            }
+
+            // Batters run smoothly between wickets
+            var runT = Math.min(1, uHit * 1.35);
+            var sZ = 6.7 - runT * 13.0;
+            var nsZ = -6.4 + runT * 13.0;
+            var rSwing = Math.sin(tSec * 15) * 0.82;
+            cs.striker.root.position.set(0.7, fy + Math.abs(Math.sin(tSec * 15)) * 0.14, sZ);
+            cs.striker.root.rotation.y = Math.PI;
+            cs.striker.leftLeg.rotation.x = rSwing;
+            cs.striker.rightLeg.rotation.x = -rSwing;
+            cs.striker.rightArm.rotation.x = -0.5 + rSwing * 0.4;
+
+            cs.nonStriker.root.position.set(-1.1, fy + Math.abs(Math.sin(tSec * 15 + 1.2)) * 0.14, nsZ);
+            cs.nonStriker.root.rotation.y = 0;
+            cs.nonStriker.leftLeg.rotation.x = -rSwing;
+            cs.nonStriker.rightLeg.rotation.x = rSwing;
+
+            // Umpire signals SIX (both arms high) or FOUR (waving arm)
+            if (shot.type === "SIX") {
+              cs.umpire.leftArm.rotation.z = -2.85;
+              cs.umpire.rightArm.rotation.z = 2.85;
+            } else if (shot.type === "FOUR") {
+              cs.umpire.rightArm.rotation.z = 1.45 + Math.sin(tSec * 12) * 0.45;
+              cs.umpire.leftArm.rotation.z = 0;
+            }
+          }
+          // Phase D (4.85 -> 7.2s): Reset positions calmly for next ball
+          else {
+            var uRes = (pt - 4.85) / (cs.cycleDuration - 4.85);
+            cs.bowler.root.position.set(0.55, fy, -5.8 + (-14.2 + 5.8) * uRes);
+            cs.bowler.root.rotation.y = Math.PI;
+            var walkSw = Math.sin(tSec * 8) * 0.45;
+            cs.bowler.leftLeg.rotation.x = walkSw;
+            cs.bowler.rightLeg.rotation.x = -walkSw;
+            cs.bowler.rightArm.rotation.x = -walkSw * 0.6;
+
+            cs.striker.root.position.set(0.35, fy, -6.3 + 13.0 * uRes);
+            cs.nonStriker.root.position.set(-1.35, fy, 6.6 - 13.0 * uRes);
+            cs.striker.leftLeg.rotation.x = walkSw * 0.5;
+            cs.striker.rightLeg.rotation.x = -walkSw * 0.5;
+            cs.nonStriker.leftLeg.rotation.x = -walkSw * 0.5;
+            cs.nonStriker.rightLeg.rotation.x = walkSw * 0.5;
+
+            activeFielder.person.root.position.set(
+              activeFielder.person.root.position.x + (activeFielder.homeX - activeFielder.person.root.position.x) * Math.min(1, dt * 3.5),
+              fy,
+              activeFielder.person.root.position.z + (activeFielder.homeZ - activeFielder.person.root.position.z) * Math.min(1, dt * 3.5)
+            );
+            activeFielder.person.leftLeg.rotation.x = 0;
+            activeFielder.person.rightLeg.rotation.x = 0;
+            cs.umpire.leftArm.rotation.z *= 0.88;
+            cs.umpire.rightArm.rotation.z *= 0.88;
+            cs.ball.position.set(0.55, fy + 1.4, cs.bowler.root.position.z);
+          }
+
+          // Idle athletic readiness for keeper & stationary fielders + cheering spectators
+          cs.keeper.body.position.y = -0.14 + Math.sin(tSec * 3.5) * 0.04;
+          var isCheering = now < cs.cheerUntil;
+          for (var sp = 0; sp < cs.spectators.length; sp++) {
+            var spObj = cs.spectators[sp];
+            if (isCheering) {
+              spObj.person.root.position.y = spObj.baseY + Math.abs(Math.sin(tSec * 9.5 + spObj.phase)) * 0.42;
+              spObj.person.leftArm.rotation.z = -2.45 + Math.sin(tSec * 12 + spObj.phase) * 0.35;
+              spObj.person.rightArm.rotation.z = 2.45 - Math.sin(tSec * 12 + spObj.phase) * 0.35;
+            } else {
+              spObj.person.root.position.y = spObj.baseY + Math.sin(tSec * 2.4 + spObj.phase) * 0.03;
+              spObj.person.leftArm.rotation.z = Math.sin(tSec * 1.8 + spObj.phase) * 0.14;
+              spObj.person.rightArm.rotation.z = -Math.sin(tSec * 1.8 + spObj.phase) * 0.14;
+            }
+          }
+        }
+
+        // 2. Update Street Activity Groups (Gully Cricket, Street Football, Hopscotch/Tag, Social Hangouts)
+        for (var ag = 0; ag < streetActivityGroups.length; ag++) {
+          var act = streetActivityGroups[ag];
+          if (Math.hypot(act.worldX - camTx, act.worldZ - camTz) > 360) continue;
+          var cheer = now < act.cheerUntil;
+
+          if (cheer) {
+            for (var cp = 0; cp < act.people.length; cp++) {
+              var pC = act.people[cp];
+              pC.body.position.y = Math.abs(Math.sin(tSec * 10.5 + cp * 0.9)) * 0.55;
+              pC.leftArm.rotation.z = -2.55 + Math.sin(tSec * 14 + cp) * 0.35;
+              pC.rightArm.rotation.z = 2.55 - Math.sin(tSec * 14 + cp) * 0.35;
+              pC.leftLeg.rotation.x = 0;
+              pC.rightLeg.rotation.x = 0;
+            }
+            continue;
+          }
+
+          if (act.kind === "gullyCricket") {
+            var gcT = (tSec * 0.72) % 3.2;
+            act.batter.body.position.y = 0;
+            act.bowler.body.position.y = 0;
+            act.keeper.body.position.y = -0.10;
+            act.fielder.body.position.y = 0;
+            act.batter.leftArm.rotation.z = 0;
+            act.batter.rightArm.rotation.z = 0;
+            act.bowler.leftArm.rotation.z = 0;
+            act.bowler.rightArm.rotation.z = 0;
+            act.keeper.leftArm.rotation.z = 0;
+            act.keeper.rightArm.rotation.z = 0;
+            act.fielder.leftArm.rotation.z = 0;
+            act.fielder.rightArm.rotation.z = 0;
+
+            if (gcT < 1.0) {
+              var gRun = gcT;
+              act.bowler.root.position.z = -5.6 + gRun * 2.4;
+              var bwSw = Math.sin(gRun * Math.PI * 5) * 0.8;
+              act.bowler.leftLeg.rotation.x = bwSw;
+              act.bowler.rightLeg.rotation.x = -bwSw;
+              act.bowler.rightArm.rotation.x = (gRun > 0.7) ? -((gRun - 0.7) / 0.3) * Math.PI * 1.6 : bwSw;
+              act.ball.position.set(0.25, 1.05, act.bowler.root.position.z + 0.3);
+              act.batter.rightArm.rotation.x = -0.35;
+            } else if (gcT < 1.65) {
+              var gB = (gcT - 1.0) / 0.65;
+              act.ball.position.set(
+                0.25 * (1 - gB),
+                0.18 + Math.abs(Math.sin(gB * Math.PI * 1.4)) * 1.15,
+                -3.0 + gB * 6.3
+              );
+              act.batter.rightArm.rotation.x = -0.35 - (gB > 0.7 ? (gB - 0.7) / 0.3 : 0) * 1.85;
+            } else {
+              var gOut = (gcT - 1.65) / 1.55;
+              if (gOut < 0.55) {
+                var go1 = gOut / 0.55;
+                act.ball.position.set(-3.2 * go1, 0.25 + Math.sin(go1 * Math.PI) * 3.1, 3.3 - go1 * 3.6);
+                act.fielder.root.position.set(-3.4 + go1 * 0.4, Math.abs(Math.sin(tSec * 12)) * 0.12, -0.4 + Math.sin(go1 * Math.PI) * 0.6);
+                act.fielder.rightArm.rotation.x = -1.2 * go1;
+              } else {
+                var go2 = (gOut - 0.55) / 0.45;
+                act.ball.position.set(-3.2 * (1 - go2) + 0.25 * go2, 0.8 + Math.sin(go2 * Math.PI) * 2.1, -0.3 - go2 * 4.8);
+              }
+              act.bowler.root.position.z = -3.2 - gOut * 2.4;
+              act.batter.rightArm.rotation.x = -0.45;
+            }
+          } else if (act.kind === "streetFootball") {
+            var passSeg = Math.floor(tSec * 0.75) % 4;
+            var passFrac = (tSec * 0.75) % 1;
+            var fromK = act.kids[passSeg];
+            var toK = act.kids[(passSeg + 1) % 4];
+            var fbx = fromK.baseX + (toK.baseX - fromK.baseX) * passFrac;
+            var fbz = fromK.baseZ + (toK.baseZ - fromK.baseZ) * passFrac;
+            act.ball.position.set(fbx, 0.24 + Math.sin(passFrac * Math.PI) * 0.85, fbz);
+            act.ball.rotation.x += dt * 7.5;
+            act.ball.rotation.z += dt * 5.0;
+
+            for (var fi2 = 0; fi2 < act.kids.length; fi2++) {
+              var fkObj = act.kids[fi2];
+              var px = fkObj.baseX + Math.sin(tSec * 2.2 + fkObj.phase) * 0.55;
+              var pz = fkObj.baseZ + Math.cos(tSec * 2.0 + fkObj.phase) * 0.55;
+              fkObj.person.root.position.set(px, 0, pz);
+              fkObj.person.body.position.y = Math.abs(Math.sin(tSec * 6.5 + fkObj.phase)) * 0.10;
+              fkObj.person.root.rotation.y = Math.atan2(fbx - px, fbz - pz);
+              fkObj.person.leftArm.rotation.z = 0;
+              fkObj.person.rightArm.rotation.z = 0;
+              var kickBoost = (fi2 === passSeg && passFrac < 0.28) ? -1.15 * Math.sin((passFrac / 0.28) * Math.PI) : 0;
+              var jog = Math.sin(tSec * 7.5 + fkObj.phase) * 0.55;
+              fkObj.person.rightLeg.rotation.x = kickBoost !== 0 ? kickBoost : jog;
+              fkObj.person.leftLeg.rotation.x = -jog;
+              fkObj.person.leftArm.rotation.x = jog * 0.7;
+              fkObj.person.rightArm.rotation.x = -jog * 0.7;
+            }
+          } else if (act.kind === "hopscotchTag") {
+            // Hopscotch kid hopping square by square
+            var hopIdx = Math.floor(tSec * 1.9) % act.hopCoords.length;
+            var hopNext = (hopIdx + 1) % act.hopCoords.length;
+            var hFrac = (tSec * 1.9) % 1;
+            var hx = act.hopCoords[hopIdx][0] + (act.hopCoords[hopNext][0] - act.hopCoords[hopIdx][0]) * hFrac;
+            var hz = act.hopCoords[hopIdx][1] + (act.hopCoords[hopNext][1] - act.hopCoords[hopIdx][1]) * hFrac;
+            act.hopKid.root.position.set(hx, 0, hz);
+            act.hopKid.body.position.y = Math.sin(hFrac * Math.PI) * 0.52;
+            act.hopKid.leftArm.rotation.z = -0.65 - Math.sin(hFrac * Math.PI) * 0.45;
+            act.hopKid.rightArm.rotation.z = 0.65 + Math.sin(hFrac * Math.PI) * 0.45;
+            act.hopKid.rightLeg.rotation.x = (hopIdx % 2 === 0) ? 0.65 : 0;
+            act.hopKid.leftLeg.rotation.x = (hopIdx % 2 === 1) ? 0.65 : 0;
+
+            // 2 kids playing circular tag chase around the hopscotch area
+            var ang1 = tSec * 1.55;
+            var ang2 = ang1 - 1.15;
+            var rTag = 3.1;
+            act.tagKid1.root.position.set(Math.cos(ang1) * rTag, 0, Math.sin(ang1) * rTag);
+            act.tagKid1.root.rotation.y = -ang1;
+            act.tagKid1.body.position.y = Math.abs(Math.sin(tSec * 11)) * 0.14;
+            var s1 = Math.sin(tSec * 11) * 0.85;
+            act.tagKid1.leftLeg.rotation.x = s1;
+            act.tagKid1.rightLeg.rotation.x = -s1;
+            act.tagKid1.leftArm.rotation.z = 0;
+            act.tagKid1.rightArm.rotation.z = 0;
+            act.tagKid1.leftArm.rotation.x = -s1;
+            act.tagKid1.rightArm.rotation.x = s1;
+
+            act.tagKid2.root.position.set(Math.cos(ang2) * rTag, 0, Math.sin(ang2) * rTag);
+            act.tagKid2.root.rotation.y = -ang2;
+            act.tagKid2.body.position.y = Math.abs(Math.sin(tSec * 11 + 1.5)) * 0.14;
+            var s2 = Math.sin(tSec * 11 + 1.5) * 0.85;
+            act.tagKid2.leftLeg.rotation.x = s2;
+            act.tagKid2.rightLeg.rotation.x = -s2;
+            act.tagKid2.leftArm.rotation.z = 0;
+            act.tagKid2.rightArm.rotation.z = 0;
+            act.tagKid2.leftArm.rotation.x = -0.35;
+            act.tagKid2.rightArm.rotation.x = s2;
+          } else if (act.kind === "socialChat") {
+            for (var sc = 0; sc < act.members.length; sc++) {
+              var mObj = act.members[sc];
+              mObj.person.body.position.y = 0;
+              mObj.person.leftArm.rotation.z = 0;
+              mObj.person.rightArm.rotation.z = 0;
+              mObj.person.head.rotation.x = Math.sin(tSec * 3.1 + mObj.phase) * 0.16;
+              mObj.person.head.rotation.y = Math.sin(tSec * 1.4 + mObj.phase) * 0.22;
+              mObj.person.rightArm.rotation.x = -0.45 + Math.sin(tSec * 3.6 + mObj.phase) * 0.35;
+              mObj.person.leftArm.rotation.x = -0.15 + Math.cos(tSec * 2.4 + mObj.phase) * 0.18;
+            }
+          }
+        }
+
+        // 3. Update Articulated Sidewalk Pedestrians (distance-culled limb swing for peak FPS)
+        for (var wi = 0; wi < streetWalkers.length; wi++) {
+          var w = streetWalkers[wi];
+          w.pos += w.dir * w.speed * dt;
+          if (w.pos > w.max) { w.pos = w.max; w.dir = -1; }
+          if (w.pos < w.min) { w.pos = w.min; w.dir = 1; }
+          if (w.axis === "z") {
+            w.person.root.position.z = w.pos;
+            w.person.root.rotation.y = w.dir > 0 ? 0 : Math.PI;
+          } else {
+            w.person.root.position.x = w.pos;
+            w.person.root.rotation.y = w.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+          if (Math.hypot(w.person.root.position.x - camTx, w.person.root.position.z - camTz) < 280) {
+            var stride = Math.sin(tSec * 6.8 + w.phase) * 0.62;
+            w.person.leftLeg.rotation.x = stride;
+            w.person.rightLeg.rotation.x = -stride;
+            w.person.leftArm.rotation.x = -stride * 0.72;
+            w.person.rightArm.rotation.x = stride * 0.72;
+            w.person.body.position.y = Math.abs(Math.sin(tSec * 6.8 + w.phase)) * 0.06;
+          }
+        }
+
+        // 4. Update Multi-Part Bicycles & Pedaling Riders
+        for (var bi = 0; bi < streetCyclists.length; bi++) {
+          var c = streetCyclists[bi];
+          c.pos += c.dir * c.speed * dt;
+          if (c.pos > c.max) { c.pos = c.max; c.dir = -1; }
+          if (c.pos < c.min) { c.pos = c.min; c.dir = 1; }
+          if (c.axis === "z") {
+            c.bike.root.position.z = c.pos;
+            c.bike.root.rotation.y = c.dir > 0 ? 0 : Math.PI;
+          } else {
+            c.bike.root.position.x = c.pos;
+            c.bike.root.rotation.y = c.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          }
+          if (Math.hypot(c.bike.root.position.x - camTx, c.bike.root.position.z - camTz) < 300) {
+            c.bike.frontWheel.rotation.x += c.speed * dt * 2.1;
+            c.bike.rearWheel.rotation.x += c.speed * dt * 2.1;
+            var pedal = Math.sin(tSec * 9.5 + c.phase) * 0.65;
+            c.bike.rider.leftLeg.rotation.x = -0.35 + pedal;
+            c.bike.rider.rightLeg.rotation.x = -0.35 - pedal;
+          }
+        }
+
+        // 5. Update Active Celebration Confetti / Spark Bursts
+        for (var cb = celebrationBursts.length - 1; cb >= 0; cb--) {
+          var burst = celebrationBursts[cb];
+          burst.age += dt;
+          if (burst.age >= burst.maxAge) {
+            peopleGroup.remove(burst.group);
+            celebrationBursts.splice(cb, 1);
+            continue;
+          }
+          var fade = 1 - burst.age / burst.maxAge;
+          for (var bp = 0; bp < burst.particles.length; bp++) {
+            var part = burst.particles[bp];
+            part.vy -= 12.5 * dt;
+            part.mesh.position.x += part.vx * dt;
+            part.mesh.position.y += part.vy * dt;
+            part.mesh.position.z += part.vz * dt;
+            part.mesh.rotation.x += 5.5 * dt;
+            part.mesh.rotation.y += 4.2 * dt;
+            part.mesh.scale.setScalar(Math.max(0.05, fade));
           }
         }
       }
@@ -5473,6 +8659,25 @@
           jumpBtns[j].addEventListener("click", function () {
             var id = this.getAttribute("data-landmark");
             searchDrawer.classList.add("hidden");
+            if (id === "sherubhai") {
+              if (sheruPalaceSim) {
+                if (sheruPalaceSim.phaseTime > 15.2 && sheruPalaceSim.phaseTime < 18.2) {
+                  sheruPalaceSim.phaseTime = 18.25;
+                }
+                sheruPalaceSim.cheerUntil = performance.now() + 2600;
+              }
+              if (sheruVipCarObj) sheruVipCarObj.flashUntil = performance.now() + 1400;
+              highlightPlot(0.8, 28.0, 1.5);
+              openInspector(
+                "ROYAL PALACE LIVE",
+                "👑 Sheru Bhai, Guards & VIP Car",
+                "Watch Sheru Bhai briefing his executive bodyguards next to his bespoke SHERU 01 flagship car, then walking up the grand marble stairs through the opening palace doors!",
+                "Palace Forecourt (0, 28)",
+                sheruPalaceSim ? sheruPalaceSim.statusText : "Live at Palace"
+              );
+              focusCameraOn(0.8, 25.5, 34, 0.22, 1.14, 3.2);
+              return;
+            }
             if (id === "king") {
               selectRoyalPalace(true);
               return;
@@ -5481,12 +8686,31 @@
               focusConstructionZone();
               return;
             }
+            if (id === "playzone") {
+              highlightPlot(0, 128, 1.8);
+              openInspector(
+                "STREET PLAY AVENUE",
+                "⚽ Kids Play Avenue",
+                "Watch kids playing Gully Cricket, Street Football, Hopscotch & Tag, plus cyclists and walkers! Tap any group to make them cheer.",
+                "Royal Ave (0, 128)",
+                "Live Street Life"
+              );
+              focusCameraOn(0, 128, 56, 0.36, 1.05, 2.5);
+              return;
+            }
             var lm = landmarks.find(function (item) { return item.id === id; });
             if (lm) {
               if (lm.id === "tower") {
                 highlightPlot(lm.x, lm.z, 2.6);
                 openInspector("ROYAL SKYMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "136m Sculpted Spire");
                 focusCameraOn(lm.x, lm.z, 174, 0.24, 1.07, 56);
+              } else if (lm.id === "cricket") {
+                highlightPlot(lm.x, lm.z, 2.6);
+                var scoreStr = cricketSim
+                  ? ("Sheru XI " + cricketSim.runs + "/" + cricketSim.wickets + " (" + Math.floor(cricketSim.balls / 6) + "." + (cricketSim.balls % 6) + " ov)")
+                  : "Live Match";
+                openInspector("FLOODLIT STADIUM", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", scoreStr);
+                focusCameraOn(lm.x, lm.z, 68, 0.42, 1.02, 3.5);
               } else {
                 highlightPlot(lm.x, lm.z, 1.6);
                 openInspector("CITY LANDMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "Open 24/7");
@@ -5579,6 +8803,31 @@
           pointerVec.y = -((clientY - rect.top) / rect.height) * 2 + 1;
           raycaster.setFromCamera(pointerVec, camera);
 
+          if (streetLifeHitboxes && streetLifeHitboxes.length > 0) {
+            var sHits = raycaster.intersectObjects(streetLifeHitboxes, false);
+            if (sHits && sHits.length > 0 && sHits[0].object && sHits[0].object.userData && sHits[0].object.userData.streetActivity) {
+              var sa = sHits[0].object.userData.streetActivity;
+              if (sa.isSheruCar && sheruVipCarObj) {
+                sheruVipCarObj.flashUntil = performance.now() + 1400;
+                spawnCelebrationBurst(4.15, 2.4, 31.6, 0xfbbf24, 16);
+                highlightPlot(4.15, 31.6, 1.1);
+              } else if (sa.isSheruBhai && sheruPalaceSim) {
+                if (sheruPalaceSim.phaseTime > 15.2 && sheruPalaceSim.phaseTime < 18.2) {
+                  sheruPalaceSim.phaseTime = 18.25;
+                }
+                sheruPalaceSim.cheerUntil = performance.now() + 2800;
+                spawnCelebrationBurst(sheruPalaceSim.worldX, 3.6, sheruPalaceSim.worldZ, 0xfbbf24, 16);
+                highlightPlot(sheruPalaceSim.worldX, sheruPalaceSim.worldZ, 1.2);
+              } else if (sa.groupRef) {
+                sa.groupRef.cheerUntil = performance.now() + 2800;
+                spawnCelebrationBurst(sa.groupRef.worldX, 3.2, sa.groupRef.worldZ, 0x38bdf8, 12);
+                highlightPlot(sa.groupRef.worldX, sa.groupRef.worldZ, 1.2);
+              }
+              openInspector(sa.info.badge, sa.info.title, sa.info.subtitle, sa.info.coords, sa.info.status);
+              return;
+            }
+          }
+
           if (constructionHitboxes && constructionHitboxes.length > 0) {
             var cHits = raycaster.intersectObjects(constructionHitboxes, false);
             if (cHits && cHits.length > 0 && cHits[0].object && cHits[0].object.userData && cHits[0].object.userData.constructionSite) {
@@ -5607,8 +8856,17 @@
             }
             if (obj && obj.userData && obj.userData.landmark) {
               var lm = obj.userData.landmark;
-              highlightPlot(lm.x, lm.z, 1.6);
-              openInspector("CITY LANDMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "Open 24/7");
+              if (lm.id === "cricket") {
+                if (cricketSim) cricketSim.triggerBigSix(performance.now());
+                var cScore = cricketSim
+                  ? ("Sheru XI " + (cricketSim.runs + 6) + "/" + cricketSim.wickets + " · SIX!")
+                  : "Live Match";
+                highlightPlot(lm.x, lm.z, 2.6);
+                openInspector("FLOODLIT STADIUM", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", cScore);
+              } else {
+                highlightPlot(lm.x, lm.z, 1.6);
+                openInspector("CITY LANDMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "Open 24/7");
+              }
             }
           }
         }
@@ -5844,6 +9102,7 @@
       try {
         buildRoyalAranmanaiPalace();
         buildCityRoadsLandmarksAndTraffic();
+        buildRoadHumanInteractions();
         initWeatherRainSystem();
         initRealisticFollowerHouses();
         rebuildFollowerHouses();
@@ -5999,7 +9258,16 @@
               if (veh.mesh.position.x > 380) veh.mesh.position.x = -380;
               if (veh.mesh.position.x < -380) veh.mesh.position.x = 380;
             }
+            var vWheels = veh.mesh.userData && veh.mesh.userData.wheels;
+            if (vWheels) {
+              var spinStep = (veh.speed * dt) / (veh.mesh.userData.wheelRadius || 0.4);
+              for (var vw = 0; vw < vWheels.length; vw++) {
+                vWheels[vw].rotation.x += spinStep;
+              }
+            }
           }
+
+          updateHumanLifeAndCricket(dt, now);
 
           if (activeBuild) updateActiveBuildProgress();
           shadowFrameCounter = (shadowFrameCounter + 1) % 16;
