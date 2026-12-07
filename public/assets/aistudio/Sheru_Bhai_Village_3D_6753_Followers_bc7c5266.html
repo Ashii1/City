@@ -1615,7 +1615,8 @@
           fillLight.intensity = preset.fillInt;
           villaWindowMat.emissiveIntensity = preset.villaWinEm;
           palaceWindowMat.emissiveIntensity = preset.palaceWinEm;
-          if (towerWindowMat) towerWindowMat.emissiveIntensity = preset.palaceWinEm * 0.92;
+          if (towerWindowMat) towerWindowMat.emissiveIntensity = preset.palaceWinEm * 0.95;
+          if (towerSkyBeamMat) towerSkyBeamMat.opacity = (mode === "night") ? 0.11 : (mode === "sunset" || mode === "rain" ? 0.045 : 0.0);
           streetLampBulbMat.emissiveIntensity = preset.lampEm;
           for (var u = 0; u < palaceUplights.length; u++) palaceUplights[u].intensity = preset.uplightInt;
           rainFactor = preset.rainTarget;
@@ -1720,7 +1721,12 @@
         villaWindowMat.emissiveIntensity += (preset.villaWinEm - villaWindowMat.emissiveIntensity) * k;
         palaceWindowMat.emissiveIntensity += (preset.palaceWinEm - palaceWindowMat.emissiveIntensity) * k;
         if (towerWindowMat) {
-          towerWindowMat.emissiveIntensity += (preset.palaceWinEm * 0.92 - towerWindowMat.emissiveIntensity) * k;
+          towerWindowMat.emissiveIntensity += (preset.palaceWinEm * 0.95 - towerWindowMat.emissiveIntensity) * k;
+        }
+        if (towerSkyBeamMat) {
+          var targetBeamOp = (currentSkyMode === "night") ? 0.11 : (currentSkyMode === "sunset" || currentSkyMode === "rain" ? 0.045 : 0.0);
+          towerSkyBeamMat.opacity += (targetBeamOp - towerSkyBeamMat.opacity) * k;
+          if (sheruTowerSkyBeams) sheruTowerSkyBeams.visible = towerSkyBeamMat.opacity > 0.005;
         }
         streetLampBulbMat.emissiveIntensity += (preset.lampEm - streetLampBulbMat.emissiveIntensity) * k;
         for (var u = 0; u < palaceUplights.length; u++) {
@@ -1830,7 +1836,10 @@
       var heliTailRotor = null;
       var heliStrobe = null;
       var sheruTowerBeacon = null;
+      var sheruTowerBeaconGlow = null;
       var sheruTowerHaloRing = null;
+      var sheruTowerSkyBeams = null;
+      var towerSkyBeamMat = null;
       var fountainJetDrops = [];
       var vehicles = [];
       var landmarks = [];
@@ -1845,24 +1854,24 @@
       var villaStyleLayers = [];
       var instHitbox = null;
 
-      // Camera Spherical Orbit State + Smooth Target Damping (Frames Royal Palace + SHERU CITY Sky Tower)
+      // Camera Spherical Orbit State + Smooth Target Damping (Frames Royal Palace + 136m SHERU CITY Sky Tower)
       var camState = {
         targetX: 10,
-        targetY: 22,
-        targetZ: -24,
-        radius: 244,
+        targetY: 26,
+        targetZ: -26,
+        radius: 256,
         theta: 0.14,
-        phi: 1.14,
+        phi: 1.15,
         dragMode: "pan"
       };
       var camGoal = {
         active: false,
         targetX: 10,
-        targetY: 22,
-        targetZ: -24,
-        radius: 244,
+        targetY: 26,
+        targetZ: -26,
+        radius: 256,
         theta: 0.14,
-        phi: 1.14
+        phi: 1.15
       };
 
       var laserLines = [];
@@ -3005,7 +3014,7 @@
 
         // 4. Upgraded Iconic 3D City Landmarks (Detailed Architectural Compositions)
         var landmarkDefs = [
-          { id: "tower", x: 34, z: -138, title: "🗼 SHERU CITY TOWER", subtitle: "116m Monumental Sky Tower · Illuminated Rooftop Crown · Panoramic Sky Deck · Beside Royal Aranmanai", color: 0xf59e0b },
+          { id: "tower", x: 34, z: -138, title: "🗼 SHERU CITY TOWER", subtitle: "136m Sculpted Supertall Landmark · Reflecting Pool Plaza · Lotus Sky Observatory · Illuminated Crown & Spire", color: 0xf59e0b },
           { id: "hq", x: -216, z: -216, title: "🏗️ Constructor HQ", subtitle: "Sheru Bhai City Urban Planning & Engineering Tower", color: 0xd97706 },
           { id: "tea", x: 216, z: -216, title: "☕ Bhai Tea Kadai", subtitle: "24/7 Heritage Ginger Tea, Vada & City Hangout Corner", color: 0x059669 },
           { id: "talkies", x: -216, z: 216, title: "🎬 Sheru Talkies", subtitle: "Grand Art Deco Cinema & Premiere Multiplex", color: 0xdb2777 }
@@ -3027,73 +3036,87 @@
         function createSheruCityTowerSignTexture() {
           var sc = document.createElement("canvas");
           sc.width = 1024;
-          sc.height = 360;
+          sc.height = 288;
           var sctx = sc.getContext("2d");
 
-          // Deep royal obsidian & gold radial backlit plate
-          var bg = sctx.createLinearGradient(0, 0, 0, 360);
-          bg.addColorStop(0.0, "#090f24");
-          bg.addColorStop(0.5, "#111b3b");
-          bg.addColorStop(1.0, "#060a18");
+          // Sleek smoked-sapphire obsidian glass architectural fascia
+          var bg = sctx.createLinearGradient(0, 0, 0, 288);
+          bg.addColorStop(0.0, "#070c1a");
+          bg.addColorStop(0.5, "#0d1730");
+          bg.addColorStop(1.0, "#050914");
           sctx.fillStyle = bg;
-          sctx.fillRect(0, 0, 1024, 360);
+          sctx.fillRect(0, 0, 1024, 288);
 
-          var halo = sctx.createRadialGradient(512, 165, 30, 512, 165, 480);
-          halo.addColorStop(0.0, "rgba(251, 191, 36, 0.34)");
-          halo.addColorStop(0.55, "rgba(245, 158, 11, 0.12)");
-          halo.addColorStop(1.0, "rgba(15, 23, 42, 0.0)");
+          // Soft central golden architectural backlighting glow
+          var halo = sctx.createRadialGradient(512, 138, 20, 512, 138, 460);
+          halo.addColorStop(0.0, "rgba(251, 191, 36, 0.26)");
+          halo.addColorStop(0.55, "rgba(245, 158, 11, 0.08)");
+          halo.addColorStop(1.0, "rgba(8, 13, 28, 0.0)");
           sctx.fillStyle = halo;
-          sctx.fillRect(0, 0, 1024, 360);
+          sctx.fillRect(0, 0, 1024, 288);
 
-          // Ornate double brushed-gold frame
-          sctx.strokeStyle = "#fbbf24";
-          sctx.lineWidth = 14;
-          sctx.strokeRect(10, 10, 1004, 340);
-          sctx.strokeStyle = "rgba(254, 240, 138, 0.65)";
-          sctx.lineWidth = 3;
-          sctx.strokeRect(24, 24, 976, 312);
+          // Subtle diagonal glass specular sheen
+          var sheen = sctx.createLinearGradient(120, 0, 420, 288);
+          sheen.addColorStop(0.0, "rgba(255, 255, 255, 0.0)");
+          sheen.addColorStop(0.5, "rgba(186, 224, 255, 0.06)");
+          sheen.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+          sctx.fillStyle = sheen;
+          sctx.fillRect(0, 0, 1024, 288);
 
-          // Top royal diamond accent + crown motif
+          // Razor-thin refined champagne-gold architectural top & bottom trim bars
+          var goldBar = sctx.createLinearGradient(0, 0, 1024, 0);
+          goldBar.addColorStop(0.0, "#92671d");
+          goldBar.addColorStop(0.25, "#f5d061");
+          goldBar.addColorStop(0.5, "#fff3b0");
+          goldBar.addColorStop(0.75, "#f5d061");
+          goldBar.addColorStop(1.0, "#92671d");
+          sctx.fillStyle = goldBar;
+          sctx.fillRect(0, 0, 1024, 8);
+          sctx.fillRect(0, 280, 1024, 8);
+          sctx.strokeStyle = "rgba(253, 224, 71, 0.35)";
+          sctx.lineWidth = 2;
+          sctx.strokeRect(18, 18, 988, 252);
+
+          // Minimalist Royal Crown Emblem above title
           sctx.fillStyle = "#fde047";
           sctx.beginPath();
-          sctx.moveTo(512, 34);
-          sctx.lineTo(526, 48);
-          sctx.lineTo(512, 62);
-          sctx.lineTo(498, 48);
+          sctx.moveTo(486, 56);
+          sctx.lineTo(494, 34);
+          sctx.lineTo(504, 48);
+          sctx.lineTo(512, 28);
+          sctx.lineTo(520, 48);
+          sctx.lineTo(530, 34);
+          sctx.lineTo(538, 56);
           sctx.closePath();
           sctx.fill();
-          sctx.fillStyle = "rgba(251, 191, 36, 0.55)";
-          sctx.fillRect(280, 46, 200, 4);
-          sctx.fillRect(544, 46, 200, 4);
+          sctx.fillStyle = "rgba(251, 191, 36, 0.5)";
+          sctx.fillRect(270, 46, 195, 2);
+          sctx.fillRect(559, 46, 195, 2);
 
-          // Monumental Illuminated "SHERU CITY" Title
+          // Sculpted Illuminated Channel-Letter "SHERU CITY" Title
           sctx.textAlign = "center";
           sctx.textBaseline = "middle";
-          sctx.font = "900 132px Inter, Arial, sans-serif";
-          sctx.shadowColor = "rgba(251, 191, 36, 0.95)";
-          sctx.shadowBlur = 28;
+          sctx.font = "900 124px Inter, Arial, sans-serif";
+          sctx.shadowColor = "rgba(245, 158, 11, 0.92)";
+          sctx.shadowBlur = 26;
           sctx.fillStyle = "#f59e0b";
-          sctx.fillText("SHERU CITY", 512, 174);
+          sctx.fillText("SHERU CITY", 512, 146);
 
-          sctx.shadowBlur = 12;
-          sctx.shadowColor = "rgba(255, 248, 196, 0.85)";
-          var txtGrad = sctx.createLinearGradient(0, 105, 0, 235);
-          txtGrad.addColorStop(0.0, "#ffffff");
-          txtGrad.addColorStop(0.45, "#fef08a");
-          txtGrad.addColorStop(1.0, "#f59e0b");
-          sctx.fillStyle = txtGrad;
-          sctx.fillText("SHERU CITY", 512, 172);
+          sctx.shadowColor = "rgba(255, 250, 220, 0.85)";
+          sctx.shadowBlur = 10;
+          var letterGrad = sctx.createLinearGradient(0, 86, 0, 204);
+          letterGrad.addColorStop(0.0, "#ffffff");
+          letterGrad.addColorStop(0.45, "#fef3c7");
+          letterGrad.addColorStop(0.85, "#fbbf24");
+          letterGrad.addColorStop(1.0, "#d97706");
+          sctx.fillStyle = letterGrad;
+          sctx.fillText("SHERU CITY", 512, 144);
           sctx.shadowBlur = 0;
 
-          // Gold glowing subtitle banner
-          sctx.fillStyle = "rgba(245, 158, 11, 0.22)";
-          sctx.fillRect(140, 260, 744, 52);
-          sctx.strokeStyle = "rgba(253, 224, 71, 0.65)";
-          sctx.lineWidth = 2;
-          sctx.strokeRect(140, 260, 744, 52);
-          sctx.fillStyle = "#fef9c3";
-          sctx.font = "800 28px Inter, Arial, sans-serif";
-          sctx.fillText("★ ROYAL SKY TOWER · @SHERU_TEAM__ ★", 512, 287);
+          // Sleek Wide-Spaced Gold Subtitle
+          sctx.fillStyle = "#e2e8f0";
+          sctx.font = "700 24px Inter, Arial, sans-serif";
+          sctx.fillText("R O Y A L   S K Y   T O W E R   ·   @ S H E R U _ T E A M _ _", 512, 232);
 
           var signTex = new THREE.CanvasTexture(sc);
           signTex.encoding = THREE.sRGBEncoding;
@@ -3102,68 +3125,128 @@
           return signTex;
         }
 
-        function createTowerCurtainWallTexture() {
-          var tc = document.createElement("canvas");
-          tc.width = 512;
-          tc.height = 512;
-          var tctx = tc.getContext("2d");
+        function createTowerFacadeTextures() {
+          var size = 512;
+          var cMap = document.createElement("canvas");
+          cMap.width = size;
+          cMap.height = size;
+          var ctx = cMap.getContext("2d");
 
-          // Deep luxury sapphire-obsidian curtain wall base
-          tctx.fillStyle = "#0f1c33";
-          tctx.fillRect(0, 0, 512, 512);
+          var cEm = document.createElement("canvas");
+          cEm.width = size;
+          cEm.height = size;
+          var ectx = cEm.getContext("2d");
 
-          // Floor-by-floor illuminated skyscraper suite windows
-          var cols = 8;
-          var rows = 16;
-          var cw = 512 / cols;
-          var rh = 512 / rows;
+          // Base reflective sapphire-graphite architectural glass (day + night specular depth)
+          var glassBg = ctx.createLinearGradient(0, 0, 0, size);
+          glassBg.addColorStop(0.0, "#10203a");
+          glassBg.addColorStop(0.5, "#162a4a");
+          glassBg.addColorStop(1.0, "#0c172b");
+          ctx.fillStyle = glassBg;
+          ctx.fillRect(0, 0, size, size);
+
+          // Emissive mask starts pure black so mullions, spandrels & unlit glass stay dark & glossy
+          ectx.fillStyle = "#000000";
+          ectx.fillRect(0, 0, size, size);
+
+          var cols = 12;
+          var rows = 20;
+          var cw = size / cols;
+          var rh = size / rows;
+
           for (var r = 0; r < rows; r++) {
+            var floorCluster = ((r * 13 + 5) % 7);
+            var isSkyLobbyBand = (r === 4 || r === 13);
             for (var c = 0; c < cols; c++) {
-              var hash = (r * 37 + c * 17 + r * c * 11) % 19;
-              var lit = hash < 12;
-              var warmGold = hash < 7;
-              var x = c * cw + 5;
-              var y = r * rh + 5;
-              var w = cw - 10;
-              var h = rh - 10;
+              var h1 = (r * 41 + c * 23 + r * c * 7) % 29;
+              var lit = isSkyLobbyBand || (h1 < (floorCluster < 3 ? 15 : 8));
+              var x = c * cw + 3;
+              var y = r * rh + 4;
+              var w = cw - 6;
+              var h = rh - 8;
+
               if (lit) {
-                var wg = tctx.createLinearGradient(x, y, x, y + h);
-                if (warmGold) {
-                  wg.addColorStop(0, "#fff4c2");
-                  wg.addColorStop(1, "#e8a838");
+                var warmSuite = isSkyLobbyBand || (h1 % 3 !== 0);
+                var wg = ctx.createLinearGradient(x, y, x, y + h);
+                var eg = ectx.createLinearGradient(x, y, x, y + h);
+                if (warmSuite) {
+                  wg.addColorStop(0.0, "#fff7d6");
+                  wg.addColorStop(0.6, "#f5ca6b");
+                  wg.addColorStop(1.0, "#b87924");
+                  eg.addColorStop(0.0, "#fff2bd");
+                  eg.addColorStop(0.65, "#e0a23b");
+                  eg.addColorStop(1.0, "#6e4612");
                 } else {
-                  wg.addColorStop(0, "#d6f0ff");
-                  wg.addColorStop(1, "#5ca8db");
+                  wg.addColorStop(0.0, "#e6f6ff");
+                  wg.addColorStop(0.6, "#93c5fd");
+                  wg.addColorStop(1.0, "#3b6ea5");
+                  eg.addColorStop(0.0, "#d6eeff");
+                  eg.addColorStop(0.65, "#6aa8e0");
+                  eg.addColorStop(1.0, "#1d3d66");
                 }
-                tctx.fillStyle = wg;
-                tctx.fillRect(x, y, w, h);
+                ctx.fillStyle = wg;
+                ctx.fillRect(x, y, w, h);
+                ectx.fillStyle = eg;
+                ectx.fillRect(x, y, w, h);
               } else {
-                tctx.fillStyle = "#182b4a";
-                tctx.fillRect(x, y, w, h);
+                // Dark reflective architectural glass pane with subtle vertical sky sheen
+                var dg = ctx.createLinearGradient(x, y, x, y + h);
+                dg.addColorStop(0.0, "#1d3559");
+                dg.addColorStop(1.0, "#0e1c33");
+                ctx.fillStyle = dg;
+                ctx.fillRect(x, y, w, h);
               }
             }
-            // Horizontal champagne-gold spandrel floor beam
-            tctx.fillStyle = "#334155";
-            tctx.fillRect(0, r * rh, 512, 4);
-            if (r % 4 === 0) {
-              tctx.fillStyle = "#b58b3c";
-              tctx.fillRect(0, r * rh + 1, 512, 2);
+            // Horizontal dark-titanium floor spandrel + occasional brushed-gold beltline
+            ctx.fillStyle = "#0b1322";
+            ctx.fillRect(0, r * rh, size, 4);
+            if (r % 5 === 0) {
+              ctx.fillStyle = "#c89d4c";
+              ctx.fillRect(0, r * rh + 1, size, 2);
             }
           }
-          // Vertical architectural structural mullions
+
+          // Fine vertical architectural champagne-gold & gunmetal mullions
           for (var mc = 0; mc <= cols; mc++) {
-            tctx.fillStyle = (mc % 2 === 0) ? "#c89d4c" : "#1e293b";
-            tctx.fillRect(mc * cw - 2, 0, 4, 512);
+            ctx.fillStyle = (mc % 3 === 0) ? "#b89046" : "#152238";
+            ctx.fillRect(mc * cw - 1.5, 0, 3, size);
           }
 
-          var tTex = new THREE.CanvasTexture(tc);
-          tTex.encoding = THREE.sRGBEncoding;
-          tTex.wrapS = THREE.RepeatWrapping;
-          tTex.wrapT = THREE.RepeatWrapping;
-          tTex.repeat.set(1, 2);
-          tTex.anisotropy = maxAniso;
-          tTex.needsUpdate = true;
-          return tTex;
+          var mapTex = new THREE.CanvasTexture(cMap);
+          mapTex.encoding = THREE.sRGBEncoding;
+          mapTex.wrapS = THREE.RepeatWrapping;
+          mapTex.wrapT = THREE.RepeatWrapping;
+          mapTex.repeat.set(2, 3);
+          mapTex.anisotropy = maxAniso;
+          mapTex.needsUpdate = true;
+
+          var emTex = new THREE.CanvasTexture(cEm);
+          emTex.encoding = THREE.sRGBEncoding;
+          emTex.wrapS = THREE.RepeatWrapping;
+          emTex.wrapT = THREE.RepeatWrapping;
+          emTex.repeat.set(2, 3);
+          emTex.anisotropy = maxAniso;
+          emTex.needsUpdate = true;
+
+          return { map: mapTex, emissiveMap: emTex };
+        }
+
+        function createSoftGlowSpriteTexture(innerHex, midHex) {
+          var gc = document.createElement("canvas");
+          gc.width = 128;
+          gc.height = 128;
+          var gctx = gc.getContext("2d");
+          var gr = gctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+          gr.addColorStop(0.0, innerHex || "rgba(255, 255, 255, 1.0)");
+          gr.addColorStop(0.28, midHex || "rgba(255, 196, 80, 0.55)");
+          gr.addColorStop(0.65, "rgba(255, 150, 40, 0.14)");
+          gr.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
+          gctx.fillStyle = gr;
+          gctx.fillRect(0, 0, 128, 128);
+          var gTex = new THREE.CanvasTexture(gc);
+          gTex.encoding = THREE.sRGBEncoding;
+          gTex.needsUpdate = true;
+          return gTex;
         }
 
         for (var l = 0; l < landmarkDefs.length; l++) {
@@ -3174,259 +3257,456 @@
 
           if (lm.id === "tower") {
             // =================================================================
-            // MONUMENTAL 116m "SHERU CITY" ROYAL SKY TOWER (BESIDE PALACE)
+            // MONUMENTAL 136m SCULPTED "SHERU CITY" ROYAL SUPERTALL TOWER
+            // Burj-inspired spiraling setback wings + LatheGeometry lotus sky deck
+            // + integrated architectural crown signage + spire glow & night beams
             // =================================================================
-            var towerGraniteMat = new THREE.MeshStandardMaterial({ map: texStonePlinth, color: 0x263248, roughness: 0.58, metalness: 0.18 });
-            var towerGoldMat = new THREE.MeshStandardMaterial({ color: 0xf4c553, roughness: 0.22, metalness: 0.86, envMapIntensity: 1.25 });
-            var towerObsidianMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.28, metalness: 0.65 });
+            var towerGraniteMat = new THREE.MeshStandardMaterial({ map: texStonePlinth, color: 0x222d42, roughness: 0.56, metalness: 0.22 });
+            var towerMarbleMat = new THREE.MeshStandardMaterial({ map: texPlazaMarble, color: 0xd9cdb8, roughness: 0.42, metalness: 0.12 });
+            var towerGoldMat = new THREE.MeshStandardMaterial({ color: 0xebc267, roughness: 0.20, metalness: 0.88, envMapIntensity: 1.35 });
+            var towerBronzeMat = new THREE.MeshStandardMaterial({ color: 0x182235, roughness: 0.28, metalness: 0.72, envMapIntensity: 1.1 });
+            var towerPoolMat = new THREE.MeshStandardMaterial({
+              color: 0x0c4a6e,
+              emissive: 0x0ea5e9,
+              emissiveIntensity: 0.55,
+              roughness: 0.08,
+              metalness: 0.55,
+              envMapIntensity: 1.4
+            });
             var towerLedGoldMat = new THREE.MeshStandardMaterial({
-              color: 0xfef08a,
+              color: 0xfff5c0,
               emissive: 0xf59e0b,
               emissiveIntensity: 1.85,
-              roughness: 0.18
+              roughness: 0.15
             });
             var towerLedCyanMat = new THREE.MeshStandardMaterial({
               color: 0xe0f2fe,
               emissive: 0x38bdf8,
-              emissiveIntensity: 1.65,
-              roughness: 0.18
-            });
-            var curtainTex = createTowerCurtainWallTexture();
-            towerWindowMat = new THREE.MeshStandardMaterial({
-              map: curtainTex,
-              emissiveMap: curtainTex,
-              emissive: new THREE.Color(0xffdfa0),
               emissiveIntensity: 1.55,
+              roughness: 0.15
+            });
+            var towerLanternGlassMat = new THREE.MeshStandardMaterial({
+              color: 0xfff3c4,
+              emissive: 0xfbbf24,
+              emissiveIntensity: 1.35,
               roughness: 0.14,
-              metalness: 0.62,
-              envMapIntensity: 1.15
+              metalness: 0.28
             });
 
-            // 1. Grand Illuminated Plaza Pad & Gold Inlay Perimeter (48m x 48m)
-            var tPlaza = new THREE.Mesh(new THREE.BoxGeometry(48, 0.5, 48), towerGraniteMat);
-            tPlaza.position.y = 0.25;
-            setShadows(tPlaza, false, true);
-            bGroup.add(tPlaza);
+            var facadeMaps = createTowerFacadeTextures();
+            towerWindowMat = new THREE.MeshStandardMaterial({
+              map: facadeMaps.map,
+              emissiveMap: facadeMaps.emissiveMap,
+              emissive: new THREE.Color(0xffffff),
+              emissiveIntensity: 1.55,
+              roughness: 0.12,
+              metalness: 0.72,
+              envMapIntensity: 1.25
+            });
 
-            var tPlazaGoldRim = new THREE.Mesh(new THREE.BoxGeometry(46.2, 0.14, 46.2), towerLedGoldMat);
-            tPlazaGoldRim.position.y = 0.52;
-            bGroup.add(tPlazaGoldRim);
-            var tPlazaInner = new THREE.Mesh(new THREE.BoxGeometry(44.4, 0.18, 44.4), new THREE.MeshStandardMaterial({ map: texPlazaMarble, color: 0x334155, roughness: 0.45, metalness: 0.2 }));
-            tPlazaInner.position.y = 0.55;
-            bGroup.add(tPlazaInner);
+            // 1. Grand Circular Royal Plaza + Glowing Reflecting Water Pool (diameter 52m)
+            var tOuterDeck = new THREE.Mesh(new THREE.CylinderGeometry(25.2, 26.2, 0.55, 36), towerGraniteMat);
+            tOuterDeck.position.y = 0.28;
+            setShadows(tOuterDeck, false, true);
+            bGroup.add(tOuterDeck);
 
-            // 2. 3-Tier Stepped Luxury Royal Podium & Glowing Lobby Arcade (y = 0.6 to 10.5m)
-            var pod1 = new THREE.Mesh(new THREE.BoxGeometry(33, 2.2, 33), towerGraniteMat);
-            pod1.position.y = 1.6;
-            setShadows(pod1, true, true);
-            bGroup.add(pod1);
+            var tOuterGoldRing = new THREE.Mesh(new THREE.TorusGeometry(24.8, 0.22, 8, 48), towerLedGoldMat);
+            tOuterGoldRing.rotation.x = Math.PI / 2;
+            tOuterGoldRing.position.y = 0.58;
+            bGroup.add(tOuterGoldRing);
 
-            var podLobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(27.5, 6.2, 27.5), palaceWindowMat);
-            podLobbyGlass.position.y = 5.6;
-            bGroup.add(podLobbyGlass);
+            // Illuminated Reflecting Water Moat Ring around the Tower Base
+            var tWaterPool = new THREE.Mesh(new THREE.CylinderGeometry(22.4, 22.4, 0.24, 36), towerPoolMat);
+            tWaterPool.position.y = 0.52;
+            bGroup.add(tWaterPool);
 
-            // Gilded Colonnade Pillars around the Lobby
-            for (var pc = -12; pc <= 12; pc += 6) {
-              var colS = new THREE.Mesh(new THREE.BoxGeometry(1.15, 6.8, 1.15), towerGoldMat);
-              colS.position.set(pc, 5.8, 14.1);
-              bGroup.add(colS);
-              var colN = colS.clone();
-              colN.position.z = -14.1;
-              bGroup.add(colN);
-              if (Math.abs(pc) < 12) {
-                var colE = colS.clone();
-                colE.position.set(14.1, 5.8, pc);
-                bGroup.add(colE);
-                var colW = colS.clone();
-                colW.position.set(-14.1, 5.8, pc);
-                bGroup.add(colW);
-              }
+            // Inner Raised Royal Marble Island inside the Reflecting Pool
+            var tInnerIsland = new THREE.Mesh(new THREE.CylinderGeometry(16.6, 17.4, 0.85, 32), towerMarbleMat);
+            tInnerIsland.position.y = 0.68;
+            setShadows(tInnerIsland, false, true);
+            bGroup.add(tInnerIsland);
+
+            var tInnerPoolRim = new THREE.Mesh(new THREE.TorusGeometry(17.1, 0.16, 8, 40), towerLedCyanMat);
+            tInnerPoolRim.rotation.x = Math.PI / 2;
+            tInnerPoolRim.position.y = 0.68;
+            bGroup.add(tInnerPoolRim);
+
+            // Grand South Ceremonial Bridge & Red Carpet over the Reflecting Pool (facing Royal Palace)
+            var tBridge = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.78, 12.0), towerMarbleMat);
+            tBridge.position.set(0, 0.68, 20.0);
+            setShadows(tBridge, true, true);
+            bGroup.add(tBridge);
+            var tCarpet = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 12.8), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.78 }));
+            tCarpet.position.set(0, 1.1, 19.6);
+            bGroup.add(tCarpet);
+
+            // 8 Sculpted Golden Plaza Lantern Pillars around the Promenade Perimeter
+            for (var plIdx = 0; plIdx < 8; plIdx++) {
+              var pAng = (plIdx / 8) * Math.PI * 2 + Math.PI / 8;
+              var px = Math.cos(pAng) * 23.6;
+              var pz = Math.sin(pAng) * 23.6;
+              var pStem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 4.4, 8), towerBronzeMat);
+              pStem.position.set(px, 2.7, pz);
+              bGroup.add(pStem);
+              var pCap = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.3, 0.65, 8), towerLedGoldMat);
+              pCap.position.set(px, 5.1, pz);
+              bGroup.add(pCap);
             }
 
-            // Podium Crown Cornice & Illuminated Entrance Canopy facing Palace (South +Z)
-            var podCap = new THREE.Mesh(new THREE.BoxGeometry(30.6, 1.4, 30.6), towerObsidianMat);
-            podCap.position.y = 9.6;
-            setShadows(podCap, true, true);
-            bGroup.add(podCap);
-            var podLedTrim = new THREE.Mesh(new THREE.BoxGeometry(31.2, 0.38, 31.2), towerLedGoldMat);
-            podLedTrim.position.y = 10.4;
-            bGroup.add(podLedTrim);
+            // 2. Grand Circular Glass Rotunda Lobby & Sculpted Entry Arch (y = 1.0 to 13.5m)
+            var lobbyBase = new THREE.Mesh(new THREE.CylinderGeometry(14.0, 14.8, 1.8, 24), towerGraniteMat);
+            lobbyBase.position.y = 1.8;
+            setShadows(lobbyBase, true, true);
+            bGroup.add(lobbyBase);
 
-            var entryCanopy = new THREE.Mesh(new THREE.BoxGeometry(15, 0.75, 6.5), towerGoldMat);
-            entryCanopy.position.set(0, 5.4, 16.5);
+            var lobbyGlass = new THREE.Mesh(new THREE.CylinderGeometry(13.0, 13.4, 9.2, 24), palaceWindowMat);
+            lobbyGlass.position.y = 7.2;
+            bGroup.add(lobbyGlass);
+
+            // 16 Slender Champagne-Gold Structural Atrium Blades around the Lobby
+            for (var lb = 0; lb < 16; lb++) {
+              var lAng = (lb / 16) * Math.PI * 2;
+              var blade = new THREE.Mesh(new THREE.BoxGeometry(0.55, 10.6, 1.45), towerGoldMat);
+              blade.position.set(Math.sin(lAng) * 13.5, 7.3, Math.cos(lAng) * 13.5);
+              blade.rotation.y = lAng;
+              bGroup.add(blade);
+            }
+
+            var lobbyCornice = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 14.4, 1.4, 24), towerBronzeMat);
+            lobbyCornice.position.y = 12.4;
+            setShadows(lobbyCornice, true, true);
+            bGroup.add(lobbyCornice);
+            var lobbyHalo = new THREE.Mesh(new THREE.TorusGeometry(14.1, 0.22, 8, 36), towerLedGoldMat);
+            lobbyHalo.rotation.x = Math.PI / 2;
+            lobbyHalo.position.y = 13.1;
+            bGroup.add(lobbyHalo);
+
+            // Sweeping South Entrance Canopy Arch
+            var entryCanopy = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 7.2, 0.7, 16, 1, false, -Math.PI * 0.45, Math.PI * 0.9), towerGoldMat);
+            entryCanopy.position.set(0, 6.2, 13.2);
             bGroup.add(entryCanopy);
-            var entryCarpet = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 10.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.78 }));
-            entryCarpet.position.set(0, 0.68, 18.2);
-            bGroup.add(entryCarpet);
 
-            // 3. Lower Monumental Skyscraper Shaft (y = 10.5 to 38m, 21m x 21m)
-            var shaft1 = new THREE.Mesh(new THREE.BoxGeometry(21, 27.5, 21), towerWindowMat);
-            shaft1.position.y = 24.25;
-            setShadows(shaft1, true, true);
-            bGroup.add(shaft1);
+            // 3. Gracefully Tapered Faceted Supertall Glass Core (y = 12.5m to 82m)
+            var coreLower = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 10.6, 32.0, 16), towerWindowMat);
+            coreLower.position.y = 28.5;
+            setShadows(coreLower, true, true);
+            bGroup.add(coreLower);
 
-            // Corner Champagne-Gold Structural Fins & Vertical Glowing LED Strips
-            var cornerDirs = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
-            for (var cd = 0; cd < cornerDirs.length; cd++) {
-              var sx = cornerDirs[cd][0];
-              var sz = cornerDirs[cd][1];
-              // Lower corner structural fin
-              var fin1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 28.5, 2.6), towerGoldMat);
-              fin1.position.set(sx * 10.4, 24.5, sz * 10.4);
-              bGroup.add(fin1);
-              var led1 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 28.2, 0.6), towerLedGoldMat);
-              led1.position.set(sx * 11.7, 24.5, sz * 11.7);
-              bGroup.add(led1);
+            var coreMid = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.8, 24.0, 16), towerWindowMat);
+            coreMid.position.y = 56.0;
+            setShadows(coreMid, true, true);
+            bGroup.add(coreMid);
 
-              // Middle corner structural fin
-              var fin2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 24.5, 2.1), towerGoldMat);
-              fin2.position.set(sx * 8.1, 51.0, sz * 8.1);
-              bGroup.add(fin2);
-              var led2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 24.2, 0.55), towerLedGoldMat);
-              led2.position.set(sx * 9.2, 51.0, sz * 9.2);
-              bGroup.add(led2);
+            var coreUpper = new THREE.Mesh(new THREE.CylinderGeometry(6.1, 7.2, 14.0, 16), towerWindowMat);
+            coreUpper.position.y = 74.5;
+            setShadows(coreUpper, true, true);
+            bGroup.add(coreUpper);
 
-              // Plaza corner glowing architectural light bollards
-              var bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.75, 4.2, 8), towerObsidianMat);
-              bollard.position.set(sx * 20.5, 2.6, sz * 20.5);
-              bGroup.add(bollard);
-              var bGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), towerLedGoldMat);
-              bGlobe.position.set(sx * 20.5, 5.1, sz * 20.5);
-              bGroup.add(bGlobe);
+            // Architectural Sky-Mechanical Louver Beltlines (y = 44m & y = 67.5m)
+            var mechBelt1 = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.3, 2.2, 16), towerBronzeMat);
+            mechBelt1.position.y = 44.2;
+            bGroup.add(mechBelt1);
+            var mechRing1 = new THREE.Mesh(new THREE.TorusGeometry(9.35, 0.2, 8, 32), towerLedGoldMat);
+            mechRing1.rotation.x = Math.PI / 2;
+            mechRing1.position.y = 45.3;
+            bGroup.add(mechRing1);
+
+            var mechBelt2 = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.6, 1.9, 16), towerBronzeMat);
+            mechBelt2.position.y = 67.6;
+            bGroup.add(mechBelt2);
+            var mechRing2 = new THREE.Mesh(new THREE.TorusGeometry(7.65, 0.18, 8, 32), towerLedCyanMat);
+            mechRing2.rotation.x = Math.PI / 2;
+            mechRing2.position.y = 68.6;
+            bGroup.add(mechRing2);
+
+            // 4. Sculpted Burj-Style Spiraling Tiered Buttress Wings (4 directions, staggered architectural setbacks!)
+            var wingSpecs = [
+              { ang: 0, h: 52, rad: 4.1, dist: 8.6 },
+              { ang: Math.PI / 2, h: 64, rad: 3.9, dist: 8.1 },
+              { ang: Math.PI, h: 42, rad: 4.2, dist: 8.9 },
+              { ang: -Math.PI / 2, h: 72, rad: 3.7, dist: 7.7 }
+            ];
+            for (var wi = 0; wi < wingSpecs.length; wi++) {
+              var ws = wingSpecs[wi];
+              var wx = Math.sin(ws.ang) * ws.dist;
+              var wz = Math.cos(ws.ang) * ws.dist;
+              // Rounded-nose tapered glass skyscraper wing
+              var wingBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(ws.rad * 0.72, ws.rad, ws.h, 14),
+                towerWindowMat
+              );
+              wingBody.position.set(wx, 12.5 + ws.h * 0.5, wz);
+              setShadows(wingBody, true, true);
+              bGroup.add(wingBody);
+
+              // Sleek champagne-gold vertical spine fin along the wing's outer nose
+              var spineX = Math.sin(ws.ang) * (ws.dist + ws.rad * 0.88);
+              var spineZ = Math.cos(ws.ang) * (ws.dist + ws.rad * 0.88);
+              var wingFin = new THREE.Mesh(new THREE.BoxGeometry(0.62, ws.h + 1.2, 0.95), towerGoldMat);
+              wingFin.position.set(spineX, 12.5 + ws.h * 0.5, spineZ);
+              wingFin.rotation.y = ws.ang;
+              bGroup.add(wingFin);
+
+              // Ultra-crisp illuminated gold vertical light blade on outer wing spine
+              var ledX = Math.sin(ws.ang) * (ws.dist + ws.rad * 0.98);
+              var ledZ = Math.cos(ws.ang) * (ws.dist + ws.rad * 0.98);
+              var wingLed = new THREE.Mesh(new THREE.BoxGeometry(0.24, ws.h + 0.6, 0.24), towerLedGoldMat);
+              wingLed.position.set(ledX, 12.5 + ws.h * 0.5, ledZ);
+              bGroup.add(wingLed);
+
+              // Sculpted Setback Terrace Cap & Golden Parapet Glow at top of each wing
+              var capY = 12.5 + ws.h;
+              var wingCap = new THREE.Mesh(new THREE.CylinderGeometry(ws.rad * 0.76, ws.rad * 0.76, 0.85, 14), towerBronzeMat);
+              wingCap.position.set(wx, capY + 0.4, wz);
+              bGroup.add(wingCap);
+              var wingCapRim = new THREE.Mesh(new THREE.TorusGeometry(ws.rad * 0.75, 0.16, 8, 22), towerLedGoldMat);
+              wingCapRim.rotation.x = Math.PI / 2;
+              wingCapRim.position.set(wx, capY + 0.88, wz);
+              bGroup.add(wingCapRim);
             }
 
-            // Mid Architectural Setback Terrace (y = 38 to 40m)
-            var midLedge = new THREE.Mesh(new THREE.BoxGeometry(23.2, 1.4, 23.2), towerObsidianMat);
-            midLedge.position.y = 38.6;
-            bGroup.add(midLedge);
-            var midLedRing = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.42, 23.8), towerLedGoldMat);
-            midLedRing.position.y = 39.4;
-            bGroup.add(midLedRing);
-
-            // 4. Middle Luxury Tapered Shaft (y = 39.5 to 63m, 16.5m x 16.5m)
-            var shaft2 = new THREE.Mesh(new THREE.BoxGeometry(16.5, 23.5, 16.5), towerWindowMat);
-            shaft2.position.y = 51.25;
-            setShadows(shaft2, true, true);
-            bGroup.add(shaft2);
-
-            // Horizontal gold structural accent bands on shaft2
-            for (var sb = 0; sb < 3; sb++) {
-              var sBand = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.55, 17.4), towerGoldMat);
-              sBand.position.y = 45.2 + sb * 6.2;
-              bGroup.add(sBand);
+            // 4 Diagonal Full-Height Sweeping Gold Exoskeleton Ribs (45°, 135°, 225°, 315°)
+            for (var dr = 0; dr < 4; dr++) {
+              var dAng = dr * (Math.PI / 2) + Math.PI / 4;
+              var ribMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.62, 68.5, 8), towerGoldMat);
+              ribMesh.position.set(Math.sin(dAng) * 8.1, 46.8, Math.cos(dAng) * 8.1);
+              ribMesh.rotation.z = -Math.sin(dAng) * 0.056;
+              ribMesh.rotation.x = Math.cos(dAng) * 0.056;
+              bGroup.add(ribMesh);
             }
 
-            // 5. Panoramic Sky Observation Deck (y = 63 to 69.5m — Octagonal Glass Pod!)
-            var deckFloor = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 11.4, 1.6, 8), towerObsidianMat);
-            deckFloor.position.y = 63.8;
-            deckFloor.rotation.y = Math.PI / 8;
-            bGroup.add(deckFloor);
+            // 5. Sculpted LatheGeometry Lotus Sky Observatory Pod (y = 79m to 89m)
+            var obsShellPts = [
+              new THREE.Vector2(6.0, 0.0),
+              new THREE.Vector2(6.8, 1.2),
+              new THREE.Vector2(8.8, 2.6),
+              new THREE.Vector2(10.8, 3.8),
+              new THREE.Vector2(11.1, 4.4),
+              new THREE.Vector2(10.4, 4.7)
+            ];
+            var obsLowerGeo = new THREE.LatheGeometry(obsShellPts, 24);
+            var obsLower = new THREE.Mesh(obsLowerGeo, towerBronzeMat);
+            obsLower.position.y = 78.6;
+            setShadows(obsLower, true, true);
+            bGroup.add(obsLower);
 
-            var deckCyanHalo = new THREE.Mesh(new THREE.CylinderGeometry(14.0, 14.0, 0.45, 8), towerLedCyanMat);
-            deckCyanHalo.position.y = 64.5;
-            deckCyanHalo.rotation.y = Math.PI / 8;
-            bGroup.add(deckCyanHalo);
+            // Illuminated Panoramic Sky Deck Glass Band
+            var obsGlass = new THREE.Mesh(new THREE.CylinderGeometry(10.3, 10.6, 3.6, 24), palaceWindowMat);
+            obsGlass.position.y = 85.1;
+            bGroup.add(obsGlass);
 
-            var deckGlass = new THREE.Mesh(new THREE.CylinderGeometry(13.0, 13.0, 4.2, 8), palaceWindowMat);
-            deckGlass.position.y = 66.8;
-            deckGlass.rotation.y = Math.PI / 8;
-            bGroup.add(deckGlass);
+            // 12 Slanted Champagne-Gold Structural Struts framing the Observatory Windows
+            for (var os = 0; os < 12; os++) {
+              var oAng = (os / 12) * Math.PI * 2;
+              var oStrut = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.4, 0.65), towerGoldMat);
+              oStrut.position.set(Math.sin(oAng) * 10.65, 85.0, Math.cos(oAng) * 10.65);
+              oStrut.rotation.y = oAng;
+              bGroup.add(oStrut);
+            }
 
-            var deckRoof = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 13.8, 1.5, 8), towerObsidianMat);
-            deckRoof.position.y = 69.4;
-            deckRoof.rotation.y = Math.PI / 8;
-            bGroup.add(deckRoof);
+            // Upper Curved Observatory Crown Cap (LatheGeometry)
+            var obsTopPts = [
+              new THREE.Vector2(10.8, 0.0),
+              new THREE.Vector2(10.2, 0.9),
+              new THREE.Vector2(8.4, 2.0),
+              new THREE.Vector2(7.0, 2.8)
+            ];
+            var obsTop = new THREE.Mesh(new THREE.LatheGeometry(obsTopPts, 24), towerBronzeMat);
+            obsTop.position.y = 86.8;
+            bGroup.add(obsTop);
 
-            var deckGoldRing = new THREE.Mesh(new THREE.CylinderGeometry(13.9, 13.9, 0.4, 8), towerLedGoldMat);
-            deckGoldRing.position.y = 69.0;
-            deckGoldRing.rotation.y = Math.PI / 8;
-            bGroup.add(deckGoldRing);
+            var obsCyanHalo = new THREE.Mesh(new THREE.TorusGeometry(11.15, 0.22, 8, 40), towerLedCyanMat);
+            obsCyanHalo.rotation.x = Math.PI / 2;
+            obsCyanHalo.position.y = 83.1;
+            bGroup.add(obsCyanHalo);
 
-            // 6. Upper Sky Core supporting the Monumental Crown (y = 70 to 77.5m)
-            var shaft3 = new THREE.Mesh(new THREE.BoxGeometry(13.5, 7.8, 13.5), towerWindowMat);
-            shaft3.position.y = 73.8;
-            bGroup.add(shaft3);
+            var obsGoldHalo = new THREE.Mesh(new THREE.TorusGeometry(10.85, 0.24, 8, 40), towerLedGoldMat);
+            obsGoldHalo.rotation.x = Math.PI / 2;
+            obsGoldHalo.position.y = 87.0;
+            bGroup.add(obsGoldHalo);
 
-            // 7. MASSIVE 4-SIDED ILLUMINATED "SHERU CITY" ROOFTOP CROWN SIGN (y = 77.5 to 90.5m)
-            var crownHousing = new THREE.Mesh(new THREE.BoxGeometry(28.0, 11.4, 28.0), towerObsidianMat);
-            crownHousing.position.y = 83.6;
-            setShadows(crownHousing, true, true);
-            bGroup.add(crownHousing);
+            // 6. Sleek Architectural Crown Core & Integrated 4-Sided "SHERU CITY" Sky-Sign Marquee (y = 89.5m to 101m)
+            var crownCore = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.6, 11.2, 16), towerWindowMat);
+            crownCore.position.y = 95.0;
+            setShadows(crownCore, true, true);
+            bGroup.add(crownCore);
 
-            // Top & Bottom Brushed Gold + Glowing Amber Cornice Frames
-            var crownBotGold = new THREE.Mesh(new THREE.BoxGeometry(29.8, 1.15, 29.8), towerGoldMat);
-            crownBotGold.position.y = 77.6;
-            bGroup.add(crownBotGold);
-            var crownBotLed = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.45, 30.4), towerLedGoldMat);
-            crownBotLed.position.y = 78.3;
-            bGroup.add(crownBotLed);
-
-            var crownTopGold = new THREE.Mesh(new THREE.BoxGeometry(29.8, 1.35, 29.8), towerGoldMat);
-            crownTopGold.position.y = 89.7;
-            bGroup.add(crownTopGold);
-            var crownTopLed = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.5, 30.4), towerLedGoldMat);
-            crownTopLed.position.y = 90.5;
-            bGroup.add(crownTopLed);
-
-            // 4 Giant Razor-Sharp Self-Lit "SHERU CITY" Billboards (Visible from every angle & distance!)
+            // 4 Sleek Floating Architectural Sky-Marquee Sails (Wide & crystal-clear without bulky cube look!)
             var sheruCitySignTex = createSheruCityTowerSignTexture();
             var sheruCitySignMat = new THREE.MeshBasicMaterial({ map: sheruCitySignTex, fog: false });
-            var signGeo = new THREE.PlaneGeometry(27.2, 9.8);
-            var signFaces = [
-              { pos: [0, 83.6, 14.18], rotY: 0 },
-              { pos: [0, 83.6, -14.18], rotY: Math.PI },
-              { pos: [14.18, 83.6, 0], rotY: Math.PI / 2 },
-              { pos: [-14.18, 83.6, 0], rotY: -Math.PI / 2 }
-            ];
-            for (var sf = 0; sf < signFaces.length; sf++) {
+            var signWidth = 22.8;
+            var signHeight = 6.4;
+            var signGeo = new THREE.PlaneGeometry(signWidth, signHeight);
+            var signBackGeo = new THREE.BoxGeometry(signWidth + 0.7, signHeight + 0.55, 0.72);
+            var signTrimBarGeo = new THREE.BoxGeometry(signWidth + 1.2, 0.34, 0.96);
+
+            var signAngles = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
+            for (var sa = 0; sa < signAngles.length; sa++) {
+              var sAng = signAngles[sa];
+              var sHolder = new THREE.Group();
+              sHolder.position.y = 95.0;
+              sHolder.rotation.y = sAng;
+
+              var sBack = new THREE.Mesh(signBackGeo, towerBronzeMat);
+              sBack.position.set(0, 0, 8.2);
+              sHolder.add(sBack);
+
+              var sTopTrim = new THREE.Mesh(signTrimBarGeo, towerGoldMat);
+              sTopTrim.position.set(0, signHeight * 0.5 + 0.38, 8.25);
+              sHolder.add(sTopTrim);
+              var sBotTrim = new THREE.Mesh(signTrimBarGeo, towerGoldMat);
+              sBotTrim.position.set(0, -signHeight * 0.5 - 0.38, 8.25);
+              sHolder.add(sBotTrim);
+
+              // Sleek cantilevered gold struts anchoring the sign gracefully to the sculpted crown core
+              var strutL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 3.2), towerGoldMat);
+              strutL.position.set(-5.2, 0, 6.8);
+              sHolder.add(strutL);
+              var strutR = strutL.clone();
+              strutR.position.x = 5.2;
+              sHolder.add(strutR);
+
               var sPlane = new THREE.Mesh(signGeo, sheruCitySignMat);
-              sPlane.position.set(signFaces[sf].pos[0], signFaces[sf].pos[1], signFaces[sf].pos[2]);
-              sPlane.rotation.y = signFaces[sf].rotY;
-              bGroup.add(sPlane);
+              sPlane.position.set(0, 0, 8.62);
+              sHolder.add(sPlane);
+
+              bGroup.add(sHolder);
             }
 
-            // 8. Monumental Golden Cupola, Rotating Sky Halo Ring & 116m Broadcast Spire
-            var cupolaBase = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 11.8, 4.5, 8), towerGoldMat);
-            cupolaBase.position.y = 92.8;
-            cupolaBase.rotation.y = Math.PI / 8;
-            bGroup.add(cupolaBase);
+            // 7. Sculpted LatheGeometry Illuminated Royal Lantern Crown & Sweeping Golden Sails (y = 100.5m to 116m)
+            var crownDeck = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 1.2, 16), towerBronzeMat);
+            crownDeck.position.y = 100.8;
+            bGroup.add(crownDeck);
+            var crownDeckRim = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.22, 8, 32), towerLedGoldMat);
+            crownDeckRim.rotation.x = Math.PI / 2;
+            crownDeckRim.position.y = 101.4;
+            bGroup.add(crownDeckRim);
 
-            var cupolaDome = new THREE.Mesh(new THREE.SphereGeometry(7.2, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), towerGoldMat);
-            cupolaDome.position.y = 94.6;
-            bGroup.add(cupolaDome);
+            var lanternPts = [
+              new THREE.Vector2(5.6, 0.0),
+              new THREE.Vector2(5.2, 3.0),
+              new THREE.Vector2(4.2, 6.8),
+              new THREE.Vector2(2.6, 10.6),
+              new THREE.Vector2(1.2, 13.8),
+              new THREE.Vector2(0.0, 15.0)
+            ];
+            var lanternMesh = new THREE.Mesh(new THREE.LatheGeometry(lanternPts, 16), towerLanternGlassMat);
+            lanternMesh.position.y = 101.2;
+            bGroup.add(lanternMesh);
 
-            // Animated Slow-Rotating Golden Halo Ring above the SHERU CITY Crown
+            // 4 Sculpted Curved Sweeping Golden Crown Sails framing the Illuminated Lantern
+            var sailShape = new THREE.Shape();
+            sailShape.moveTo(0, 0);
+            sailShape.quadraticCurveTo(3.2, 4.5, 2.2, 11.5);
+            sailShape.quadraticCurveTo(1.2, 15.5, 0, 17.5);
+            sailShape.lineTo(0, 0);
+            var sailGeo = new THREE.ExtrudeGeometry(sailShape, {
+              depth: 0.42,
+              bevelEnabled: true,
+              bevelThickness: 0.12,
+              bevelSize: 0.1,
+              bevelSegments: 2
+            });
+            for (var sl = 0; sl < 4; sl++) {
+              var slAng = sl * (Math.PI / 2) + Math.PI / 4;
+              var sailPivot = new THREE.Group();
+              sailPivot.position.y = 100.8;
+              sailPivot.rotation.y = slAng;
+              var sailMesh = new THREE.Mesh(sailGeo, towerGoldMat);
+              sailMesh.position.set(4.5, 0, -0.21);
+              sailPivot.add(sailMesh);
+              bGroup.add(sailPivot);
+            }
+
+            // Animated Slow-Rotating Golden Halo Ring embracing the upper crown
             sheruTowerHaloRing = new THREE.Mesh(
-              new THREE.TorusGeometry(13.2, 0.36, 10, 36),
+              new THREE.TorusGeometry(6.8, 0.24, 10, 36),
               towerLedGoldMat
             );
             sheruTowerHaloRing.rotation.x = Math.PI / 2;
-            sheruTowerHaloRing.position.y = 93.8;
+            sheruTowerHaloRing.position.y = 107.2;
             bGroup.add(sheruTowerHaloRing);
 
-            // Tall Tapered Metallic Spire Needle reaching y = 116m
-            var spireNeedle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.35, 16.5, 10), towerGoldMat);
-            spireNeedle.position.y = 107.8;
-            bGroup.add(spireNeedle);
+            // 8. Soaring Telescoping 136m Broadcast Spire Needle + Photographic Night Bloom Halo
+            var spireStage1 = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.35, 9.5, 12), towerGoldMat);
+            spireStage1.position.y = 119.5;
+            bGroup.add(spireStage1);
 
-            for (var sr = 0; sr < 3; sr++) {
-              var sRing = new THREE.Mesh(new THREE.TorusGeometry(1.5 - sr * 0.35, 0.2, 8, 18), towerLedCyanMat);
-              sRing.rotation.x = Math.PI / 2;
-              sRing.position.y = 102.5 + sr * 3.8;
-              bGroup.add(sRing);
+            var spireStage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.62, 12.0, 10), towerGoldMat);
+            spireStage2.position.y = 130.0;
+            bGroup.add(spireStage2);
+
+            for (var spR = 0; spR < 4; spR++) {
+              var spCollar = new THREE.Mesh(
+                new THREE.TorusGeometry(1.15 - spR * 0.22, 0.14, 8, 20),
+                (spR % 2 === 0) ? towerLedCyanMat : towerLedGoldMat
+              );
+              spCollar.rotation.x = Math.PI / 2;
+              spCollar.position.y = 117.2 + spR * 4.4;
+              bGroup.add(spCollar);
             }
 
-            // Pulsing Red/Gold Aviation Warning & Crown Beacon at y = 116.4m
+            // Pulsing Red/Gold Aviation Beacon + Soft Additive Volumetric Glow Sprite at y = 136.4m
             sheruTowerBeacon = new THREE.Mesh(
-              new THREE.SphereGeometry(0.95, 12, 10),
-              new THREE.MeshBasicMaterial({ color: 0xff3b3b, fog: false })
+              new THREE.SphereGeometry(0.75, 12, 10),
+              new THREE.MeshBasicMaterial({ color: 0xff4545, fog: false })
             );
-            sheruTowerBeacon.position.y = 116.4;
+            sheruTowerBeacon.position.y = 136.4;
             bGroup.add(sheruTowerBeacon);
 
-            // Warm Architectural Uplight illuminating the Tower Podium & Crown at Night
-            var towerLight = new THREE.PointLight(0xffcf70, 2.25, 115, 1.6);
-            towerLight.position.set(lm.x, 24, lm.z + 18);
+            var beaconGlowTex = createSoftGlowSpriteTexture("rgba(255,235,235,0.95)", "rgba(255,70,70,0.48)");
+            sheruTowerBeaconGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: beaconGlowTex,
+              transparent: true,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              fog: false
+            }));
+            sheruTowerBeaconGlow.position.y = 136.4;
+            sheruTowerBeaconGlow.scale.set(9.5, 9.5, 1);
+            bGroup.add(sheruTowerBeaconGlow);
+
+            // Warm Golden Atmospheric Halo around the Illuminated Crown Lantern
+            var crownGlowTex = createSoftGlowSpriteTexture("rgba(255,248,215,0.85)", "rgba(245,175,55,0.34)");
+            var crownHaloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: crownGlowTex,
+              transparent: true,
+              opacity: 0.72,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              fog: false
+            }));
+            crownHaloSprite.position.y = 107.5;
+            crownHaloSprite.scale.set(28, 28, 1);
+            bGroup.add(crownHaloSprite);
+
+            // 9. Twin Subtle Rotating Night Sky-Beams rising gently from the Crown
+            sheruTowerSkyBeams = new THREE.Group();
+            sheruTowerSkyBeams.position.y = 101.5;
+            towerSkyBeamMat = new THREE.MeshBasicMaterial({
+              color: 0xffe4a0,
+              transparent: true,
+              opacity: 0.11,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              side: THREE.DoubleSide,
+              fog: false
+            });
+            var beamConeGeo = new THREE.CylinderGeometry(3.8, 0.45, 58, 12, 1, true);
+            beamConeGeo.translate(0, 29, 0);
+            var beam1 = new THREE.Mesh(beamConeGeo, towerSkyBeamMat);
+            beam1.position.set(4.8, 0, 0);
+            beam1.rotation.z = -0.18;
+            sheruTowerSkyBeams.add(beam1);
+            var beam2 = new THREE.Mesh(beamConeGeo, towerSkyBeamMat);
+            beam2.position.set(-4.8, 0, 0);
+            beam2.rotation.z = 0.18;
+            sheruTowerSkyBeams.add(beam2);
+            bGroup.add(sheruTowerSkyBeams);
+
+            // Warm Architectural Uplight illuminating the Tower Plaza & Atrium at Night
+            var towerLight = new THREE.PointLight(0xffcf70, 2.35, 125, 1.55);
+            towerLight.position.set(lm.x, 22, lm.z + 20);
             scene.add(towerLight);
             palaceUplights.push(towerLight);
 
@@ -5138,7 +5418,7 @@
           selectRoyalPalace(true);
         });
         document.getElementById("cam-overview").addEventListener("click", function () {
-          focusCameraOn(10, -24, 244, 0.14, 1.14, 22);
+          focusCameraOn(10, -26, 256, 0.14, 1.15, 26);
         });
         function openFollowersUploadAction() {
           if (window.parent && window.parent !== window) {
@@ -5222,9 +5502,9 @@
             var lm = landmarks.find(function (item) { return item.id === id; });
             if (lm) {
               if (lm.id === "tower") {
-                highlightPlot(lm.x, lm.z, 2.5);
-                openInspector("ROYAL SKYMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "116m Tall · Illuminated");
-                focusCameraOn(lm.x, lm.z, 152, 0.24, 1.08, 48);
+                highlightPlot(lm.x, lm.z, 2.6);
+                openInspector("ROYAL SKYMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "136m Sculpted Spire");
+                focusCameraOn(lm.x, lm.z, 174, 0.24, 1.07, 56);
               } else {
                 highlightPlot(lm.x, lm.z, 1.6);
                 openInspector("CITY LANDMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "Open 24/7");
@@ -5678,11 +5958,18 @@
           if (heliMainRotor) heliMainRotor.rotation.y += 14 * dt;
           if (heliTailRotor) heliTailRotor.rotation.x += 22 * dt;
           if (heliStrobe) heliStrobe.visible = (Math.floor(now / 350) % 2 === 0);
-          if (sheruTowerHaloRing) sheruTowerHaloRing.rotation.z += 0.38 * dt;
+          if (sheruTowerHaloRing) sheruTowerHaloRing.rotation.z += 0.34 * dt;
+          if (sheruTowerSkyBeams && sheruTowerSkyBeams.visible) sheruTowerSkyBeams.rotation.y += 0.22 * dt;
           if (sheruTowerBeacon) {
             var tbPulse = 0.85 + 0.35 * Math.sin(now * 0.006);
+            var tbOn = (Math.floor(now / 650) % 4 !== 0);
             sheruTowerBeacon.scale.set(tbPulse, tbPulse, tbPulse);
-            sheruTowerBeacon.visible = (Math.floor(now / 650) % 4 !== 0);
+            sheruTowerBeacon.visible = tbOn;
+            if (sheruTowerBeaconGlow) {
+              sheruTowerBeaconGlow.visible = tbOn;
+              var gs = 8.5 + 2.4 * Math.sin(now * 0.006);
+              sheruTowerBeaconGlow.scale.set(gs, gs, 1);
+            }
           }
 
           // Animate slewing yellow site cranes & blinking amber beacons on the 5 Under-Construction houses
