@@ -120,10 +120,7 @@
   <!-- Top Navigation & Status Pill Bar -->
   <header class="fixed top-3 left-1/2 -translate-x-1/2 z-30 w-[96vw] max-w-3xl">
     <div class="glass-pill rounded-full px-3 py-2 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <button id="king-badge-btn" type="button" title="Focus @sheru_team__ Royal Aranmanai Palace" class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 shadow hover:bg-amber-300 transition">
-          👑
-        </button>
+      <div class="hidden sm:flex items-center gap-2 min-w-0">
         <div class="min-w-0">
           <div class="text-xs sm:text-sm font-extrabold tracking-tight text-white truncate">
             Sheru Bhai Village 3D
@@ -3036,87 +3033,65 @@
         function createSheruCityTowerSignTexture() {
           var sc = document.createElement("canvas");
           sc.width = 1024;
-          sc.height = 288;
+          sc.height = 320;
           var sctx = sc.getContext("2d");
 
-          // Sleek smoked-sapphire obsidian glass architectural fascia
-          var bg = sctx.createLinearGradient(0, 0, 0, 288);
-          bg.addColorStop(0.0, "#070c1a");
-          bg.addColorStop(0.5, "#0d1730");
-          bg.addColorStop(1.0, "#050914");
+          // Ultra-high-contrast deep midnight-obsidian plate so glowing letters read from far away
+          var bg = sctx.createLinearGradient(0, 0, 0, 320);
+          bg.addColorStop(0.0, "#040814");
+          bg.addColorStop(0.5, "#091229");
+          bg.addColorStop(1.0, "#03060f");
           sctx.fillStyle = bg;
-          sctx.fillRect(0, 0, 1024, 288);
+          sctx.fillRect(0, 0, 1024, 320);
 
-          // Soft central golden architectural backlighting glow
-          var halo = sctx.createRadialGradient(512, 138, 20, 512, 138, 460);
-          halo.addColorStop(0.0, "rgba(251, 191, 36, 0.26)");
-          halo.addColorStop(0.55, "rgba(245, 158, 11, 0.08)");
-          halo.addColorStop(1.0, "rgba(8, 13, 28, 0.0)");
+          // Subtle golden backlighting behind the letters
+          var halo = sctx.createRadialGradient(512, 162, 24, 512, 162, 470);
+          halo.addColorStop(0.0, "rgba(251, 191, 36, 0.24)");
+          halo.addColorStop(0.6, "rgba(245, 158, 11, 0.08)");
+          halo.addColorStop(1.0, "rgba(4, 8, 20, 0.0)");
           sctx.fillStyle = halo;
-          sctx.fillRect(0, 0, 1024, 288);
+          sctx.fillRect(0, 0, 1024, 320);
 
-          // Subtle diagonal glass specular sheen
-          var sheen = sctx.createLinearGradient(120, 0, 420, 288);
-          sheen.addColorStop(0.0, "rgba(255, 255, 255, 0.0)");
-          sheen.addColorStop(0.5, "rgba(186, 224, 255, 0.06)");
-          sheen.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
-          sctx.fillStyle = sheen;
-          sctx.fillRect(0, 0, 1024, 288);
-
-          // Razor-thin refined champagne-gold architectural top & bottom trim bars
+          // Sleek brushed-gold top & bottom architectural LED borders
           var goldBar = sctx.createLinearGradient(0, 0, 1024, 0);
-          goldBar.addColorStop(0.0, "#92671d");
-          goldBar.addColorStop(0.25, "#f5d061");
-          goldBar.addColorStop(0.5, "#fff3b0");
-          goldBar.addColorStop(0.75, "#f5d061");
-          goldBar.addColorStop(1.0, "#92671d");
+          goldBar.addColorStop(0.0, "#b47c22");
+          goldBar.addColorStop(0.25, "#fde047");
+          goldBar.addColorStop(0.5, "#fffbeb");
+          goldBar.addColorStop(0.75, "#fde047");
+          goldBar.addColorStop(1.0, "#b47c22");
           sctx.fillStyle = goldBar;
-          sctx.fillRect(0, 0, 1024, 8);
-          sctx.fillRect(0, 280, 1024, 8);
-          sctx.strokeStyle = "rgba(253, 224, 71, 0.35)";
-          sctx.lineWidth = 2;
-          sctx.strokeRect(18, 18, 988, 252);
+          sctx.fillRect(0, 0, 1024, 12);
+          sctx.fillRect(0, 308, 1024, 12);
+          sctx.strokeStyle = "rgba(253, 224, 71, 0.48)";
+          sctx.lineWidth = 3;
+          sctx.strokeRect(18, 22, 988, 276);
 
-          // Minimalist Royal Crown Emblem above title
-          sctx.fillStyle = "#fde047";
-          sctx.beginPath();
-          sctx.moveTo(486, 56);
-          sctx.lineTo(494, 34);
-          sctx.lineTo(504, 48);
-          sctx.lineTo(512, 28);
-          sctx.lineTo(520, 48);
-          sctx.lineTo(530, 34);
-          sctx.lineTo(538, 56);
-          sctx.closePath();
-          sctx.fill();
-          sctx.fillStyle = "rgba(251, 191, 36, 0.5)";
-          sctx.fillRect(270, 46, 195, 2);
-          sctx.fillRect(559, 46, 195, 2);
-
-          // Sculpted Illuminated Channel-Letter "SHERU CITY" Title
+          // Massive, razor-sharp illuminated "SHERU CITY" channel lettering
           sctx.textAlign = "center";
           sctx.textBaseline = "middle";
-          sctx.font = "900 124px Inter, Arial, sans-serif";
-          sctx.shadowColor = "rgba(245, 158, 11, 0.92)";
-          sctx.shadowBlur = 26;
+          sctx.font = '900 154px Inter, "Arial Black", Arial, sans-serif';
+
+          // Warm golden outer glow pass
+          sctx.shadowColor = "rgba(251, 191, 36, 0.95)";
+          sctx.shadowBlur = 30;
           sctx.fillStyle = "#f59e0b";
-          sctx.fillText("SHERU CITY", 512, 146);
+          sctx.fillText("SHERU CITY", 512, 166);
 
-          sctx.shadowColor = "rgba(255, 250, 220, 0.85)";
-          sctx.shadowBlur = 10;
-          var letterGrad = sctx.createLinearGradient(0, 86, 0, 204);
+          // Crisp dark keyline + bright pure ivory-to-gold metallic core for maximum legibility
+          sctx.shadowBlur = 12;
+          sctx.shadowColor = "rgba(255, 251, 220, 0.9)";
+          sctx.lineWidth = 5;
+          sctx.strokeStyle = "#3b2306";
+          sctx.strokeText("SHERU CITY", 512, 164);
+
+          var letterGrad = sctx.createLinearGradient(0, 88, 0, 236);
           letterGrad.addColorStop(0.0, "#ffffff");
-          letterGrad.addColorStop(0.45, "#fef3c7");
-          letterGrad.addColorStop(0.85, "#fbbf24");
-          letterGrad.addColorStop(1.0, "#d97706");
+          letterGrad.addColorStop(0.42, "#fffbeb");
+          letterGrad.addColorStop(0.78, "#fde047");
+          letterGrad.addColorStop(1.0, "#f59e0b");
           sctx.fillStyle = letterGrad;
-          sctx.fillText("SHERU CITY", 512, 144);
+          sctx.fillText("SHERU CITY", 512, 164);
           sctx.shadowBlur = 0;
-
-          // Sleek Wide-Spaced Gold Subtitle
-          sctx.fillStyle = "#e2e8f0";
-          sctx.font = "700 24px Inter, Arial, sans-serif";
-          sctx.fillText("R O Y A L   S K Y   T O W E R   ·   @ S H E R U _ T E A M _ _", 512, 232);
 
           var signTex = new THREE.CanvasTexture(sc);
           signTex.encoding = THREE.sRGBEncoding;
@@ -3531,14 +3506,15 @@
             setShadows(crownCore, true, true);
             bGroup.add(crownCore);
 
-            // 4 Sleek Floating Architectural Sky-Marquee Sails (Wide & crystal-clear without bulky cube look!)
+            // 4 Non-Intersecting Sleek Illuminated "SHERU CITY" Crown Sky-Panels (Zero corner overlap!)
             var sheruCitySignTex = createSheruCityTowerSignTexture();
             var sheruCitySignMat = new THREE.MeshBasicMaterial({ map: sheruCitySignTex, fog: false });
-            var signWidth = 22.8;
-            var signHeight = 6.4;
+            var signWidth = 23.6;
+            var signHeight = 7.4;
+            var signDist = 12.35; // > signWidth / 2 (11.8m) so perpendicular faces NEVER intersect!
             var signGeo = new THREE.PlaneGeometry(signWidth, signHeight);
-            var signBackGeo = new THREE.BoxGeometry(signWidth + 0.7, signHeight + 0.55, 0.72);
-            var signTrimBarGeo = new THREE.BoxGeometry(signWidth + 1.2, 0.34, 0.96);
+            var signBackGeo = new THREE.BoxGeometry(signWidth + 0.5, signHeight + 0.5, 0.65);
+            var signTrimBarGeo = new THREE.BoxGeometry(signWidth + 0.9, 0.36, 0.95);
 
             var signAngles = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
             for (var sa = 0; sa < signAngles.length; sa++) {
@@ -3548,29 +3524,38 @@
               sHolder.rotation.y = sAng;
 
               var sBack = new THREE.Mesh(signBackGeo, towerBronzeMat);
-              sBack.position.set(0, 0, 8.2);
+              sBack.position.set(0, 0, signDist);
               sHolder.add(sBack);
 
               var sTopTrim = new THREE.Mesh(signTrimBarGeo, towerGoldMat);
-              sTopTrim.position.set(0, signHeight * 0.5 + 0.38, 8.25);
+              sTopTrim.position.set(0, signHeight * 0.5 + 0.36, signDist + 0.08);
               sHolder.add(sTopTrim);
               var sBotTrim = new THREE.Mesh(signTrimBarGeo, towerGoldMat);
-              sBotTrim.position.set(0, -signHeight * 0.5 - 0.38, 8.25);
+              sBotTrim.position.set(0, -signHeight * 0.5 - 0.36, signDist + 0.08);
               sHolder.add(sBotTrim);
 
-              // Sleek cantilevered gold struts anchoring the sign gracefully to the sculpted crown core
-              var strutL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 3.2), towerGoldMat);
-              strutL.position.set(-5.2, 0, 6.8);
+              // Sleek cantilevered gold struts anchoring each sign panel to the sculpted crown core
+              var strutL = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 6.0), towerGoldMat);
+              strutL.position.set(-5.8, 0, signDist - 3.2);
               sHolder.add(strutL);
               var strutR = strutL.clone();
-              strutR.position.x = 5.2;
+              strutR.position.x = 5.8;
               sHolder.add(strutR);
 
               var sPlane = new THREE.Mesh(signGeo, sheruCitySignMat);
-              sPlane.position.set(0, 0, 8.62);
+              sPlane.position.set(0, 0, signDist + 0.42);
+              sPlane.renderOrder = 2;
               sHolder.add(sPlane);
 
               bGroup.add(sHolder);
+            }
+
+            // 4 Sleek Brushed-Gold Corner Pilasters framing the 4-sided Crown Marquee cleanly
+            var cornerPiers = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+            for (var cp = 0; cp < cornerPiers.length; cp++) {
+              var pier = new THREE.Mesh(new THREE.BoxGeometry(1.05, signHeight + 1.2, 1.05), towerGoldMat);
+              pier.position.set(cornerPiers[cp][0] * signDist, 95.0, cornerPiers[cp][1] * signDist);
+              bGroup.add(pier);
             }
 
             // 7. Sculpted LatheGeometry Illuminated Royal Lantern Crown & Sweeping Golden Sails (y = 100.5m to 116m)
@@ -3666,18 +3651,18 @@
             sheruTowerBeaconGlow.scale.set(9.5, 9.5, 1);
             bGroup.add(sheruTowerBeaconGlow);
 
-            // Warm Golden Atmospheric Halo around the Illuminated Crown Lantern
+            // Warm Golden Atmospheric Halo around the Illuminated Crown Lantern (positioned well above sign)
             var crownGlowTex = createSoftGlowSpriteTexture("rgba(255,248,215,0.85)", "rgba(245,175,55,0.34)");
             var crownHaloSprite = new THREE.Sprite(new THREE.SpriteMaterial({
               map: crownGlowTex,
               transparent: true,
-              opacity: 0.72,
+              opacity: 0.45,
               blending: THREE.AdditiveBlending,
               depthWrite: false,
               fog: false
             }));
-            crownHaloSprite.position.y = 107.5;
-            crownHaloSprite.scale.set(28, 28, 1);
+            crownHaloSprite.position.y = 112.5;
+            crownHaloSprite.scale.set(18, 18, 1);
             bGroup.add(crownHaloSprite);
 
             // 9. Twin Subtle Rotating Night Sky-Beams rising gently from the Crown
@@ -5412,9 +5397,6 @@
         bindHoldButton("cam-tilt-down", "tiltDown");
 
         document.getElementById("cam-king").addEventListener("click", function () {
-          selectRoyalPalace(true);
-        });
-        document.getElementById("king-badge-btn").addEventListener("click", function () {
           selectRoyalPalace(true);
         });
         document.getElementById("cam-overview").addEventListener("click", function () {

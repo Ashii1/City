@@ -9,12 +9,9 @@ import {CheckCircle2, FolderUp, Lock, LogOut, RefreshCw, ShieldCheck, X} from 'l
 import bundledFollowers from 'virtual:followers-json';
 
 interface AdminStatus {
-  mode: 'env' | 'claimed' | 'needs_setup';
+  mode: 'env' | 'claimed' | 'needs_setup' | 'vercel_needs_env';
   authenticated: boolean;
   githubConfigured: boolean;
-  repo: string;
-  branch: string;
-  filePath: string;
 }
 
 interface UploadResult {
@@ -24,13 +21,27 @@ interface UploadResult {
   latestDate?: string;
   localSaved?: boolean;
   githubSynced?: boolean;
-  commitUrl?: string;
   commitSha?: string;
-  repo?: string;
-  branch?: string;
-  filePath?: string;
   githubNote?: string;
   error?: string;
+}
+
+async function parseJsonResponse<T>(res: Response): Promise<{data: T | null; fallbackError: string}> {
+  const text = await res.text();
+  try {
+    return {data: JSON.parse(text) as T, fallbackError: ''};
+  } catch {
+    if (res.status === 413) {
+      return {data: null, fallbackError: 'JSON file is too large for the server upload limit (max ~4.5 MB on Vercel).'};
+    }
+    if (res.status === 404) {
+      return {data: null, fallbackError: 'Upload API endpoint was not found on this deployment. Please redeploy the latest code.'};
+    }
+    return {
+      data: null,
+      fallbackError: `Server returned an unexpected response (HTTP ${res.status}).`,
+    };
+  }
 }
 
 interface SelectedFileState {
@@ -129,10 +140,12 @@ export default function App() {
       }
       const res = await fetch('/api/admin/status', {cache: 'no-store', headers});
       if (res.ok) {
-        const data = (await res.json()) as AdminStatus;
-        setAdminStatus(data);
-        if (!data.authenticated && activeToken) {
-          setAdminToken('');
+        const {data} = await parseJsonResponse<AdminStatus>(res);
+        if (data) {
+          setAdminStatus(data);
+          if (!data.authenticated && activeToken) {
+            setAdminToken('');
+          }
         }
       }
     } catch {
@@ -217,9 +230,13 @@ export default function App() {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({password: pwd}),
       });
-      const payload = (await res.json()) as {ok?: boolean; token?: string; error?: string};
-      if (!res.ok || !payload.ok || !payload.token) {
-        setAuthError(payload.error || 'Authentication failed.');
+      const {data: payload, fallbackError} = await parseJsonResponse<{
+        ok?: boolean;
+        token?: string;
+        error?: string;
+      }>(res);
+      if (!res.ok || !payload?.ok || !payload.token) {
+        setAuthError(payload?.error || fallbackError || 'Authentication failed.');
         return;
       }
       setAdminToken(payload.token);
@@ -293,21 +310,27 @@ export default function App() {
     setFileError('');
     setUploadResult(null);
     try {
+      // Compact JSON if pretty-printed text is large so it stays safely within serverless body limits
+      const rawJsonPayload =
+        selectedFile.rawText.length > 3_800_000
+          ? JSON.stringify(selectedFile.parsedJson)
+          : selectedFile.rawText;
+
       const res = await fetch('/api/followers/upload', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${adminToken}`,
         },
-        body: JSON.stringify({rawJsonText: selectedFile.rawText}),
+        body: JSON.stringify({rawJsonText: rawJsonPayload}),
       });
-      const data = (await res.json()) as UploadResult;
-      if (!res.ok || !data.ok) {
+      const {data, fallbackError} = await parseJsonResponse<UploadResult>(res);
+      if (!res.ok || !data?.ok) {
         if (res.status === 401) {
           setAdminToken('');
           await fetchAdminStatus('');
         }
-        setFileError(data.error || 'Failed to update followers list.');
+        setFileError(data?.error || fallbackError || 'Failed to update followers list.');
         return;
       }
 
@@ -366,12 +389,16 @@ export default function App() {
                     <Lock className="h-3.5 w-3.5" />
                     {adminStatus?.mode === 'needs_setup'
                       ? 'Set Admin Password (One-Time Setup)'
-                      : 'Admin Unlock Required'}
+                      : adminStatus?.mode === 'vercel_needs_env'
+                        ? 'Admin Password Setup Required'
+                        : 'Admin Unlock Required'}
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
                     {adminStatus?.mode === 'needs_setup'
                       ? 'Create an admin password to protect uploading new follower lists.'
-                      : 'Enter your admin password to upload a new followers list.'}
+                      : adminStatus?.mode === 'vercel_needs_env'
+                        ? 'Add ADMIN_PASSCODE in your Vercel Project Settings -> Environment Variables and redeploy.'
+                        : 'Enter your admin password to upload a new followers list.'}
                   </p>
                 </div>
 
@@ -454,11 +481,15 @@ export default function App() {
                         Follow dates: {uploadResult.earliestDate} – {uploadResult.latestDate} (+ 5 new sites under construction)
                       </p>
                     )}
-                    {uploadResult.githubSynced && (
+                    {uploadResult.githubSynced ? (
                       <p className="text-[11px] text-emerald-200">
                         Saved and synced successfully.
                       </p>
-                    )}
+                    ) : uploadResult.githubNote ? (
+                      <p className="text-[11px] text-amber-200">
+                        {uploadResult.githubNote}
+                      </p>
+                    ) : null}
                   </div>
                 )}
 
