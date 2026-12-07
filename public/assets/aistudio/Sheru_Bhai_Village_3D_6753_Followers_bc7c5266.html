@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sheru Bhai Village 3D · @sheru_team__</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --sky-bg: #081226;
-    --panel-bg: rgba(9, 17, 34, 0.92);
+    --panel-bg: rgba(9, 17, 34, 0.94);
     --panel-border: rgba(255, 255, 255, 0.14);
   }
 
@@ -26,7 +26,7 @@
     overflow: hidden;
     background-color: var(--sky-bg);
     color: #f8fafc;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     user-select: none;
     touch-action: none;
   }
@@ -49,10 +49,40 @@
 
   .glass-pill {
     background: var(--panel-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--panel-border);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+
+  .dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 12px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(15, 23, 42, 0.92);
+    color: #e2e8f0;
+    transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .dock-btn:hover {
+    background: rgba(30, 41, 59, 0.98);
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #ffffff;
+  }
+
+  .dock-btn:active {
+    transform: scale(0.95);
+  }
+
+  .dock-btn-active {
+    background: rgba(251, 191, 36, 0.22);
+    border-color: rgba(251, 191, 36, 0.65);
+    color: #fde68a;
   }
 
   .cam-btn {
@@ -245,22 +275,85 @@
   </section>
 
   <!-- Selected House / Landmark Inspector Card -->
-  <aside id="inspector-card" class="hidden fixed bottom-4 left-3 z-30 w-[92vw] max-w-sm glass-pill rounded-2xl p-3.5 border-amber-400/35">
+  <aside id="inspector-card" class="hidden fixed bottom-20 left-3 z-30 w-[92vw] max-w-sm glass-pill rounded-2xl p-3.5 border-amber-400/35">
     <div class="flex items-start justify-between gap-2">
-      <div>
-        <div id="insp-badge" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/35 mb-1">
+      <div class="min-w-0 flex-1">
+        <div id="insp-badge" class="text-[10px] font-extrabold tracking-wider text-amber-300 mb-0.5 truncate">
           ROYAL PALACE
         </div>
-        <h3 id="insp-title" class="text-sm font-extrabold text-white">@sheru_team__</h3>
+        <h3 id="insp-title" class="text-sm font-extrabold text-white truncate">@sheru_team__</h3>
         <p id="insp-subtitle" class="text-xs text-slate-300 mt-0.5 leading-snug"></p>
       </div>
-      <button id="close-inspector-btn" type="button" class="text-slate-400 hover:text-white text-xs font-bold p-1">✕</button>
+      <button id="close-inspector-btn" type="button" aria-label="Close inspector" class="text-slate-400 hover:text-white text-xs font-bold p-1 shrink-0">✕</button>
     </div>
+
+    <!-- Interactive Villa Actions (Shown when inspecting a follower or temporary house) -->
+    <div id="insp-villa-actions" class="hidden mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <a id="insp-ig-link" href="https://www.instagram.com/sheru_team__/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 via-pink-600 to-purple-600 hover:opacity-95 text-white text-[11px] font-bold whitespace-nowrap transition">
+          ↗ Instagram
+        </a>
+        <button id="insp-cheer-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/45 text-amber-200 text-[11px] font-bold whitespace-nowrap transition">
+          🎉 Cheer <span id="insp-cheer-count" class="tabular-nums">0</span>
+        </button>
+        <button id="insp-share-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-100 text-[11px] font-bold whitespace-nowrap transition">
+          🔗 Share
+        </button>
+        <button id="insp-closeup-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-bold whitespace-nowrap transition">
+          👁️ Close-Up
+        </button>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-[11px]">
+        <button id="insp-prev-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200 font-semibold whitespace-nowrap transition">
+          ← Prev House
+        </button>
+        <button id="insp-next-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200 font-semibold whitespace-nowrap transition">
+          Next House →
+        </button>
+      </div>
+    </div>
+
     <div id="insp-meta" class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-      <span id="insp-coords">Plot (0, 0)</span>
+      <span id="insp-coords" class="tabular-nums">Plot (0, 0)</span>
       <span id="insp-status" class="text-emerald-300 font-semibold">Active</span>
     </div>
   </aside>
+
+  <!-- Guided City Tour Live Caption Strip -->
+  <div id="tour-caption-bar" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-md glass-pill rounded-2xl px-3.5 py-2.5 border-amber-400/40 flex items-center justify-between gap-2.5">
+    <div class="min-w-0 flex-1">
+      <div id="tour-step-label" class="text-[10px] font-extrabold tracking-wider text-amber-300">CITY TOUR · STOP 1/6</div>
+      <div id="tour-step-title" class="text-xs font-bold text-white truncate">Sheru Bhai &amp; Executive Guard Detail</div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="tour-next-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold whitespace-nowrap">Next →</button>
+      <button id="tour-stop-btn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold whitespace-nowrap">Stop</button>
+    </div>
+  </div>
+
+  <!-- Collapsible Bottom Engagement Dock -->
+  <nav id="engagement-dock-wrap" aria-label="Village Activities" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 max-w-[96vw]">
+    <button id="dock-collapse-btn" type="button" title="Hide or show village activities bar" class="px-3 py-0.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-[10px] font-bold text-slate-300 hover:text-white transition">
+      ▾ Hide Controls
+    </button>
+    <div id="engagement-dock" class="glass-pill rounded-full px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto max-w-[95vw]">
+      <button id="btn-city-tour" type="button" class="dock-btn" title="Start guided 3D tour of Sheru Bhai Village">
+        <span>🎬</span><span>Tour</span>
+      </button>
+      <button id="btn-random-house" type="button" class="dock-btn" title="Fly to a random follower's house">
+        <span>🎲</span><span>Random</span>
+      </button>
+      <button id="btn-fireworks" type="button" class="dock-btn" title="Launch 3D fireworks show above the Palace &amp; Tower">
+        <span>🎆</span><span>Fireworks</span>
+      </button>
+      <button id="btn-toggle-names" type="button" class="dock-btn dock-btn-active" title="Toggle modernized Instagram nameplates on every house">
+        <span>🏷️</span><span>Names</span>
+      </button>
+      <button id="btn-snapshot" type="button" class="dock-btn" title="Save a shareable PNG postcard of your current view">
+        <span>📸</span><span>Snap</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- Instant Temporary House Builder Modal (No Validation Required) -->
   <div id="builder-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -375,6 +468,7 @@
       // Constants & Mobile-GPU Safe Budgets
       var STORAGE_CUSTOM_VILLAS = "sheru_village_custom_villas_v1";
       var STORAGE_CUSTOM_ROSTER_SIG = "sheru_village_custom_roster_sig_v1";
+      var STORAGE_VILLA_CHEERS = "sheru_village_cheers_v1";
       var STORAGE_ACTIVE_BUILD = "sheru_village_active_build_json1_v1";
       var STORAGE_VERIFY_API = "sheru_village_verify_api_json1_v1";
       var BUILD_FEATURE_ENABLED = true;
@@ -388,6 +482,23 @@
       var baseJsonEntries = [];
       var activeFollowersSource = "followers_1.json";
       var activeRosterSignature = "";
+      var selectedVillaIdx = -1;
+      var houseNameplatesEnabled = true;
+      var houseNameplatePool = [];
+      var houseNameplateSprites = [];
+      var houseNameplateGroup = null;
+      var lastNameplateUpdateMs = 0;
+      var lastNameplateCamX = 1e9;
+      var lastNameplateCamZ = 1e9;
+      var lastNameplateCamY = 1e9;
+      var fireworksGroup = null;
+      var fireworkRockets = [];
+      var fireworkSparks = [];
+      var fireworksShowTimers = [];
+      var cityTourActive = false;
+      var cityTourIdx = 0;
+      var cityTourTimer = null;
+      var sharedAudioCtx = null;
 
       // Rich South Indian architectural stucco tones (zero white blowout under sunlight)
       var HOUSE_WALL_PALETTE = [
@@ -7290,11 +7401,12 @@
           makeBoxPart(0.42, 1.22, 17.4, 8.5, 0.61, 0),
           makeBoxPart(5.6, 1.22, 0.42, -5.9, 0.61, 8.5),
           makeBoxPart(6.6, 1.22, 0.42, 5.4, 0.61, 8.5),
-          // Twin gate piers + stone caps
+          // Twin gate piers + stone caps + modern front entrance nameplate monument
           makeBoxPart(0.86, 1.85, 0.86, -2.75, 0.925, 8.5),
           makeBoxPart(1.06, 0.18, 1.06, -2.75, 1.92, 8.5),
           makeBoxPart(0.86, 1.85, 0.86, 1.75, 0.925, 8.5),
           makeBoxPart(1.06, 0.18, 1.06, 1.75, 1.92, 8.5),
+          makeBoxPart(2.25, 0.72, 0.24, 3.65, 1.38, 8.66),
           // Interlocking stone driveway & garden walk
           makeBoxPart(4.0, 0.17, 5.4, -0.5, 0.09, 5.9)
         ];
@@ -7833,6 +7945,555 @@
 
         updateVisibleHouseSectors();
         requestShadowMapRefresh();
+        updateHouseNameplates(true);
+      }
+
+      // =========================================================================
+      // 9A-2. MODERNIZED 3D INSTAGRAM HOUSE NAMEPLATES (POOLED ZERO-LAG GPU RIG)
+      // =========================================================================
+      function drawRoundedRectPath(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawModernInstaNameplateCanvas(canvasEl, villa, isSelected) {
+        var ctx = canvasEl.getContext("2d");
+        var W = canvasEl.width;
+        var H = canvasEl.height;
+        ctx.clearRect(0, 0, W, H);
+
+        var isTemp = Boolean(villa.isTemporary || villa.status === "Temporary House");
+        var padX = 12;
+        var padY = 10;
+        var cardW = W - padX * 2;
+        var cardH = H - 30;
+        var rad = 26;
+
+        // Soft outer architectural ambient glow
+        ctx.save();
+        ctx.shadowColor = isSelected
+          ? "rgba(52, 211, 153, 0.62)"
+          : (isTemp ? "rgba(251, 146, 60, 0.55)" : "rgba(251, 191, 36, 0.36)");
+        ctx.shadowBlur = isSelected ? 18 : 11;
+        ctx.shadowOffsetY = 4;
+        drawRoundedRectPath(ctx, padX, padY, cardW, cardH, rad);
+        var bgGrad = ctx.createLinearGradient(padX, padY, padX, padY + cardH);
+        if (isSelected) {
+          bgGrad.addColorStop(0, "rgba(15, 29, 54, 0.97)");
+          bgGrad.addColorStop(1, "rgba(6, 14, 30, 0.98)");
+        } else {
+          bgGrad.addColorStop(0, "rgba(13, 22, 42, 0.95)");
+          bgGrad.addColorStop(1, "rgba(6, 11, 24, 0.97)");
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Top subtle glass specular highlight bar
+        ctx.save();
+        drawRoundedRectPath(ctx, padX + 2, padY + 2, cardW - 4, cardH * 0.44, rad - 2);
+        var gloss = ctx.createLinearGradient(0, padY, 0, padY + cardH * 0.44);
+        gloss.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+        gloss.addColorStop(1, "rgba(255, 255, 255, 0.0)");
+        ctx.fillStyle = gloss;
+        ctx.fill();
+        ctx.restore();
+
+        // Metallic architectural hairline border
+        drawRoundedRectPath(ctx, padX + 1.5, padY + 1.5, cardW - 3, cardH - 3, rad);
+        var borderGrad = ctx.createLinearGradient(padX, padY, padX + cardW, padY + cardH);
+        if (isSelected) {
+          borderGrad.addColorStop(0, "#34d399");
+          borderGrad.addColorStop(0.5, "#fde047");
+          borderGrad.addColorStop(1, "#38bdf8");
+        } else if (isTemp) {
+          borderGrad.addColorStop(0, "#fb923c");
+          borderGrad.addColorStop(0.5, "#f472b6");
+          borderGrad.addColorStop(1, "#fbbf24");
+        } else {
+          borderGrad.addColorStop(0, "#f59e0b");
+          borderGrad.addColorStop(0.5, "#fef08a");
+          borderGrad.addColorStop(1, "#d97706");
+        }
+        ctx.lineWidth = isSelected ? 4.2 : 2.8;
+        ctx.strokeStyle = borderGrad;
+        ctx.stroke();
+
+        // Sleek Instagram 5-stop gradient emblem badge on the left
+        var iconSize = 74;
+        var iconX = padX + 22;
+        var iconY = padY + (cardH - iconSize) * 0.5;
+        var igGrad = ctx.createLinearGradient(iconX, iconY + iconSize, iconX + iconSize, iconY);
+        igGrad.addColorStop(0.0, "#feda75");
+        igGrad.addColorStop(0.28, "#fa7e1e");
+        igGrad.addColorStop(0.56, "#d62976");
+        igGrad.addColorStop(0.82, "#962fbf");
+        igGrad.addColorStop(1.0, "#4f5bd5");
+        drawRoundedRectPath(ctx, iconX, iconY, iconSize, iconSize, 20);
+        ctx.fillStyle = igGrad;
+        ctx.fill();
+
+        // Crisp vector Instagram camera icon inside badge
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 4.6;
+        drawRoundedRectPath(ctx, iconX + 15, iconY + 15, iconSize - 30, iconSize - 30, 11);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(iconX + iconSize * 0.5, iconY + iconSize * 0.5, 11.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(iconX + iconSize - 23.5, iconY + 23.5, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Primary @username typography (dynamically scaled so long handles stay crisp)
+        var textX = iconX + iconSize + 20;
+        var maxTextW = (padX + cardW) - textX - 20;
+        var handleLabel = "@" + villa.handle;
+        var fontSize = 36;
+        ctx.font = "800 " + fontSize + "px 'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+        while (fontSize > 20 && ctx.measureText(handleLabel).width > maxTextW) {
+          fontSize -= 2;
+          ctx.font = "800 " + fontSize + "px 'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+        }
+        if (ctx.measureText(handleLabel).width > maxTextW) {
+          var clipped = handleLabel;
+          while (clipped.length > 5 && ctx.measureText(clipped + "…").width > maxTextW) {
+            clipped = clipped.slice(0, -1);
+          }
+          handleLabel = clipped + "…";
+        }
+
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(handleLabel, textX, padY + cardH * 0.37);
+
+        // Secondary architectural metadata line (House # + Date / Temp)
+        var houseNo = villa.villaNumber || 1;
+        var metaLeft = isTemp ? ("TEMP HOUSE #" + houseNo) : ("VILLA #" + houseNo);
+        var metaRight = isTemp ? "Temporary" : (villa.followedAt || "Verified");
+        ctx.font = "700 20px 'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+        ctx.fillStyle = isSelected ? "#6ee7b7" : (isTemp ? "#fdba74" : "#fbbf24");
+        ctx.fillText(metaLeft, textX, padY + cardH * 0.72);
+        var leftW = ctx.measureText(metaLeft).width;
+        ctx.fillStyle = "rgba(203, 213, 225, 0.85)";
+        ctx.font = "600 18px 'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+        var suffix = "  ·  " + metaRight;
+        if (leftW + ctx.measureText(suffix).width <= maxTextW) {
+          ctx.fillText(suffix, textX + leftW, padY + cardH * 0.72);
+        }
+
+        // Bottom pointer notch anchoring down to the house mounting post
+        var tipY = padY + cardH;
+        ctx.beginPath();
+        ctx.moveTo(W * 0.5 - 14, tipY - 1);
+        ctx.lineTo(W * 0.5 + 14, tipY - 1);
+        ctx.lineTo(W * 0.5, tipY + 14);
+        ctx.closePath();
+        ctx.fillStyle = isSelected ? "#34d399" : (isTemp ? "#fb923c" : "#fbbf24");
+        ctx.fill();
+      }
+
+      function initHouseNameplatePool() {
+        if (houseNameplateGroup) return;
+        houseNameplateGroup = new THREE.Group();
+        scene.add(houseNameplateGroup);
+
+        var POOL_SIZE = isSoftwareGl ? 24 : 44;
+        var postGeo = new THREE.CylinderGeometry(0.08, 0.11, 3.0, 6);
+        var postMat = new THREE.MeshStandardMaterial({
+          color: 0xe2b346,
+          metalness: 0.78,
+          roughness: 0.25,
+          envMapIntensity: 0.8
+        });
+
+        for (var i = 0; i < POOL_SIZE; i++) {
+          var c = document.createElement("canvas");
+          c.width = 512;
+          c.height = 168;
+          var tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = maxAniso;
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+
+          var sMat = new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            depthTest: true,
+            depthWrite: false,
+            fog: false
+          });
+          var sprite = new THREE.Sprite(sMat);
+          sprite.center.set(0.5, 0.0);
+          sprite.scale.set(11.6, 3.8, 1);
+          sprite.visible = false;
+          sprite.userData = { nameplateVillaIdx: -1 };
+
+          var post = new THREE.Mesh(postGeo, postMat);
+          post.visible = false;
+
+          houseNameplateGroup.add(post);
+          houseNameplateGroup.add(sprite);
+          houseNameplateSprites.push(sprite);
+          houseNameplatePool.push({
+            canvas: c,
+            texture: tex,
+            sprite: sprite,
+            post: post,
+            villaIdx: -1,
+            handle: "",
+            selected: false,
+            isTemp: false
+          });
+        }
+      }
+
+      function updateHouseNameplates(forceUpdate) {
+        if (!houseNameplateGroup || houseNameplatePool.length === 0) return;
+
+        if (!houseNameplatesEnabled || !builtVillas || builtVillas.length === 0) {
+          for (var h = 0; h < houseNameplatePool.length; h++) {
+            houseNameplatePool[h].sprite.visible = false;
+            houseNameplatePool[h].post.visible = false;
+            houseNameplatePool[h].sprite.userData.nameplateVillaIdx = -1;
+          }
+          return;
+        }
+
+        var nowMs = performance.now();
+        var camX = camera.position.x;
+        var camY = camera.position.y;
+        var camZ = camera.position.z;
+
+        if (!forceUpdate) {
+          if (nowMs - lastNameplateUpdateMs < 110) return;
+          var moveSq =
+            (camX - lastNameplateCamX) * (camX - lastNameplateCamX) +
+            (camY - lastNameplateCamY) * (camY - lastNameplateCamY) +
+            (camZ - lastNameplateCamZ) * (camZ - lastNameplateCamZ);
+          if (moveSq < 4.0) return;
+        }
+        lastNameplateUpdateMs = nowMs;
+        lastNameplateCamX = camX;
+        lastNameplateCamY = camY;
+        lastNameplateCamZ = camZ;
+
+        var maxDist = camState.radius > 220 ? 340 : 230;
+        var maxDistSq = maxDist * maxDist;
+        var focusX = camX * 0.45 + camState.targetX * 0.55;
+        var focusZ = camZ * 0.45 + camState.targetZ * 0.55;
+        var candidates = [];
+        var addedSet = new Set();
+
+        // 1. Always prioritize currently selected villa so its modernized sign is front-and-center
+        if (selectedVillaIdx >= 0 && selectedVillaIdx < builtVillas.length) {
+          var sv = builtVillas[selectedVillaIdx];
+          var sdx = sv.x - focusX;
+          var sdz = sv.z - focusZ;
+          candidates.push({ idx: selectedVillaIdx, distSq: sdx * sdx + sdz * sdz, priority: -1e12 });
+          addedSet.add(selectedVillaIdx);
+        }
+
+        // 2. Scan only visible spatial villa sectors (fast O(visible) instead of scanning all 6,767+)
+        for (var si = 0; si < villaSectors.length; si++) {
+          var sec = villaSectors[si];
+          if (!sec.group.visible) continue;
+          var secDx = sec.cx - focusX;
+          var secDz = sec.cz - focusZ;
+          var secLimit = maxDist + sec.radius;
+          if (secDx * secDx + secDz * secDz > secLimit * secLimit) continue;
+
+          var indices = sec.villaIndices;
+          for (var vi = 0; vi < indices.length; vi++) {
+            var vIdx = indices[vi];
+            if (addedSet.has(vIdx)) continue;
+            var hv = builtVillas[vIdx];
+            if (!hv) continue;
+            var dx = hv.x - focusX;
+            var dz = hv.z - focusZ;
+            var dSq = dx * dx + dz * dz;
+            if (dSq <= maxDistSq) {
+              var isTempBoost = (hv.isTemporary || hv.status === "Temporary House") ? -2400 : 0;
+              candidates.push({ idx: vIdx, distSq: dSq, priority: dSq + isTempBoost });
+              addedSet.add(vIdx);
+            }
+          }
+        }
+
+        candidates.sort(function (a, b) { return a.priority - b.priority; });
+        var limit = Math.min(candidates.length, houseNameplatePool.length);
+        var desiredMap = new Map();
+        for (var ci = 0; ci < limit; ci++) {
+          desiredMap.set(candidates[ci].idx, candidates[ci]);
+        }
+
+        // Reuse existing slots for unchanged villas (0 canvas redraws!)
+        var freeSlots = [];
+        var assignedIndices = new Set();
+        for (var p = 0; p < houseNameplatePool.length; p++) {
+          var slot = houseNameplatePool[p];
+          if (slot.villaIdx >= 0 && desiredMap.has(slot.villaIdx)) {
+            assignedIndices.add(slot.villaIdx);
+          } else {
+            freeSlots.push(slot);
+          }
+        }
+
+        // Assign remaining desired villas into free slots
+        var freeCursor = 0;
+        for (var c2 = 0; c2 < limit; c2++) {
+          var cand = candidates[c2];
+          if (assignedIndices.has(cand.idx)) continue;
+          if (freeCursor >= freeSlots.length) break;
+          var targetSlot = freeSlots[freeCursor++];
+          targetSlot.villaIdx = cand.idx;
+          targetSlot.handle = ""; // force redraw
+        }
+
+        // Hide unused free slots
+        for (var f = freeCursor; f < freeSlots.length; f++) {
+          freeSlots[f].villaIdx = -1;
+          freeSlots[f].sprite.visible = false;
+          freeSlots[f].post.visible = false;
+          freeSlots[f].sprite.userData.nameplateVillaIdx = -1;
+        }
+
+        // Position, scale, and redraw only slots whose villa/selection changed
+        for (var u = 0; u < houseNameplatePool.length; u++) {
+          var sl = houseNameplatePool[u];
+          if (sl.villaIdx < 0 || sl.villaIdx >= builtVillas.length) {
+            sl.sprite.visible = false;
+            sl.post.visible = false;
+            continue;
+          }
+          var villa = builtVillas[sl.villaIdx];
+          var isSel = (sl.villaIdx === selectedVillaIdx);
+          var isTmp = Boolean(villa.isTemporary || villa.status === "Temporary House");
+
+          if (sl.handle !== villa.handle || sl.selected !== isSel || sl.isTemp !== isTmp) {
+            drawModernInstaNameplateCanvas(sl.canvas, villa, isSel);
+            sl.texture.needsUpdate = true;
+            sl.handle = villa.handle;
+            sl.selected = isSel;
+            sl.isTemp = isTmp;
+          }
+
+          var dist = Math.sqrt(Math.max(1, (villa.x - camX) * (villa.x - camX) + (villa.z - camZ) * (villa.z - camZ)));
+          var baseScale = Math.max(8.2, Math.min(13.6, 7.6 + dist * 0.036));
+          if (isSel) baseScale *= 1.18;
+
+          var roofAnchorY = 10.35;
+          sl.sprite.position.set(villa.x, roofAnchorY, villa.z);
+          sl.sprite.scale.set(baseScale, baseScale * (168 / 512), 1);
+          sl.sprite.visible = true;
+          sl.sprite.userData.nameplateVillaIdx = sl.villaIdx;
+
+          sl.post.position.set(villa.x, roofAnchorY - 1.5, villa.z);
+          sl.post.visible = true;
+        }
+      }
+
+      // =========================================================================
+      // 9A-3. PROCEDURAL WEB AUDIO CHIMES & 3D SKY FIREWORKS SHOW ENGINE
+      // =========================================================================
+      function getAudioContextSafe() {
+        try {
+          if (!sharedAudioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) sharedAudioCtx = new AC();
+          }
+          if (sharedAudioCtx && sharedAudioCtx.state === "suspended") {
+            sharedAudioCtx.resume();
+          }
+          return sharedAudioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playCelebrationChime() {
+        var ac = getAudioContextSafe();
+        if (!ac) return;
+        try {
+          var now = ac.currentTime;
+          var notes = [523.25, 659.25, 783.99, 1046.5];
+          for (var i = 0; i < notes.length; i++) {
+            var osc = ac.createOscillator();
+            var gain = ac.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(notes[i], now + i * 0.065);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.065);
+            gain.gain.exponentialRampToValueAtTime(0.07, now + i * 0.065 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + 0.34);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(now + i * 0.065);
+            osc.stop(now + i * 0.065 + 0.36);
+          }
+        } catch (e) {}
+      }
+
+      function playFireworkPop() {
+        var ac = getAudioContextSafe();
+        if (!ac) return;
+        try {
+          var now = ac.currentTime;
+          var osc = ac.createOscillator();
+          var gain = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(175, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.22);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } catch (e) {}
+      }
+
+      var fireworkSparkGeo = null;
+      var fireworkRocketGeo = null;
+
+      function ensureFireworksGroup() {
+        if (!fireworksGroup) {
+          fireworksGroup = new THREE.Group();
+          scene.add(fireworksGroup);
+        }
+        if (!fireworkSparkGeo) {
+          fireworkSparkGeo = new THREE.SphereGeometry(0.42, 6, 5);
+        }
+        if (!fireworkRocketGeo) {
+          fireworkRocketGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.8, 6);
+        }
+      }
+
+      function spawnFireworkRocket(originX, originZ, burstY, colorHex) {
+        ensureFireworksGroup();
+        var rMat = new THREE.MeshBasicMaterial({ color: colorHex, fog: false });
+        var rocket = new THREE.Mesh(fireworkRocketGeo, rMat);
+        rocket.position.set(originX, 6, originZ);
+        fireworksGroup.add(rocket);
+        fireworkRockets.push({
+          mesh: rocket,
+          mat: rMat,
+          x: originX,
+          y: 6,
+          z: originZ,
+          vy: 38 + Math.random() * 14,
+          burstY: burstY,
+          color: colorHex
+        });
+      }
+
+      function explodeFireworkShell(x, y, z, primaryColor) {
+        ensureFireworksGroup();
+        playFireworkPop();
+        var colors = [primaryColor, 0xfef08a, 0xffffff, 0x38bdf8, 0xf472b6, 0x34d399];
+        var sparkCount = isSoftwareGl ? 18 : 28;
+        for (var i = 0; i < sparkCount; i++) {
+          var theta = Math.random() * Math.PI * 2;
+          var phi = Math.acos(2 * Math.random() - 1);
+          var speed = 13 + Math.random() * 14;
+          var col = (i % 3 === 0) ? primaryColor : colors[i % colors.length];
+          var mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1.0, fog: false });
+          var m = new THREE.Mesh(fireworkSparkGeo, mat);
+          m.position.set(x, y, z);
+          fireworksGroup.add(m);
+          fireworkSparks.push({
+            mesh: m,
+            mat: mat,
+            vx: Math.sin(phi) * Math.cos(theta) * speed,
+            vy: Math.cos(phi) * speed + 4.5,
+            vz: Math.sin(phi) * Math.sin(theta) * speed,
+            age: 0,
+            maxAge: 1.65 + Math.random() * 0.65
+          });
+        }
+      }
+
+      function updateFireworks(dt) {
+        if (!fireworksGroup) return;
+        for (var r = fireworkRockets.length - 1; r >= 0; r--) {
+          var rk = fireworkRockets[r];
+          rk.y += rk.vy * dt;
+          rk.mesh.position.set(rk.x, rk.y, rk.z);
+          if (rk.y >= rk.burstY) {
+            fireworksGroup.remove(rk.mesh);
+            rk.mat.dispose();
+            fireworkRockets.splice(r, 1);
+            explodeFireworkShell(rk.x, rk.y, rk.z, rk.color);
+          }
+        }
+        for (var s = fireworkSparks.length - 1; s >= 0; s--) {
+          var sp = fireworkSparks[s];
+          sp.age += dt;
+          if (sp.age >= sp.maxAge) {
+            fireworksGroup.remove(sp.mesh);
+            sp.mat.dispose();
+            fireworkSparks.splice(s, 1);
+            continue;
+          }
+          sp.vx *= Math.pow(0.92, dt * 10);
+          sp.vz *= Math.pow(0.92, dt * 10);
+          sp.vy -= 14.5 * dt;
+          sp.mesh.position.x += sp.vx * dt;
+          sp.mesh.position.y += sp.vy * dt;
+          sp.mesh.position.z += sp.vz * dt;
+          var life = 1 - (sp.age / sp.maxAge);
+          sp.mat.opacity = Math.max(0, life);
+          var sc = 0.4 + life * 0.85;
+          sp.mesh.scale.set(sc, sc, sc);
+        }
+      }
+
+      function launchVillageFireworksShow(focusX, focusZ) {
+        for (var t = 0; t < fireworksShowTimers.length; t++) {
+          clearTimeout(fireworksShowTimers[t]);
+        }
+        fireworksShowTimers = [];
+
+        var palette = [0xfbbf24, 0xf43f5e, 0x38bdf8, 0x34d399, 0xc084fc, 0xfb923c];
+        var anchorX = (typeof focusX === "number") ? focusX : 0;
+        var anchorZ = (typeof focusZ === "number") ? focusZ : 0;
+
+        var waveSpots = [
+          { x: anchorX - 24, z: anchorZ - 18, y: 58, delay: 0 },
+          { x: anchorX + 26, z: anchorZ - 12, y: 66, delay: 260 },
+          { x: anchorX, z: anchorZ + 22, y: 74, delay: 540 },
+          { x: anchorX - 38, z: anchorZ + 14, y: 62, delay: 950 },
+          { x: anchorX + 34, z: anchorZ + 26, y: 70, delay: 1320 },
+          { x: anchorX + 10, z: anchorZ - 32, y: 82, delay: 1750 },
+          { x: anchorX - 18, z: anchorZ + 30, y: 68, delay: 2200 },
+          { x: anchorX + 28, z: anchorZ - 26, y: 78, delay: 2680 },
+          { x: anchorX, z: anchorZ, y: 88, delay: 3200 }
+        ];
+
+        for (var w = 0; w < waveSpots.length; w++) {
+          (function (spot, idx) {
+            var tid = setTimeout(function () {
+              spawnFireworkRocket(spot.x, spot.z, spot.y, palette[idx % palette.length]);
+            }, spot.delay);
+            fireworksShowTimers.push(tid);
+          })(waveSpots[w], w);
+        }
+
+        if (typeof focusX !== "number") {
+          focusCameraOn(0, 12, 168, 0.32, 1.04, 34);
+        }
+        showStatusBanner("🎆 Village Fireworks Show live over Sheru Bhai Village!");
       }
 
       // =========================================================================
@@ -8099,7 +8760,22 @@
         selectionHighlightGroup.visible = true;
       }
 
-      function openInspector(badge, title, subtitle, coordsText, statusText) {
+      function getVillaCheerCount(handle) {
+        var map = safeReadStorage(STORAGE_VILLA_CHEERS, {});
+        if (!map || typeof map !== "object") return 0;
+        return Number(map[handle] || 0);
+      }
+
+      function incrementVillaCheerCount(handle) {
+        var map = safeReadStorage(STORAGE_VILLA_CHEERS, {});
+        if (!map || typeof map !== "object") map = {};
+        var next = Number(map[handle] || 0) + 1;
+        map[handle] = next;
+        safeWriteStorage(STORAGE_VILLA_CHEERS, map);
+        return next;
+      }
+
+      function openInspector(badge, title, subtitle, coordsText, statusText, villaIdxOpt) {
         var card = document.getElementById("inspector-card");
         if (!card) return;
         document.getElementById("insp-badge").textContent = badge;
@@ -8107,7 +8783,27 @@
         document.getElementById("insp-subtitle").textContent = subtitle;
         document.getElementById("insp-coords").textContent = coordsText;
         document.getElementById("insp-status").textContent = statusText;
+
+        var actionsBox = document.getElementById("insp-villa-actions");
+        if (typeof villaIdxOpt === "number" && villaIdxOpt >= 0 && builtVillas[villaIdxOpt]) {
+          selectedVillaIdx = villaIdxOpt;
+          var v = builtVillas[villaIdxOpt];
+          var igLink = document.getElementById("insp-ig-link");
+          if (igLink) {
+            igLink.href = "https://www.instagram.com/" + encodeURIComponent(v.handle) + "/";
+          }
+          var cheerEl = document.getElementById("insp-cheer-count");
+          if (cheerEl) {
+            cheerEl.textContent = String(getVillaCheerCount(v.handle));
+          }
+          if (actionsBox) actionsBox.classList.remove("hidden");
+        } else {
+          selectedVillaIdx = -1;
+          if (actionsBox) actionsBox.classList.add("hidden");
+        }
+
         card.classList.remove("hidden");
+        updateHouseNameplates(true);
       }
 
       function selectVillaByIndex(idx, shouldFly) {
@@ -8124,10 +8820,11 @@
             ? (styleLabel + " · Built " + (v.followedAt || "Today") + " · Temporary until next followers upload")
             : (styleLabel + " · Followed: " + (v.followedAt || "Verified")),
           "Plot (" + v.x + ", " + v.z + ")",
-          isTemp ? "⏳ Temporary House" : ("✓ Chronological #" + houseNo)
+          isTemp ? "⏳ Temporary House" : ("✓ Chronological #" + houseNo),
+          idx
         );
         if (shouldFly) {
-          focusCameraOn(v.x, v.z, 34);
+          focusCameraOn(v.x, v.z, 34, camState.theta, 1.02, 5.2);
         }
       }
 
@@ -8657,10 +9354,290 @@
         // Inspector & Banner close
         document.getElementById("close-inspector-btn").addEventListener("click", function () {
           document.getElementById("inspector-card").classList.add("hidden");
+          selectedVillaIdx = -1;
           if (selectionHighlightGroup) selectionHighlightGroup.visible = false;
+          updateHouseNameplates(true);
         });
         document.getElementById("close-banner-btn").addEventListener("click", function () {
           document.getElementById("status-banner").classList.add("hidden");
+        });
+
+        // Interactive Villa Inspector Engagement Controls
+        document.getElementById("insp-cheer-btn").addEventListener("click", function () {
+          if (selectedVillaIdx < 0 || !builtVillas[selectedVillaIdx]) return;
+          var v = builtVillas[selectedVillaIdx];
+          var count = incrementVillaCheerCount(v.handle);
+          var countEl = document.getElementById("insp-cheer-count");
+          if (countEl) countEl.textContent = String(count);
+          playCelebrationChime();
+          spawnCelebrationBurst(v.x, 7.2, v.z, 0xfbbf24, 24);
+          spawnFireworkRocket(v.x, v.z, 36, 0xfbbf24);
+          showStatusBanner("🎉 Cheered <strong>@" + v.handle + "</strong>'s house! (" + count + " cheers)");
+        });
+
+        document.getElementById("insp-share-btn").addEventListener("click", function () {
+          if (selectedVillaIdx < 0 || !builtVillas[selectedVillaIdx]) return;
+          var v = builtVillas[selectedVillaIdx];
+          var shareBase = window.location.origin + "/";
+          try {
+            if (window.parent && window.parent !== window && window.parent.location && window.parent.location.origin === window.location.origin) {
+              shareBase = window.parent.location.origin + window.parent.location.pathname;
+            }
+          } catch (e) {}
+          var shareUrl = shareBase + "?find=" + encodeURIComponent(v.handle);
+          function onCopied() {
+            showStatusBanner("🔗 Share link copied for <strong>@" + v.handle + "</strong>! Anyone who opens it flies straight to this house.");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrl).then(onCopied).catch(function () {
+              showStatusBanner("🔗 House link: <strong>" + shareUrl + "</strong>");
+            });
+          } else {
+            try {
+              var ta = document.createElement("textarea");
+              ta.value = shareUrl;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+              onCopied();
+            } catch (copyErr) {
+              showStatusBanner("🔗 House link: <strong>" + shareUrl + "</strong>");
+            }
+          }
+        });
+
+        document.getElementById("insp-closeup-btn").addEventListener("click", function () {
+          if (selectedVillaIdx < 0 || !builtVillas[selectedVillaIdx]) return;
+          var v = builtVillas[selectedVillaIdx];
+          focusCameraOn(v.x, v.z, 23, camState.theta, 1.18, 4.8);
+        });
+
+        document.getElementById("insp-prev-btn").addEventListener("click", function () {
+          if (!builtVillas || builtVillas.length === 0) return;
+          var nextIdx = selectedVillaIdx <= 0 ? (builtVillas.length - 1) : (selectedVillaIdx - 1);
+          selectVillaByIndex(nextIdx, true);
+        });
+
+        document.getElementById("insp-next-btn").addEventListener("click", function () {
+          if (!builtVillas || builtVillas.length === 0) return;
+          var nextIdx = (selectedVillaIdx + 1) % builtVillas.length;
+          selectVillaByIndex(nextIdx, true);
+        });
+
+        // Guided 3D City Tour Engine
+        var tourCaptionBar = document.getElementById("tour-caption-bar");
+        var tourStepLabel = document.getElementById("tour-step-label");
+        var tourStepTitle = document.getElementById("tour-step-title");
+        var tourBtn = document.getElementById("btn-city-tour");
+
+        function getCityTourStops() {
+          var stops = [
+            {
+              title: "Sheru Bhai, 6 Armed Guards & VIP Car",
+              go: function () {
+                if (sheruPalaceSim) {
+                  if (sheruPalaceSim.phaseTime > 15.2 && sheruPalaceSim.phaseTime < 18.2) sheruPalaceSim.phaseTime = 18.25;
+                  sheruPalaceSim.cheerUntil = performance.now() + 2600;
+                }
+                if (sheruVipCarObj) sheruVipCarObj.flashUntil = performance.now() + 1400;
+                highlightPlot(0.8, 28.0, 1.5);
+                focusCameraOn(0.8, 25.5, 34, 0.22, 1.14, 3.2);
+              }
+            },
+            {
+              title: "Royal Aranmanai Palace & Lotus Fountain",
+              go: function () {
+                highlightPlot(0, 0, 8.8);
+                focusCameraOn(0, 10, 138, 0.36, 0.96, 12);
+              }
+            },
+            {
+              title: "136m Sheru City Illuminated Sky Tower",
+              go: function () {
+                var towerLm = landmarks.find(function (l) { return l.id === "tower"; });
+                if (towerLm) {
+                  highlightPlot(towerLm.x, towerLm.z, 2.6);
+                  focusCameraOn(towerLm.x, towerLm.z, 168, 0.24, 1.06, 56);
+                }
+              }
+            },
+            {
+              title: "Floodlit Cricket Ground · Live Match!",
+              go: function () {
+                var cLm = landmarks.find(function (l) { return l.id === "cricket"; });
+                if (cLm) {
+                  if (cricketSim) cricketSim.triggerBigSix(performance.now());
+                  highlightPlot(cLm.x, cLm.z, 2.6);
+                  focusCameraOn(cLm.x, cLm.z, 68, 0.44, 1.02, 3.5);
+                }
+              }
+            },
+            {
+              title: "Kids Play Avenue & Street Life",
+              go: function () {
+                highlightPlot(0, 128, 1.8);
+                focusCameraOn(0, 128, 54, 0.38, 1.06, 2.5);
+              }
+            },
+            {
+              title: "Newest Follower Houses & Frontier",
+              go: function () {
+                if (builtVillas.length > 0) {
+                  var latestIdx = builtVillas.length - 1;
+                  var lv = builtVillas[latestIdx];
+                  selectVillaByIndex(latestIdx, false);
+                  focusCameraOn(lv.x, lv.z, 34, 0.42, 1.06, 5.4);
+                  spawnCelebrationBurst(lv.x, 6.4, lv.z, 0xfbbf24, 18);
+                } else {
+                  focusConstructionZone();
+                }
+              }
+            }
+          ];
+          return stops;
+        }
+
+        function stopCityTour() {
+          cityTourActive = false;
+          if (cityTourTimer) {
+            clearTimeout(cityTourTimer);
+            cityTourTimer = null;
+          }
+          if (tourCaptionBar) tourCaptionBar.classList.add("hidden");
+          if (tourBtn) tourBtn.classList.remove("dock-btn-active");
+        }
+
+        function runCityTourStep(stepIndex) {
+          if (!cityTourActive) return;
+          var stops = getCityTourStops();
+          cityTourIdx = stepIndex % stops.length;
+          var stop = stops[cityTourIdx];
+          if (tourStepLabel) tourStepLabel.textContent = "CITY TOUR · STOP " + (cityTourIdx + 1) + "/" + stops.length;
+          if (tourStepTitle) tourStepTitle.textContent = stop.title;
+          if (tourCaptionBar) tourCaptionBar.classList.remove("hidden");
+          stop.go();
+          if (cityTourTimer) clearTimeout(cityTourTimer);
+          cityTourTimer = setTimeout(function () {
+            if (cityTourActive) runCityTourStep(cityTourIdx + 1);
+          }, 6800);
+        }
+
+        function startCityTour() {
+          document.getElementById("inspector-card").classList.add("hidden");
+          cityTourActive = true;
+          if (tourBtn) tourBtn.classList.add("dock-btn-active");
+          runCityTourStep(0);
+        }
+
+        document.getElementById("btn-city-tour").addEventListener("click", function () {
+          if (cityTourActive) stopCityTour();
+          else startCityTour();
+        });
+        document.getElementById("tour-next-btn").addEventListener("click", function () {
+          if (!cityTourActive) return;
+          runCityTourStep(cityTourIdx + 1);
+        });
+        document.getElementById("tour-stop-btn").addEventListener("click", stopCityTour);
+
+        // Random Follower House Explorer
+        document.getElementById("btn-random-house").addEventListener("click", function () {
+          stopCityTour();
+          if (!builtVillas || builtVillas.length === 0) return;
+          var rIdx = Math.floor(Math.random() * builtVillas.length);
+          var rv = builtVillas[rIdx];
+          selectVillaByIndex(rIdx, true);
+          spawnCelebrationBurst(rv.x, 6.8, rv.z, 0xfbbf24, 18);
+          playCelebrationChime();
+          showStatusBanner("🎲 Surprise visit to <strong>@" + rv.handle + "</strong> (House #" + (rv.villaNumber || (rIdx + 1)) + ")!");
+        });
+
+        // Sky Fireworks Show
+        document.getElementById("btn-fireworks").addEventListener("click", function () {
+          stopCityTour();
+          if (selectedVillaIdx >= 0 && builtVillas[selectedVillaIdx]) {
+            var sv = builtVillas[selectedVillaIdx];
+            launchVillageFireworksShow(sv.x, sv.z);
+          } else {
+            launchVillageFireworksShow();
+          }
+        });
+
+        // Toggle Modernized 3D Instagram House Nameplates
+        var toggleNamesBtn = document.getElementById("btn-toggle-names");
+        toggleNamesBtn.addEventListener("click", function () {
+          houseNameplatesEnabled = !houseNameplatesEnabled;
+          toggleNamesBtn.classList.toggle("dock-btn-active", houseNameplatesEnabled);
+          updateHouseNameplates(true);
+          showStatusBanner(
+            houseNameplatesEnabled
+              ? "🏷️ Modernized Instagram house nameplates turned <strong>ON</strong>."
+              : "🏷️ House nameplates hidden for clean cinema view."
+          );
+        });
+
+        // Postcard Snapshot Capture (renders fresh WebGL frame immediately before readback)
+        document.getElementById("btn-snapshot").addEventListener("click", function () {
+          try {
+            renderer.render(scene, camera);
+            var out = document.createElement("canvas");
+            out.width = canvas.width || 1280;
+            out.height = canvas.height || 720;
+            var ctx = out.getContext("2d");
+            ctx.drawImage(canvas, 0, 0, out.width, out.height);
+
+            // Clean editorial postcard ribbon at bottom
+            var barH = Math.max(58, Math.round(out.height * 0.085));
+            var grad = ctx.createLinearGradient(0, out.height - barH * 1.4, 0, out.height);
+            grad.addColorStop(0, "rgba(7, 13, 28, 0)");
+            grad.addColorStop(0.45, "rgba(7, 13, 28, 0.84)");
+            grad.addColorStop(1, "rgba(7, 13, 28, 0.96)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, out.height - barH * 1.4, out.width, barH * 1.4);
+
+            var fontBase = Math.max(16, Math.round(out.height * 0.026));
+            ctx.font = "800 " + fontBase + "px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = "#fbbf24";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            var leftTitle = "Sheru Bhai Village 3D · @sheru_team__";
+            if (selectedVillaIdx >= 0 && builtVillas[selectedVillaIdx]) {
+              var sv = builtVillas[selectedVillaIdx];
+              leftTitle = "@" + sv.handle + " · House #" + (sv.villaNumber || (selectedVillaIdx + 1)) + " · Sheru Bhai Village 3D";
+            }
+            ctx.fillText(leftTitle, 24, out.height - barH * 0.45);
+
+            ctx.font = "600 " + Math.round(fontBase * 0.78) + "px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = "#e2e8f0";
+            ctx.textAlign = "right";
+            ctx.fillText(builtVillas.length.toLocaleString() + " Houses", out.width - 24, out.height - barH * 0.45);
+
+            var dataUrl = out.toDataURL("image/png");
+            var a = document.createElement("a");
+            var fname = (selectedVillaIdx >= 0 && builtVillas[selectedVillaIdx])
+              ? ("sheru-village-" + builtVillas[selectedVillaIdx].handle + ".png")
+              : "sheru-bhai-village-3d.png";
+            a.download = fname;
+            a.href = dataUrl;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showStatusBanner("📸 Postcard saved as <strong>" + fname + "</strong>!");
+          } catch (snapErr) {
+            showStatusBanner("⚠️ Could not capture snapshot on this browser.");
+          }
+        });
+
+        // Collapsible Bottom Engagement Dock
+        var dockEl = document.getElementById("engagement-dock");
+        var dockCollapseBtn = document.getElementById("dock-collapse-btn");
+        var dockCollapsed = false;
+        dockCollapseBtn.addEventListener("click", function () {
+          dockCollapsed = !dockCollapsed;
+          dockEl.classList.toggle("hidden", dockCollapsed);
+          dockCollapseBtn.textContent = dockCollapsed ? "▴ Show Controls" : "▾ Hide Controls";
         });
 
         // Active Build pill buttons
@@ -8763,6 +9740,20 @@
             }
           }
 
+          // Tap directly on any modernized 3D Instagram nameplate sign to inspect that house
+          if (houseNameplatesEnabled && houseNameplateSprites.length > 0) {
+            var npHits = raycaster.intersectObjects(houseNameplateSprites, false);
+            if (npHits && npHits.length > 0) {
+              for (var nh = 0; nh < npHits.length; nh++) {
+                var hitObj = npHits[nh].object;
+                if (hitObj && hitObj.visible && hitObj.userData && hitObj.userData.nameplateVillaIdx >= 0) {
+                  selectVillaByIndex(hitObj.userData.nameplateVillaIdx, false);
+                  return;
+                }
+              }
+            }
+          }
+
           var pickedVillaIdx = pickFollowerVillaFromRay(raycaster);
           if (pickedVillaIdx >= 0) {
             selectVillaByIndex(pickedVillaIdx, false);
@@ -8834,6 +9825,7 @@
           if (Math.hypot(dx, dy) > 4) {
             dragMoved = true;
             camGoal.active = false;
+            if (cityTourActive) stopCityTour();
           }
           lastX = ev.clientX;
           lastY = ev.clientY;
@@ -8872,15 +9864,32 @@
           syncCameraTransform();
         }, { passive: false });
 
-        // Handle optional URL query param (?buildUser=... or ?user=...)
+        // Handle optional URL query params (?buildUser=... / ?find=...)
         var params = new URLSearchParams(window.location.search);
         safeWriteStorage(STORAGE_ACTIVE_BUILD, null);
 
         var urlBuildUser = normalizeHandle(params.get("buildUser") || params.get("user") || "");
+        var urlFindUser = normalizeHandle(params.get("find") || params.get("house") || "");
         window.__sheruPendingBuild = urlBuildUser ? { user: urlBuildUser } : null;
+        window.__sheruPendingFind = urlFindUser || "";
       }
 
       function processPendingBuildParam() {
+        if (window.__sheruPendingFind) {
+          var targetFind = window.__sheruPendingFind;
+          window.__sheruPendingFind = "";
+          if (targetFind === "sheru_team__") {
+            selectRoyalPalace(true);
+          } else {
+            var foundIdx = builtVillas.findIndex(function (v) { return v.handle === targetFind; });
+            if (foundIdx !== -1) {
+              var fv = builtVillas[foundIdx];
+              selectVillaByIndex(foundIdx, true);
+              spawnCelebrationBurst(fv.x, 6.8, fv.z, 0xfbbf24, 22);
+              showStatusBanner("📍 Welcoming you to <strong>@" + fv.handle + "</strong>'s Villa #" + (fv.villaNumber || (foundIdx + 1)) + "!");
+            }
+          }
+        }
         if (!BUILD_FEATURE_ENABLED) return;
         var pending = window.__sheruPendingBuild;
         if (!pending || !pending.user) return;
@@ -9025,12 +10034,14 @@
         buildRoadHumanInteractions();
         initWeatherRainSystem();
         initRealisticFollowerHouses();
+        initHouseNameplatePool();
         rebuildFollowerHouses();
         rebuildConstructionSites();
         applySkyPreset("night", true);
         updateHudCounts();
         initCameraAndUiControls();
         syncCameraTransform();
+        updateHouseNameplates(true);
 
         // Synchronous Frame 0 render so the 3D Royal Palace appears instantaneously
         renderer.render(scene, camera);
@@ -9188,6 +10199,8 @@
           }
 
           updateHumanLifeAndCricket(dt, now);
+          updateFireworks(dt);
+          updateHouseNameplates(false);
 
           if (activeBuild) updateActiveBuildProgress();
           shadowFrameCounter = (shadowFrameCounter + 1) % 16;
