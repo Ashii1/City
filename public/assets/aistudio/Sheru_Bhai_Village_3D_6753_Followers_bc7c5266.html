@@ -100,14 +100,8 @@
     border-radius: 999px;
   }
 
-  @keyframes pulseRing {
-    0% { transform: scale(0.92); opacity: 0.85; }
-    70% { transform: scale(1.16); opacity: 0.25; }
-    100% { transform: scale(0.92); opacity: 0.85; }
-  }
-
   .live-dot {
-    animation: pulseRing 1.8s infinite ease-in-out;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
   }
 </style>
 </head>
@@ -152,6 +146,9 @@
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="sky-preset-btn" type="button" title="Switch City Atmosphere (Day / Sunset / Night)" class="px-2.5 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-bold border border-amber-400/35 transition">
+          ☀️ Day
+        </button>
         <button id="toggle-search-btn" type="button" title="Search followers, import roster & landmarks" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-white/10 transition">
           🔍
         </button>
@@ -405,11 +402,14 @@
       var MAX_HOUSES = 7000;
 
       var HOUSE_WALL_PALETTE = [
-        0xe6d5b8, 0x8eb897, 0xdfa082, 0xd8c3a5, 0x9cc7a8, 0xe8a888
+        0xf3ead8, 0xe8d8be, 0xd8e2d5, 0xead1c1,
+        0xdbe4ea, 0xf0e0c0, 0xe5d6c5, 0xcfdcd6,
+        0xefd8c8, 0xe2dfd5
       ];
 
       var ROOF_TILE_PALETTE = [
-        0xc84b28, 0x2c5e8a, 0xc67d28, 0x246b52
+        0xb84a27, 0x8f3a22, 0x374c5c, 0xa85d28,
+        0x2e594f, 0x6b3a2e
       ];
 
       // =========================================================================
@@ -613,16 +613,28 @@
       initFollowerDataEarly();
 
       // =========================================================================
-      // 5. WEBGL RENDERER, SCENE, CAMERA & LIGHTING (MOBILE-SAFE CONFIGURATION)
+      // 5. WEBGL RENDERER, ATMOSPHERIC SKY, PBR ENVIRONMENT & LIGHTING
       // =========================================================================
       var canvas = document.getElementById("village-canvas");
+
+      var isSoftwareGl = false;
+      try {
+        var probeCanvas = document.createElement("canvas");
+        var probeGl = probeCanvas.getContext("webgl") || probeCanvas.getContext("experimental-webgl");
+        if (probeGl) {
+          var dbgInfo = probeGl.getExtension("WEBGL_debug_renderer_info");
+          var renStr = dbgInfo ? String(probeGl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) || "") : "";
+          isSoftwareGl = /SwiftShader|llvmpipe|Software|ANGLE \(Google/i.test(renStr);
+        }
+      } catch (probeErr) {}
+
       var renderer = null;
       try {
         renderer = new THREE.WebGLRenderer({
           canvas: canvas,
-          antialias: false,
+          antialias: !isSoftwareGl,
           alpha: false,
-          powerPreference: "default"
+          powerPreference: "high-performance"
         });
       } catch (webglErr) {
         showDiagnosticError("WebGL initialization failed on this device: " + (webglErr && webglErr.message ? webglErr.message : String(webglErr)));
@@ -634,20 +646,69 @@
         return;
       }
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(Math.max(window.innerWidth || 360, 300), Math.max(window.innerHeight || 640, 300));
-      renderer.shadowMap.enabled = false;
-      renderer.setClearColor(0x0c1a33, 1);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.shadowMap.enabled = !isSoftwareGl;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setClearColor(0x9ec5e6, 1);
+
+      var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, 8);
 
       var scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x0c1a33, 0.00125);
+      scene.fog = new THREE.FogExp2(0xc9dff0, 0.00072);
 
       var camera = new THREE.PerspectiveCamera(
-        46,
+        44,
         Math.max(window.innerWidth || 360, 300) / Math.max(window.innerHeight || 640, 300),
         1,
-        1600
+        2400
       );
+
+      // Procedural PMREM Studio/Sky Environment for Realistic PBR Reflections (Gold, Marble, Glass, Vehicles)
+      try {
+        var pmremGen = new THREE.PMREMGenerator(renderer);
+        pmremGen.compileCubemapShader();
+        var envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x8bb8de);
+
+        var envSkyGeo = new THREE.SphereGeometry(60, 24, 16);
+        var envCanvas = document.createElement("canvas");
+        envCanvas.width = 256;
+        envCanvas.height = 128;
+        var ectx = envCanvas.getContext("2d");
+        var eGrad = ectx.createLinearGradient(0, 0, 0, 128);
+        eGrad.addColorStop(0.0, "#3b7ec2");
+        eGrad.addColorStop(0.42, "#9bc7e8");
+        eGrad.addColorStop(0.52, "#fde6c4");
+        eGrad.addColorStop(0.62, "#73695b");
+        eGrad.addColorStop(1.0, "#36453b");
+        ectx.fillStyle = eGrad;
+        ectx.fillRect(0, 0, 256, 128);
+        // Warm solar highlight for crisp specular bounce on domes & cars
+        var sunSpot = ectx.createRadialGradient(190, 44, 2, 190, 44, 28);
+        sunSpot.addColorStop(0, "rgba(255,250,230,1)");
+        sunSpot.addColorStop(0.4, "rgba(255,225,170,0.65)");
+        sunSpot.addColorStop(1, "rgba(255,225,170,0)");
+        ectx.fillStyle = sunSpot;
+        ectx.fillRect(0, 0, 256, 128);
+
+        var envTex = new THREE.CanvasTexture(envCanvas);
+        envTex.encoding = THREE.sRGBEncoding;
+        var envSphere = new THREE.Mesh(
+          envSkyGeo,
+          new THREE.MeshBasicMaterial({ map: envTex, side: THREE.BackSide })
+        );
+        envScene.add(envSphere);
+
+        var envRT = pmremGen.fromScene(envScene, 0.04);
+        scene.environment = envRT.texture;
+        envSkyGeo.dispose();
+        envTex.dispose();
+        pmremGen.dispose();
+      } catch (envErr) {}
 
       // Scene Groups
       var groundGroup = new THREE.Group();
@@ -668,54 +729,494 @@
       scene.add(decorGroup);
       scene.add(selectionGroup);
 
-      // Balanced Daylight Lighting (Prevents white washout on roofs & walls)
-      var hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1b4332, 0.72);
-      hemiLight.position.set(0, 160, 0);
+      // Procedural Atmospheric Sky Dome
+      function createSkyDomeTexture(mode) {
+        var c = document.createElement("canvas");
+        c.width = 1024;
+        c.height = 512;
+        var ctx = c.getContext("2d");
+        var grad = ctx.createLinearGradient(0, 0, 0, 512);
+
+        if (mode === "sunset") {
+          grad.addColorStop(0.0, "#1c2d5e");
+          grad.addColorStop(0.28, "#4b4e86");
+          grad.addColorStop(0.44, "#c96e68");
+          grad.addColorStop(0.51, "#f7a45c");
+          grad.addColorStop(0.56, "#ffd89b");
+          grad.addColorStop(0.65, "#4c3f4d");
+          grad.addColorStop(1.0, "#1b2030");
+        } else if (mode === "night") {
+          grad.addColorStop(0.0, "#050b18");
+          grad.addColorStop(0.32, "#0c1b36");
+          grad.addColorStop(0.49, "#1a2f52");
+          grad.addColorStop(0.55, "#243b5e");
+          grad.addColorStop(0.68, "#101a2e");
+          grad.addColorStop(1.0, "#060a14");
+        } else {
+          // Crisp Golden South Indian Morning / Daylight Sky
+          grad.addColorStop(0.0, "#2364aa");
+          grad.addColorStop(0.24, "#4f94d4");
+          grad.addColorStop(0.42, "#9bc7ea");
+          grad.addColorStop(0.50, "#e8eef5");
+          grad.addColorStop(0.55, "#f8e8cf");
+          grad.addColorStop(0.66, "#9fb4b0");
+          grad.addColorStop(1.0, "#496357");
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 512);
+
+        if (mode === "night") {
+          // Subtle crisp starfield in upper sky
+          for (var s = 0; s < 260; s++) {
+            var sx = (Math.sin(s * 91.3) * 0.5 + 0.5) * 1024;
+            var sy = (Math.cos(s * 47.7) * 0.5 + 0.5) * 210;
+            var sr = (s % 5 === 0) ? 1.5 : 0.85;
+            ctx.fillStyle = "rgba(235, 245, 255, " + (0.35 + (s % 7) * 0.09) + ")";
+            ctx.beginPath();
+            ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Glowing crescent moon halo
+          var moonGrad = ctx.createRadialGradient(760, 140, 4, 760, 140, 56);
+          moonGrad.addColorStop(0, "rgba(240,248,255,0.95)");
+          moonGrad.addColorStop(0.25, "rgba(186,214,255,0.45)");
+          moonGrad.addColorStop(1, "rgba(186,214,255,0)");
+          ctx.fillStyle = moonGrad;
+          ctx.fillRect(690, 70, 140, 140);
+        } else {
+          // Glowing sun disc + soft halo
+          var sunX = mode === "sunset" ? 740 : 710;
+          var sunY = mode === "sunset" ? 236 : 165;
+          var sunGrad = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, mode === "sunset" ? 130 : 95);
+          sunGrad.addColorStop(0, "rgba(255, 252, 235, 0.98)");
+          sunGrad.addColorStop(0.22, mode === "sunset" ? "rgba(255, 196, 118, 0.72)" : "rgba(255, 244, 214, 0.55)");
+          sunGrad.addColorStop(1, "rgba(255, 220, 160, 0)");
+          ctx.fillStyle = sunGrad;
+          ctx.fillRect(sunX - 140, sunY - 140, 280, 280);
+
+          // Soft atmospheric cumulus cloud wisps near horizon
+          for (var cl = 0; cl < 36; cl++) {
+            var cx = ((cl * 87 + 41) % 1024);
+            var cy = 175 + ((cl * 29) % 68);
+            var cw = 55 + (cl % 5) * 26;
+            var ch = 10 + (cl % 3) * 6;
+            var cGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, cw);
+            if (mode === "sunset") {
+              cGrad.addColorStop(0, "rgba(255, 214, 178, 0.34)");
+              cGrad.addColorStop(1, "rgba(255, 180, 140, 0)");
+            } else {
+              cGrad.addColorStop(0, "rgba(255, 255, 255, 0.36)");
+              cGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+            }
+            ctx.fillStyle = cGrad;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1, ch / cw);
+            ctx.beginPath();
+            ctx.arc(0, 0, cw, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      var skyTextures = {
+        day: createSkyDomeTexture("day"),
+        sunset: createSkyDomeTexture("sunset"),
+        night: createSkyDomeTexture("night")
+      };
+      var skyDomeMat = new THREE.MeshBasicMaterial({
+        map: skyTextures.day,
+        side: THREE.BackSide,
+        fog: false,
+        depthWrite: false
+      });
+      var skyDome = new THREE.Mesh(new THREE.SphereGeometry(1650, 32, 20), skyDomeMat);
+      scene.add(skyDome);
+
+      // Physical Three-Point + Hemisphere Lighting Rig with Real Shadow Mapping
+      var hemiLight = new THREE.HemisphereLight(0xd9ecff, 0x3b4f3a, 0.78);
+      hemiLight.position.set(0, 220, 0);
       scene.add(hemiLight);
 
-      var sunLight = new THREE.DirectionalLight(0xfff7ed, 0.72);
-      sunLight.position.set(140, 220, 130);
+      var sunLight = new THREE.DirectionalLight(0xfff4df, 1.48);
+      sunLight.position.set(170, 210, 145);
+      if (!isSoftwareGl) {
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 20;
+        sunLight.shadow.camera.far = 680;
+        sunLight.shadow.camera.left = -220;
+        sunLight.shadow.camera.right = 220;
+        sunLight.shadow.camera.top = 220;
+        sunLight.shadow.camera.bottom = -220;
+        sunLight.shadow.bias = -0.0005;
+        sunLight.shadow.normalBias = 0.04;
+      }
       scene.add(sunLight);
 
-      var fillLight = new THREE.DirectionalLight(0x93c5fd, 0.25);
-      fillLight.position.set(-140, 110, -120);
+      var fillLight = new THREE.DirectionalLight(0x8ec5ff, 0.36);
+      fillLight.position.set(-160, 120, -135);
       scene.add(fillLight);
+
+      // Warm Architectural Uplights for Royal Aranmanai Palace
+      var palaceUplights = [];
+      var pLightCoords = [
+        [0, 12, 22, 0xffd28a, 0.55, 85],
+        [-28, 8, 40, 0x7dd3fc, 0.45, 55],
+        [0, 18, -12, 0xffc86b, 0.5, 95]
+      ];
+      for (var pl = 0; pl < pLightCoords.length; pl++) {
+        var plc = pLightCoords[pl];
+        var pt = new THREE.PointLight(plc[3], plc[4], plc[5], 1.7);
+        pt.position.set(plc[0], plc[1], plc[2]);
+        scene.add(pt);
+        palaceUplights.push(pt);
+      }
+
+      // Procedural PBR Texture Library (Zero external URLs, 100% deterministic)
+      function makePbrTexture(size, drawFn, repeatX, repeatY) {
+        var c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        var ctx = c.getContext("2d");
+        drawFn(ctx, size);
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        if (repeatX || repeatY) tex.repeat.set(repeatX || 1, repeatY || 1);
+        tex.anisotropy = maxAniso;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // 1. Lush City Grass Terrain Texture
+      var texGrass = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#3f7a47";
+        ctx.fillRect(0, 0, s, s);
+        for (var i = 0; i < 480; i++) {
+          var gx = ((i * 73) % s);
+          var gy = ((i * 137) % s);
+          var gr = 4 + (i % 10);
+          ctx.fillStyle = (i % 3 === 0) ? "rgba(88,148,78,0.22)" : (i % 3 === 1 ? "rgba(38,84,48,0.20)" : "rgba(116,158,82,0.14)");
+          ctx.fillRect(gx, gy, gr, gr);
+        }
+        ctx.strokeStyle = "rgba(255,255,255,0.03)";
+        ctx.lineWidth = 2;
+        for (var y = 0; y < s; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(s, y);
+          ctx.stroke();
+        }
+      }, 64, 64);
+
+      // 2. Urban Asphalt Road Texture with Subtle Grain & Lane Edges
+      var texAsphalt = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#2d333d";
+        ctx.fillRect(0, 0, s, s);
+        for (var i = 0; i < 900; i++) {
+          var ax = (i * 53) % s;
+          var ay = (i * 97) % s;
+          var shade = 36 + (i % 24);
+          ctx.fillStyle = "rgb(" + shade + "," + (shade + 3) + "," + (shade + 7) + ")";
+          ctx.fillRect(ax, ay, 2, 2);
+        }
+        // Subtle tire wear tracks
+        ctx.fillStyle = "rgba(18, 22, 28, 0.24)";
+        ctx.fillRect(48, 0, 34, s);
+        ctx.fillRect(174, 0, 34, s);
+        // Edge shoulder lines
+        ctx.fillStyle = "rgba(230, 236, 245, 0.55)";
+        ctx.fillRect(10, 0, 4, s);
+        ctx.fillRect(s - 14, 0, 4, s);
+        // Dashed center divider
+        ctx.fillStyle = "#f2c94c";
+        ctx.fillRect(s / 2 - 4, 24, 8, 86);
+        ctx.fillRect(s / 2 - 4, 152, 8, 86);
+      }, 1, 1);
+
+      // 3. Royal Courtyard Marble & Sandstone Geometric Tile Texture
+      var texPlazaMarble = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#ebe3d5";
+        ctx.fillRect(0, 0, s, s);
+        var step = 64;
+        for (var x = 0; x < s; x += step) {
+          for (var y = 0; y < s; y += step) {
+            var alt = ((x / step) + (y / step)) % 2 === 0;
+            ctx.fillStyle = alt ? "#efe7d8" : "#ded2bc";
+            ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+            ctx.strokeStyle = "rgba(155, 134, 102, 0.45)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
+            // Inner diamond inlay
+            ctx.fillStyle = alt ? "rgba(212, 175, 106, 0.20)" : "rgba(255, 250, 240, 0.25)";
+            ctx.beginPath();
+            ctx.moveTo(x + step / 2, y + 12);
+            ctx.lineTo(x + step - 12, y + step / 2);
+            ctx.lineTo(x + step / 2, y + step - 12);
+            ctx.lineTo(x + 12, y + step / 2);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }, 10, 10);
+
+      // 4. Architectural Limestone Stucco Plaster Texture (tints cleanly with white/instanceColor)
+      var texStucco = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#f4f2ee";
+        ctx.fillRect(0, 0, s, s);
+        for (var i = 0; i < 650; i++) {
+          var sx = (i * 67) % s;
+          var sy = (i * 113) % s;
+          ctx.fillStyle = (i % 2 === 0) ? "rgba(255,255,255,0.22)" : "rgba(140,128,112,0.09)";
+          ctx.fillRect(sx, sy, 3 + (i % 5), 2 + (i % 4));
+        }
+        // Subtle architectural horizontal plaster grooves
+        ctx.strokeStyle = "rgba(120, 110, 96, 0.14)";
+        ctx.lineWidth = 1.5;
+        for (var row = 32; row < s; row += 64) {
+          ctx.beginPath();
+          ctx.moveTo(0, row);
+          ctx.lineTo(s, row);
+          ctx.stroke();
+        }
+      }, 2, 2);
+
+      // 5. Terracotta Mangalore Roof Tile Texture (tints cleanly via roof instanceColor)
+      var texRoofTile = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#ececec";
+        ctx.fillRect(0, 0, s, s);
+        var tileW = 32;
+        var tileH = 32;
+        for (var y = 0; y < s; y += tileH) {
+          for (var x = 0; x < s; x += tileW) {
+            var g = ctx.createLinearGradient(x, y, x + tileW, y);
+            g.addColorStop(0.0, "#bcbcbc");
+            g.addColorStop(0.32, "#ffffff");
+            g.addColorStop(0.70, "#e2e2e2");
+            g.addColorStop(1.0, "#a8a8a8");
+            ctx.fillStyle = g;
+            ctx.fillRect(x, y, tileW, tileH);
+            // Horizontal overlapping tile shadow lip
+            ctx.fillStyle = "rgba(0,0,0,0.24)";
+            ctx.fillRect(x, y + tileH - 4, tileW, 4);
+            ctx.fillStyle = "rgba(255,255,255,0.18)";
+            ctx.fillRect(x, y, tileW, 2);
+          }
+        }
+      }, 2, 2);
+
+      // 6. Dressed Granite Stone Plinth & Fortress Masonry Texture
+      var texStonePlinth = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#9da4ad";
+        ctx.fillRect(0, 0, s, s);
+        var bh = 32;
+        var bw = 64;
+        for (var row = 0; row < s / bh; row++) {
+          var off = (row % 2) * (bw / 2);
+          for (var col = -1; col <= s / bw; col++) {
+            var bx = col * bw + off;
+            var by = row * bh;
+            var shade = 148 + ((row * 17 + col * 31) & 31);
+            ctx.fillStyle = "rgb(" + shade + "," + (shade - 2) + "," + (shade - 6) + ")";
+            ctx.fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+            ctx.strokeStyle = "rgba(58, 62, 68, 0.45)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+          }
+        }
+      }, 2, 1);
+
+      // 7. Architectural Multi-Pane Window Glass Texture (Mullions + Sky Reflection + Warm Interior)
+      var texWindowPane = makePbrTexture(128, function (ctx, s) {
+        var wg = ctx.createLinearGradient(0, 0, 0, s);
+        wg.addColorStop(0.0, "#4e6d88");
+        wg.addColorStop(0.45, "#7b9ab2");
+        wg.addColorStop(0.55, "#e6c387");
+        wg.addColorStop(1.0, "#f5d89e");
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, s, s);
+        // Diagonal glass specular sheen
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(s * 0.55, 0);
+        ctx.lineTo(0, s * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        // Crisp dark window frame & cross mullions
+        ctx.strokeStyle = "#2b323d";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(4, 4, s - 8, s - 8);
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(s / 2, 0);
+        ctx.lineTo(s / 2, s);
+        ctx.moveTo(0, s / 2);
+        ctx.lineTo(s, s / 2);
+        ctx.stroke();
+      }, 1, 1);
+
+      // 8. Helipad Surface Texture
+      var texHelipad = makePbrTexture(256, function (ctx, s) {
+        ctx.fillStyle = "#262f3b";
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(s / 2, s / 2, s * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.arc(s / 2, s / 2, s * 0.34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#fef08a";
+        ctx.font = "900 116px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("H", s / 2, s / 2 + 6);
+      }, 1, 1);
+
+      // Shared Dynamic Emissive Materials (brighten automatically in Sunset & Night modes)
+      var villaWindowMat = new THREE.MeshStandardMaterial({
+        map: texWindowPane,
+        color: 0xffffff,
+        emissive: 0xffc966,
+        emissiveIntensity: 0.32,
+        roughness: 0.14,
+        metalness: 0.35
+      });
+
+      var palaceWindowMat = new THREE.MeshStandardMaterial({
+        map: texWindowPane,
+        color: 0xfff6dd,
+        emissive: 0xffbe55,
+        emissiveIntensity: 0.48,
+        roughness: 0.12,
+        metalness: 0.3
+      });
+
+      var streetLampBulbMat = new THREE.MeshStandardMaterial({
+        color: 0xfff7d6,
+        emissive: 0xffd27d,
+        emissiveIntensity: 0.65,
+        roughness: 0.2
+      });
+
+      var currentSkyMode = "day";
+      function applySkyPreset(mode) {
+        currentSkyMode = mode;
+        skyDomeMat.map = skyTextures[mode] || skyTextures.day;
+        skyDomeMat.needsUpdate = true;
+
+        var btn = document.getElementById("sky-preset-btn");
+        if (mode === "sunset") {
+          scene.fog.color.setHex(0xd48e76);
+          scene.fog.density = 0.00086;
+          renderer.setClearColor(0xd48e76, 1);
+          renderer.toneMappingExposure = 1.05;
+          hemiLight.color.setHex(0xffc9a3);
+          hemiLight.groundColor.setHex(0x3b2d38);
+          hemiLight.intensity = 0.68;
+          sunLight.color.setHex(0xff9b54);
+          sunLight.intensity = 1.65;
+          sunLight.position.set(220, 95, 160);
+          fillLight.color.setHex(0x8899d8);
+          fillLight.intensity = 0.42;
+          villaWindowMat.emissiveIntensity = 0.78;
+          palaceWindowMat.emissiveIntensity = 1.05;
+          streetLampBulbMat.emissiveIntensity = 1.55;
+          for (var i = 0; i < palaceUplights.length; i++) palaceUplights[i].intensity = 1.25;
+          if (btn) btn.textContent = "🌅 Sunset";
+        } else if (mode === "night") {
+          scene.fog.color.setHex(0x0b162c);
+          scene.fog.density = 0.00096;
+          renderer.setClearColor(0x0b162c, 1);
+          renderer.toneMappingExposure = 1.12;
+          hemiLight.color.setHex(0x4b6fa8);
+          hemiLight.groundColor.setHex(0x131a29);
+          hemiLight.intensity = 0.48;
+          sunLight.color.setHex(0x9bc4f5);
+          sunLight.intensity = 0.58;
+          sunLight.position.set(-140, 180, 120);
+          fillLight.color.setHex(0x4d73b8);
+          fillLight.intensity = 0.28;
+          villaWindowMat.emissiveIntensity = 1.35;
+          palaceWindowMat.emissiveIntensity = 1.65;
+          streetLampBulbMat.emissiveIntensity = 2.4;
+          for (var j = 0; j < palaceUplights.length; j++) palaceUplights[j].intensity = 2.2;
+          if (btn) btn.textContent = "🌙 Night";
+        } else {
+          scene.fog.color.setHex(0xc9dff0);
+          scene.fog.density = 0.00068;
+          renderer.setClearColor(0x9ec5e6, 1);
+          renderer.toneMappingExposure = 1.06;
+          hemiLight.color.setHex(0xd9ecff);
+          hemiLight.groundColor.setHex(0x3b4f3a);
+          hemiLight.intensity = 0.78;
+          sunLight.color.setHex(0xfff4df);
+          sunLight.intensity = 1.48;
+          sunLight.position.set(170, 210, 145);
+          fillLight.color.setHex(0x8ec5ff);
+          fillLight.intensity = 0.36;
+          villaWindowMat.emissiveIntensity = 0.32;
+          palaceWindowMat.emissiveIntensity = 0.48;
+          streetLampBulbMat.emissiveIntensity = 0.65;
+          for (var k = 0; k < palaceUplights.length; k++) palaceUplights[k].intensity = 0.52;
+          if (btn) btn.textContent = "☀️ Day";
+        }
+      }
 
       // Animated Scene Handles
       var heliMainRotor = null;
       var heliTailRotor = null;
       var heliStrobe = null;
+      var fountainJetDrops = [];
       var vehicles = [];
       var landmarks = [];
       var selectionHighlightGroup = null;
       var selectionSonarMesh = null;
       var selectionPinMesh = null;
 
-      // 7 Merged Architectural InstancedMesh Layers + 1 Hitbox Collider (Ultra-low GPU memory & draw calls)
-      var instCompound = null;  // 1: 18x18 lawn pad, 4-sided compound wall, gate pillars & stone driveway
-      var instPlinth = null;    // 2: Concrete foundation plinth + 3 entrance steps
-      var instWalls = null;     // 3: Per-instance colored main stucco block, L-wing, upper duplex setback & porch pillars
-      var instTrim = null;      // 4: Crisp white roof fascia cornice eaves, porch canopy, window frames & rooftop tank
-      var instRoof = null;      // 5: Per-instance colored pitched Mangalore hip roofs (main + wing)
-      var instDoor = null;      // 6: Flush-mounted dark teakwood double main door
-      var instWindows = null;   // 7: Flush-mounted warm golden glowing window panes
-      var instHitbox = null;    // 8: Invisible tap collider
+      // Multi-Archetype Architectural Villa Instanced Layers + Unified Hitbox Collider
+      var villaStyleLayers = [];
+      var instHitbox = null;
 
-      // Camera Spherical Orbit State
+      // Camera Spherical Orbit State + Smooth Target Damping
       var camState = {
         targetX: 0,
-        targetY: 2,
-        targetZ: 22,
-        radius: 170,
-        theta: 0.28,
-        phi: 0.94,
+        targetY: 3,
+        targetZ: 20,
+        radius: 162,
+        theta: 0.34,
+        phi: 0.96,
         dragMode: "pan"
+      };
+      var camGoal = {
+        active: false,
+        targetX: 0,
+        targetY: 3,
+        targetZ: 20,
+        radius: 162,
+        theta: 0.34,
+        phi: 0.96
       };
 
       var laserLines = [];
 
       // =========================================================================
-      // 6. CANVAS LABEL TEXTURE HELPER (2D SIGNBOARDS)
+      // 6. CANVAS LABEL TEXTURE HELPER (HIGH-CONTRAST ROYAL SIGNBOARDS)
       // =========================================================================
       function createLabelTexture(titleText, subText, bgColor, borderColor, titleColor) {
         var c = document.createElement("canvas");
@@ -723,26 +1224,34 @@
         c.height = 128;
         var ctx = c.getContext("2d");
 
-        ctx.fillStyle = bgColor || "#0b132b";
+        var bgGrad = ctx.createLinearGradient(0, 0, 0, 128);
+        bgGrad.addColorStop(0, bgColor || "#131b31");
+        bgGrad.addColorStop(1, "#070c18");
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, 512, 128);
 
-        ctx.strokeStyle = borderColor || "#fbbf24";
-        ctx.lineWidth = 8;
-        ctx.strokeRect(8, 8, 496, 112);
+        ctx.strokeStyle = borderColor || "#f59e0b";
+        ctx.lineWidth = 7;
+        ctx.strokeRect(7, 7, 498, 114);
+        ctx.strokeStyle = "rgba(254, 240, 138, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 14, 484, 100);
 
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = titleColor || "#fde047";
-        ctx.font = "900 34px Inter, sans-serif";
+        ctx.font = "900 32px Inter, sans-serif";
         ctx.fillText(titleText, 256, subText ? 48 : 64);
 
         if (subText) {
           ctx.fillStyle = "#e2e8f0";
-          ctx.font = "600 20px Inter, sans-serif";
+          ctx.font = "700 18px Inter, sans-serif";
           ctx.fillText(subText, 256, 88);
         }
 
         var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = maxAniso;
         tex.needsUpdate = true;
         return tex;
       }
@@ -750,462 +1259,1080 @@
       // =========================================================================
       // 7. CENTRAL @sheru_team__ ROYAL ARANMANAI PALACE & FORTRESS COMPOUND
       // =========================================================================
+      function createLotusDomeGeo(radius, height, segs) {
+        var pts = [];
+        var steps = 16;
+        for (var i = 0; i <= steps; i++) {
+          var t = i / steps;
+          var r, y;
+          if (t < 0.14) {
+            // Flared lotus petal collar at base
+            r = radius * (0.94 + Math.sin(t / 0.14 * Math.PI) * 0.08);
+            y = t * height;
+          } else if (t < 0.82) {
+            // Graceful bulbous Indo-Saracenic curve
+            var u = (t - 0.14) / 0.68;
+            r = radius * Math.cos(u * Math.PI * 0.48) * (1.0 + 0.12 * Math.sin(u * Math.PI));
+            y = (0.14 + u * 0.72) * height;
+          } else {
+            // Pointed lotus ogee finial neck
+            var v = (t - 0.82) / 0.18;
+            r = radius * 0.12 * (1 - v);
+            y = (0.86 + v * 0.14) * height;
+          }
+          pts.push(new THREE.Vector2(Math.max(0.01, r), y));
+        }
+        return new THREE.LatheGeometry(pts, segs || 22);
+      }
+
+      function createKalasamGeo(scale) {
+        var s = scale || 1;
+        var pts = [
+          new THREE.Vector2(0.55 * s, 0.0),
+          new THREE.Vector2(0.32 * s, 0.35 * s),
+          new THREE.Vector2(0.62 * s, 0.85 * s),
+          new THREE.Vector2(0.48 * s, 1.35 * s),
+          new THREE.Vector2(0.24 * s, 1.65 * s),
+          new THREE.Vector2(0.38 * s, 2.05 * s),
+          new THREE.Vector2(0.16 * s, 2.45 * s),
+          new THREE.Vector2(0.02 * s, 3.35 * s)
+        ];
+        return new THREE.LatheGeometry(pts, 12);
+      }
+
+      function setShadows(obj, cast, receive) {
+        if (!isSoftwareGl) {
+          obj.castShadow = !!cast;
+          obj.receiveShadow = !!receive;
+        }
+        return obj;
+      }
+
       function buildRoyalAranmanaiPalace() {
-        var stoneMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
-        var marbleMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
-        var creamPalaceMat = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
-        var warmSandMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
-        var goldMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
-        var brightGoldMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
-        var winGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-        var redCarpetMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
-        var lawnMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
-        var waterMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        var stoneMat = new THREE.MeshStandardMaterial({
+          map: texStonePlinth,
+          color: 0xd6cfc2,
+          roughness: 0.78,
+          metalness: 0.05
+        });
+        var marbleMat = new THREE.MeshStandardMaterial({
+          map: texStucco,
+          color: 0xfbf7ee,
+          roughness: 0.28,
+          metalness: 0.06
+        });
+        var creamPalaceMat = new THREE.MeshStandardMaterial({
+          map: texStucco,
+          color: 0xf7ebd2,
+          roughness: 0.42,
+          metalness: 0.04
+        });
+        var warmSandMat = new THREE.MeshStandardMaterial({
+          map: texStucco,
+          color: 0xe8cca0,
+          roughness: 0.56,
+          metalness: 0.04
+        });
+        var terracottaAccentMat = new THREE.MeshStandardMaterial({
+          color: 0xa6462b,
+          roughness: 0.62,
+          metalness: 0.05
+        });
+        var goldMat = new THREE.MeshStandardMaterial({
+          color: 0xe5a935,
+          roughness: 0.24,
+          metalness: 0.84
+        });
+        var brightGoldMat = new THREE.MeshStandardMaterial({
+          color: 0xfcd34d,
+          emissive: 0x8a5a00,
+          emissiveIntensity: 0.22,
+          roughness: 0.18,
+          metalness: 0.90
+        });
+        var darkBronzeMat = new THREE.MeshStandardMaterial({
+          color: 0x262930,
+          roughness: 0.36,
+          metalness: 0.72
+        });
+        var teakMat = new THREE.MeshStandardMaterial({
+          color: 0x4c2414,
+          roughness: 0.58,
+          metalness: 0.05
+        });
+        var redCarpetMat = new THREE.MeshStandardMaterial({
+          color: 0x991b1b,
+          roughness: 0.88,
+          metalness: 0.02
+        });
+        var plazaMat = new THREE.MeshStandardMaterial({
+          map: texPlazaMarble,
+          color: 0xffffff,
+          roughness: 0.42,
+          metalness: 0.08
+        });
+        var lawnMat = new THREE.MeshStandardMaterial({
+          map: texGrass,
+          color: 0x4f9151,
+          roughness: 0.86,
+          metalness: 0.0
+        });
+        var hedgeMat = new THREE.MeshStandardMaterial({
+          color: 0x235933,
+          roughness: 0.85,
+          metalness: 0.0
+        });
+        var waterMat = new THREE.MeshStandardMaterial({
+          color: 0x22b8cf,
+          emissive: 0x0b5269,
+          emissiveIntensity: 0.32,
+          roughness: 0.08,
+          metalness: 0.28,
+          transparent: true,
+          opacity: 0.92
+        });
+        var palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x7a5b40, roughness: 0.88 });
+        var palmLeafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d40, roughness: 0.68, side: THREE.DoubleSide });
 
-        // Isolated Royal Island Grass & Stone Base (152m x 136m inside ring road)
-        var islandBase = new THREE.Mesh(new THREE.BoxGeometry(152, 0.3, 136), lawnMat);
-        islandBase.position.set(0, 0.15, 4);
-        palaceGroup.add(islandBase);
+        // Reusable sculpted geometries
+        var chhatriDomeGeo = createLotusDomeGeo(2.35, 3.1, 16);
+        var wingDomeGeo = createLotusDomeGeo(4.2, 5.2, 18);
+        var mainDomeGeo = createLotusDomeGeo(8.2, 10.6, 26);
+        var towerDomeGeo = createLotusDomeGeo(3.6, 4.4, 16);
+        var smallKalasamGeo = createKalasamGeo(0.65);
+        var medKalasamGeo = createKalasamGeo(1.0);
+        var grandKalasamGeo = createKalasamGeo(1.55);
 
-        var pavedPlaza = new THREE.Mesh(new THREE.BoxGeometry(126, 0.36, 116), stoneMat);
-        pavedPlaza.position.set(0, 0.18, 4);
-        palaceGroup.add(pavedPlaza);
+        function addBox(w, h, d, x, y, z, mat, castSh, recSh) {
+          var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+          m.position.set(x, y, z);
+          setShadows(m, castSh, recSh);
+          palaceGroup.add(m);
+          return m;
+        }
 
-        // Courtyard-Only Royal Red Carpet with Gold Borders (z = 64 to z = 18)
-        var carpetBorder = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.40, 46), goldMat);
-        carpetBorder.position.set(0, 0.20, 41);
-        palaceGroup.add(carpetBorder);
+        function addChhatri(x, y, z, scale) {
+          var s = scale || 1;
+          var cg = new THREE.Group();
+          cg.position.set(x, y, z);
+          cg.scale.set(s, s, s);
+          var base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 4.4), marbleMat);
+          base.position.y = 0.22;
+          setShadows(base, true, true);
+          cg.add(base);
+          var pOffsets = [[-1.65, -1.65], [1.65, -1.65], [-1.65, 1.65], [1.65, 1.65]];
+          for (var i = 0; i < 4; i++) {
+            var col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 3.2, 8), marbleMat);
+            col.position.set(pOffsets[i][0], 1.85, pOffsets[i][1]);
+            setShadows(col, true, true);
+            cg.add(col);
+          }
+          var eaves = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.36, 5.1), goldMat);
+          eaves.position.y = 3.55;
+          setShadows(eaves, true, true);
+          cg.add(eaves);
+          var dome = new THREE.Mesh(chhatriDomeGeo, goldMat);
+          dome.position.y = 3.72;
+          setShadows(dome, true, true);
+          cg.add(dome);
+          var fin = new THREE.Mesh(smallKalasamGeo, brightGoldMat);
+          fin.position.y = 6.72;
+          cg.add(fin);
+          palaceGroup.add(cg);
+        }
 
-        var redCarpet = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.43, 45), redCarpetMat);
-        redCarpet.position.set(0, 0.215, 41);
-        palaceGroup.add(redCarpet);
+        function addRoyalPalm(x, z, h) {
+          var pg = new THREE.Group();
+          pg.position.set(x, 0.36, z);
+          var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.42, h, 7), palmTrunkMat);
+          trunk.position.y = h * 0.5;
+          setShadows(trunk, true, false);
+          pg.add(trunk);
+          var crown = new THREE.Group();
+          crown.position.y = h;
+          for (var f = 0; f < 7; f++) {
+            var ang = (f / 7) * Math.PI * 2;
+            var frond = new THREE.Mesh(new THREE.ConeGeometry(0.65, 4.1, 4), palmLeafMat);
+            frond.scale.set(1, 1, 0.25);
+            frond.rotation.z = 1.08;
+            frond.rotation.y = ang;
+            frond.position.set(Math.cos(ang) * 1.65, -0.35, Math.sin(ang) * 1.65);
+            crown.add(frond);
+          }
+          pg.add(crown);
+          palaceGroup.add(pg);
+        }
 
-        // Manicured Forecourt Lawns
-        var leftLawn = new THREE.Mesh(new THREE.BoxGeometry(34, 0.42, 34), lawnMat);
-        leftLawn.position.set(-28, 0.21, 40);
-        palaceGroup.add(leftLawn);
+        function addCourtyardLamp(x, z) {
+          var lg = new THREE.Group();
+          lg.position.set(x, 0.38, z);
+          var base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 0.65, 8), darkBronzeMat);
+          base.position.y = 0.32;
+          lg.add(base);
+          var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 4.4, 8), darkBronzeMat);
+          pole.position.y = 2.6;
+          lg.add(pole);
+          var cap = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.42, 6), goldMat);
+          cap.position.y = 5.25;
+          lg.add(cap);
+          var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), streetLampBulbMat);
+          bulb.position.y = 4.88;
+          lg.add(bulb);
+          palaceGroup.add(lg);
+        }
 
-        var rightLawn = new THREE.Mesh(new THREE.BoxGeometry(34, 0.42, 34), lawnMat);
-        rightLawn.position.set(28, 0.21, 40);
-        palaceGroup.add(rightLawn);
+        // 1. Isolated Royal Island Grass Base, Granite Kerb & Marble-Sandstone Plaza (152m x 136m)
+        addBox(154, 0.36, 138, 0, 0.18, 4, stoneMat, false, true);
+        addBox(150, 0.38, 134, 0, 0.20, 4, lawnMat, false, true);
+        addBox(128, 0.40, 118, 0, 0.22, 4, plazaMat, false, true);
 
-        // Tiered Royal Courtyard Fountain (x = -28, z = 40)
-        var fBasin = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7.2, 1.1, 16), marbleMat);
-        fBasin.position.set(-28, 0.75, 40);
-        palaceGroup.add(fBasin);
+        // Ceremonial Royal Crimson Runner with Double Gold Trim (Inside Courtyard Only: z = 19..64)
+        addBox(12.2, 0.43, 45.5, 0, 0.225, 41.5, goldMat, false, true);
+        addBox(10.0, 0.45, 45.0, 0, 0.235, 41.5, redCarpetMat, false, true);
 
-        var fWater = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.8, 0.2, 16), waterMat);
-        fWater.position.set(-28, 1.25, 40);
-        palaceGroup.add(fWater);
+        // Twin Symmetrical Manicured Forecourt Parterre Gardens with Trimmed Hedges & Royal Palms
+        var gardenX = [-30, 30];
+        for (var gxIdx = 0; gxIdx < 2; gxIdx++) {
+          var gcx = gardenX[gxIdx];
+          addBox(36, 0.44, 34, gcx, 0.24, 41, stoneMat, false, true);
+          addBox(33.4, 0.48, 31.4, gcx, 0.26, 41, lawnMat, false, true);
+          // Trimmed perimeter hedges
+          addBox(33.4, 0.75, 1.1, gcx, 0.85, 25.8, hedgeMat, true, true);
+          addBox(33.4, 0.75, 1.1, gcx, 0.85, 56.2, hedgeMat, true, true);
+          addBox(1.1, 0.75, 31.4, gcx - 16.2, 0.85, 41, hedgeMat, true, true);
+          addBox(1.1, 0.75, 31.4, gcx + 16.2, 0.85, 41, hedgeMat, true, true);
+        }
 
-        var fTier = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.2, 2.4, 12), goldMat);
-        fTier.position.set(-28, 2.1, 40);
-        palaceGroup.add(fTier);
+        // Royal Palm Avenue Flanking the Red Carpet & Forecourt
+        var palmCoords = [
+          [-9.5, 26], [9.5, 26], [-9.5, 39], [9.5, 39], [-9.5, 52], [9.5, 52],
+          [-56, 26], [56, 26], [-56, 48], [56, 48], [-56, -12], [56, -12]
+        ];
+        for (var pc = 0; pc < palmCoords.length; pc++) {
+          addRoyalPalm(palmCoords[pc][0], palmCoords[pc][1], 8.2 + (pc % 3) * 1.1);
+        }
 
-        var fSpout = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.2, 10), waterMat);
-        fSpout.position.set(-28, 4.1, 40);
-        palaceGroup.add(fSpout);
+        // Ornate Courtyard Lamps along Ceremonial Carpet & Forecourt
+        var lampCoords = [
+          [-7.6, 22], [7.6, 22], [-7.6, 36], [7.6, 36],
+          [-7.6, 50], [7.6, 50], [-7.6, 61], [7.6, 61],
+          [-48, 60], [48, 60]
+        ];
+        for (var lc = 0; lc < lampCoords.length; lc++) {
+          addCourtyardLamp(lampCoords[lc][0], lampCoords[lc][1]);
+        }
 
-        // Grounded Granite & Marble Palace Platform (96 x 72)
-        var platform = new THREE.Mesh(new THREE.BoxGeometry(96, 1.8, 54), stoneMat);
-        platform.position.set(0, 1.1, -12);
-        palaceGroup.add(platform);
+        // 2. Sculpted Multi-Tier Royal Lotus Fountain (Left Forecourt x = -30, z = 41)
+        var fx = -30;
+        var fz = 41;
+        var fOuterRim = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 8.4, 1.15, 12), marbleMat);
+        fOuterRim.position.set(fx, 0.95, fz);
+        setShadows(fOuterRim, true, true);
+        palaceGroup.add(fOuterRim);
 
-        // Grand Front Marble Staircase
-        for (var st = 0; st < 5; st++) {
-          var step = new THREE.Mesh(
-            new THREE.BoxGeometry(26 - st * 0.6, 0.36, 1.4),
-            st % 2 === 0 ? marbleMat : goldMat
+        var fRimGold = new THREE.Mesh(new THREE.TorusGeometry(7.7, 0.24, 8, 24), goldMat);
+        fRimGold.rotation.x = Math.PI / 2;
+        fRimGold.position.set(fx, 1.54, fz);
+        palaceGroup.add(fRimGold);
+
+        var fPool = new THREE.Mesh(new THREE.CylinderGeometry(7.1, 7.1, 0.22, 20), waterMat);
+        fPool.position.set(fx, 1.38, fz);
+        palaceGroup.add(fPool);
+
+        var fPedestal1 = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.5, 2.2, 12), warmSandMat);
+        fPedestal1.position.set(fx, 2.25, fz);
+        palaceGroup.add(fPedestal1);
+
+        var fBowl1 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 1.8, 0.85, 16), marbleMat);
+        fBowl1.position.set(fx, 3.45, fz);
+        palaceGroup.add(fBowl1);
+
+        var fWater1 = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.16, 16), waterMat);
+        fWater1.position.set(fx, 3.85, fz);
+        palaceGroup.add(fWater1);
+
+        var fPedestal2 = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.3, 1.9, 10), goldMat);
+        fPedestal2.position.set(fx, 4.75, fz);
+        palaceGroup.add(fPedestal2);
+
+        var fFinial = new THREE.Mesh(smallKalasamGeo, brightGoldMat);
+        fFinial.position.set(fx, 5.65, fz);
+        palaceGroup.add(fFinial);
+
+        // Animated Fountain Water Jet Droplets
+        fountainJetDrops = [];
+        var dropGeo = new THREE.SphereGeometry(0.24, 6, 6);
+        var dropMat = new THREE.MeshStandardMaterial({
+          color: 0xbaf2ff,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.45,
+          roughness: 0.1,
+          transparent: true,
+          opacity: 0.85
+        });
+        for (var fd = 0; fd < 16; fd++) {
+          var drop = new THREE.Mesh(dropGeo, dropMat);
+          palaceGroup.add(drop);
+          fountainJetDrops.push({
+            mesh: drop,
+            angle: (fd / 16) * Math.PI * 2,
+            phase: (fd % 4) * 0.25,
+            radius: 1.8 + (fd % 3) * 1.1,
+            cx: fx,
+            cz: fz
+          });
+        }
+
+        // 3. Elevated Sculpted Granite & Marble Palace Plinth Platform (98 x 56)
+        addBox(98, 2.0, 56, 0, 1.25, -12, stoneMat, true, true);
+        addBox(99.2, 0.38, 57.2, 0, 2.38, -12, marbleMat, true, true);
+
+        // Grand 7-Step Ceremonial Front Marble Staircase with Cheek Walls & Golden Urns
+        for (var st = 0; st < 7; st++) {
+          addBox(
+            26.6 - st * 0.5,
+            0.34,
+            1.15,
+            0,
+            0.55 + st * 0.30,
+            21.2 - st * 0.92,
+            st % 2 === 0 ? marbleMat : warmSandMat,
+            true,
+            true
           );
-          step.position.set(0, 0.38 + st * 0.34, 18.5 - st * 1.1);
-          palaceGroup.add(step);
+        }
+        // Flanking Staircase Balustrade Cheek Walls + Golden Finials
+        var stairSideX = [-13.8, 13.8];
+        for (var ss = 0; ss < 2; ss++) {
+          addBox(1.4, 2.4, 6.8, stairSideX[ss], 1.55, 18.6, marbleMat, true, true);
+          var urn = new THREE.Mesh(smallKalasamGeo, brightGoldMat);
+          urn.position.set(stairSideX[ss], 2.75, 21.6);
+          palaceGroup.add(urn);
         }
 
-        // 3-Story South Indian Royal Aranmanai Main Block + Left & Right Colonnade Wings
-        var floor1 = new THREE.Mesh(new THREE.BoxGeometry(50, 7.2, 34), creamPalaceMat);
-        floor1.position.set(0, 5.6, -12);
-        palaceGroup.add(floor1);
+        // 4. Main 3-Story South Indian Royal Aranmanai Block + Symmetrical Colonnade Wings
+        // Ground Floor Central Durbar Block
+        addBox(52, 8.2, 34, 0, 6.65, -12, creamPalaceMat, true, true);
+        // Terracotta Heritage Stringcourse Band & Gold Cornice
+        addBox(53.4, 0.52, 35.4, 0, 10.65, -12, terracottaAccentMat, true, true);
+        addBox(55.4, 0.72, 37.4, 0, 11.18, -12, goldMat, true, true);
 
-        var leftWing = new THREE.Mesh(new THREE.BoxGeometry(20, 6.2, 28), warmSandMat);
-        leftWing.position.set(-34, 5.1, -12);
-        palaceGroup.add(leftWing);
+        // Symmetrical Left & Right Royal Wings
+        addBox(22, 6.8, 28, -36, 5.95, -12, warmSandMat, true, true);
+        addBox(22, 6.8, 28, 36, 5.95, -12, warmSandMat, true, true);
 
-        var rightWing = new THREE.Mesh(new THREE.BoxGeometry(20, 6.2, 28), warmSandMat);
-        rightWing.position.set(34, 5.1, -12);
-        palaceGroup.add(rightWing);
-
-        // Wing Roof Cornices & Corner Chhatri Domes
-        var wingPositions = [-34, 34];
-        for (var wp = 0; wp < wingPositions.length; wp++) {
+        // Wing Cornices, Parapet Balustrades & Left Wing Ornamental Lotus Dome
+        var wingPositions = [-36, 36];
+        for (var wp = 0; wp < 2; wp++) {
           var wx = wingPositions[wp];
-          var wCornice = new THREE.Mesh(new THREE.BoxGeometry(21.6, 0.7, 29.6), goldMat);
-          wCornice.position.set(wx, 8.4, -12);
-          palaceGroup.add(wCornice);
-
-          var chhatri = new THREE.Mesh(new THREE.SphereGeometry(3.8, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
-          chhatri.position.set(wx, 8.75, -12);
-          palaceGroup.add(chhatri);
-
-          var spire = new THREE.Mesh(new THREE.ConeGeometry(0.6, 3.0, 8), brightGoldMat);
-          spire.position.set(wx, 13.6, -12);
-          palaceGroup.add(spire);
+          addBox(23.6, 0.46, 29.6, wx, 9.48, -12, terracottaAccentMat, true, true);
+          addBox(24.4, 0.62, 30.4, wx, 9.95, -12, goldMat, true, true);
+          // Wing front arched colonnade pilasters & glowing windows
+          for (var wCol = -1; wCol <= 1; wCol++) {
+            var wpx = wx + wCol * 6.2;
+            addBox(3.4, 4.0, 0.45, wpx, 6.1, 2.08, warmSandMat, false, true);
+            addBox(2.4, 3.1, 0.48, wpx, 6.0, 2.18, palaceWindowMat, false, false);
+            addBox(3.8, 0.36, 0.95, wpx, 8.2, 2.35, marbleMat, true, false);
+          }
+          // Wing decorative front pilasters
+          for (var pil = -2; pil <= 2; pil++) {
+            var colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 6.4, 8), marbleMat);
+            colMesh.position.set(wx + pil * 4.8, 5.85, 2.25);
+            setShadows(colMesh, true, true);
+            palaceGroup.add(colMesh);
+          }
         }
 
-        // Covered Entrance Portico & 8 Fluted Golden-Base Pillars
-        var porticoRoof = new THREE.Mesh(new THREE.BoxGeometry(26, 0.9, 10), goldMat);
-        porticoRoof.position.set(0, 8.8, 9);
-        palaceGroup.add(porticoRoof);
+        // Left Wing Crown: Octagonal Drum + Sculpted Golden Lotus Dome + Kalasam (Right wing hosts Helipad)
+        var leftWingDrum = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 2.2, 12), creamPalaceMat);
+        leftWingDrum.position.set(-36, 11.3, -12);
+        setShadows(leftWingDrum, true, true);
+        palaceGroup.add(leftWingDrum);
 
+        var leftWingDome = new THREE.Mesh(wingDomeGeo, goldMat);
+        leftWingDome.position.set(-36, 12.3, -12);
+        setShadows(leftWingDome, true, true);
+        palaceGroup.add(leftWingDome);
+
+        var leftWingSpire = new THREE.Mesh(medKalasamGeo, brightGoldMat);
+        leftWingSpire.position.set(-36, 17.4, -12);
+        palaceGroup.add(leftWingSpire);
+
+        // 5. Grand Entrance Portico (Mandapam) with Double Rows of Fluted Marble Columns & Arches
+        addBox(28.4, 0.92, 11.4, 0, 10.4, 9.6, goldMat, true, true);
+        addBox(27.2, 0.65, 10.6, 0, 11.15, 9.6, marbleMat, true, true);
+        // Ornate Portico Parapet Merlons
+        for (var pm = -11; pm <= 11; pm += 2.2) {
+          addBox(1.1, 0.85, 0.45, pm, 11.82, 14.7, marbleMat, false, false);
+        }
+
+        // 8 Fluted Front Portico Columns with Gold Bases & Capitals + Decorative Arch Spandrels
         for (var pIdx = -3; pIdx <= 4; pIdx++) {
-          var px = (pIdx - 0.5) * 3.2;
-          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 6.8, 10), marbleMat);
-          pillar.position.set(px, 5.2, 13.2);
+          var px = (pIdx - 0.5) * 3.5;
+          var pBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.72, 1.42), goldMat);
+          pBase.position.set(px, 2.92, 14.2);
+          setShadows(pBase, true, true);
+          palaceGroup.add(pBase);
+
+          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 6.4, 12), marbleMat);
+          pillar.position.set(px, 6.45, 14.2);
+          setShadows(pillar, true, true);
           palaceGroup.add(pillar);
 
-          var pBase = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 1.3), goldMat);
-          pBase.position.set(px, 2.2, 13.2);
-          palaceGroup.add(pBase);
+          var pCap = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.44, 0.55, 10), goldMat);
+          pCap.position.set(px, 9.75, 14.2);
+          palaceGroup.add(pCap);
         }
+        // Grand Arched Teakwood Royal Main Doors inside Portico
+        addBox(6.4, 6.2, 0.65, 0, 5.7, 5.1, marbleMat, true, true);
+        addBox(4.8, 5.4, 0.75, 0, 5.3, 5.2, teakMat, false, true);
+        addBox(0.28, 5.4, 0.82, 0, 5.3, 5.22, goldMat, false, false);
 
-        // Second Floor & Wrap-Around Royal Balcony
-        var balconySlab = new THREE.Mesh(new THREE.BoxGeometry(54, 0.7, 38), goldMat);
-        balconySlab.position.set(0, 9.4, -12);
-        palaceGroup.add(balconySlab);
+        // 6. Second Floor Royal Durbar Hall, Wrap-Around Balcony & Central Jharokha
+        addBox(42, 6.6, 26, 0, 14.8, -12, creamPalaceMat, true, true);
+        addBox(44.2, 0.52, 28.2, 0, 18.25, -12, terracottaAccentMat, true, true);
+        addBox(45.6, 0.76, 29.6, 0, 18.82, -12, goldMat, true, true);
 
-        var floor2 = new THREE.Mesh(new THREE.BoxGeometry(40, 6.2, 26), creamPalaceMat);
-        floor2.position.set(0, 12.8, -12);
-        palaceGroup.add(floor2);
+        // Second-Floor Front Balcony Parapet Pillars
+        for (var bp = -22; bp <= 22; bp += 4.4) {
+          addBox(0.65, 1.35, 0.65, bp, 12.15, 6.2, marbleMat, false, false);
+        }
+        addBox(45, 0.28, 0.45, 0, 12.75, 6.2, goldMat, false, false);
 
-        // Third Tier & Central Raja Gopuram Golden Dome + Kalasam Spire
-        var tier3Cornice = new THREE.Mesh(new THREE.BoxGeometry(43, 0.8, 29), goldMat);
-        tier3Cornice.position.set(0, 16.2, -12);
-        palaceGroup.add(tier3Cornice);
+        // Projecting Royal Jharokha Bay Balcony at Center of 2nd Floor
+        addBox(8.6, 4.4, 3.2, 0, 14.8, 1.8, warmSandMat, true, true);
+        addBox(9.4, 0.45, 3.8, 0, 17.2, 1.9, goldMat, true, true);
+        addBox(5.6, 2.8, 0.35, 0, 14.8, 3.35, palaceWindowMat, false, false);
 
-        var gopuramBase = new THREE.Mesh(new THREE.BoxGeometry(22, 4.8, 18), warmSandMat);
-        gopuramBase.position.set(0, 19.0, -12);
-        palaceGroup.add(gopuramBase);
-
-        var gopuramCrown = new THREE.Mesh(new THREE.BoxGeometry(24, 0.8, 20), goldMat);
-        gopuramCrown.position.set(0, 21.6, -12);
-        palaceGroup.add(gopuramCrown);
-
-        var centralDome = new THREE.Mesh(new THREE.SphereGeometry(7.6, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
-        centralDome.position.set(0, 22.0, -12);
-        palaceGroup.add(centralDome);
-
-        var kalasamSpire = new THREE.Mesh(new THREE.ConeGeometry(1.1, 5.2, 10), brightGoldMat);
-        kalasamSpire.position.set(0, 31.8, -12);
-        palaceGroup.add(kalasamSpire);
-
-        // Warm Illuminated Palace Windows Across All Floors
+        // Illuminated Arched Windows across Ground & Second Floors with Chajja Eaves
         for (var winCol = -4; winCol <= 4; winCol++) {
           if (Math.abs(winCol) <= 1) continue;
-          var w1 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.6, 0.3), winGlowMat);
-          w1.position.set(winCol * 4.8, 5.5, 5.1);
-          palaceGroup.add(w1);
+          var wx1 = winCol * 5.2;
+          addBox(2.4, 3.4, 0.38, wx1, 6.2, 5.08, palaceWindowMat, false, false);
+          addBox(3.1, 0.34, 0.88, wx1, 8.1, 5.35, marbleMat, true, false);
         }
         for (var winCol2 = -3; winCol2 <= 3; winCol2++) {
-          var w2 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.4, 0.3), winGlowMat);
-          w2.position.set(winCol2 * 4.8, 12.8, 1.1);
-          palaceGroup.add(w2);
+          if (winCol2 === 0) continue;
+          var wx2 = winCol2 * 5.6;
+          addBox(2.4, 3.0, 0.38, wx2, 14.8, 1.08, palaceWindowMat, false, false);
+          addBox(3.0, 0.32, 0.82, wx2, 16.5, 1.32, marbleMat, true, false);
         }
 
-        // Royal Signboard Plaques ("👑 SHERU · @sheru_team__") on Palace & Front Gatehouse
-        var royalTex = createLabelTexture("👑 SHERU · @sheru_team__", "ROYAL ARANMANAI PALACE", "#0b132b", "#fbbf24", "#fde047");
-        var royalSignMat = new THREE.MeshBasicMaterial({ map: royalTex });
+        // 4 Ornate Corner Chhatri Pavilions on the Palace Main Terrace
+        addChhatri(-22.5, 11.5, 2.5, 0.92);
+        addChhatri(22.5, 11.5, 2.5, 0.92);
+        addChhatri(-22.5, 11.5, -26.5, 0.92);
+        addChhatri(22.5, 11.5, -26.5, 0.92);
 
-        var palacePlaque = new THREE.Mesh(new THREE.BoxGeometry(22, 4.4, 0.6), royalSignMat);
-        palacePlaque.position.set(0, 11.4, 13.8);
+        // 7. Third Tier Raja Gopuram Pavilion + Sculpted Golden Lotus Dome + Grand Kalasam Spire
+        addBox(24, 5.2, 20, 0, 21.75, -12, warmSandMat, true, true);
+        // Decorative arched niches on Gopuram tier
+        for (var gn = -2; gn <= 2; gn++) {
+          addBox(2.2, 2.6, 0.38, gn * 4.2, 21.8, -1.92, palaceWindowMat, false, false);
+        }
+        addBox(26.4, 0.82, 22.4, 0, 24.65, -12, goldMat, true, true);
+
+        // Octagonal Lotus Drum Base
+        var mainDrum = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.2, 2.6, 16), marbleMat);
+        mainDrum.position.set(0, 26.25, -12);
+        setShadows(mainDrum, true, true);
+        palaceGroup.add(mainDrum);
+
+        var centralDome = new THREE.Mesh(mainDomeGeo, goldMat);
+        centralDome.position.set(0, 27.4, -12);
+        setShadows(centralDome, true, true);
+        palaceGroup.add(centralDome);
+
+        var kalasamSpire = new THREE.Mesh(grandKalasamGeo, brightGoldMat);
+        kalasamSpire.position.set(0, 37.8, -12);
+        palaceGroup.add(kalasamSpire);
+
+        // Mini Corner Chhatris flanking the Grand Central Dome
+        addChhatri(-10.2, 25.05, -2.8, 0.56);
+        addChhatri(10.2, 25.05, -2.8, 0.56);
+        addChhatri(-10.2, 25.05, -21.2, 0.56);
+        addChhatri(10.2, 25.05, -21.2, 0.56);
+
+        // Royal Signboard Plaques ("👑 SHERU · @sheru_team__") Framed in Carved Gold
+        var royalTex = createLabelTexture("👑 SHERU · @sheru_team__", "ROYAL ARANMANAI PALACE", "#101a36", "#f59e0b", "#fde047");
+        var royalSignMat = new THREE.MeshStandardMaterial({
+          map: royalTex,
+          roughness: 0.35,
+          metalness: 0.12,
+          emissive: 0x3b2c10,
+          emissiveIntensity: 0.25
+        });
+
+        addBox(22.6, 4.7, 0.55, 0, 13.6, 14.6, goldMat, true, false);
+        var palacePlaque = new THREE.Mesh(new THREE.BoxGeometry(21.6, 4.0, 0.65), royalSignMat);
+        palacePlaque.position.set(0, 13.6, 14.68);
         palaceGroup.add(palacePlaque);
 
-        // Full 4-Sided Perimeter Fortress Compound Wall (x = ±66, z = -56..+66) & 4 Corner Watchtowers
-        var wallMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
-        var backWall = new THREE.Mesh(new THREE.BoxGeometry(132, 5.4, 1.8), wallMat);
-        backWall.position.set(0, 2.7, -56);
-        palaceGroup.add(backWall);
+        // 8. Full 4-Sided Crenellated Fortress Perimeter Compound Wall (x = ±66, z = -56..+66) & 4 Corner Watchtowers
+        addBox(132, 5.4, 2.0, 0, 2.8, -56, marbleMat, true, true);
+        addBox(2.0, 5.4, 122, -66, 2.8, 5, marbleMat, true, true);
+        addBox(2.0, 5.4, 122, 66, 2.8, 5, marbleMat, true, true);
+        addBox(52, 5.4, 2.0, -40, 2.8, 66, marbleMat, true, true);
+        addBox(52, 5.4, 2.0, 40, 2.8, 66, marbleMat, true, true);
 
-        var leftCompoundWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 5.4, 122), wallMat);
-        leftCompoundWall.position.set(-66, 2.7, 5);
-        palaceGroup.add(leftCompoundWall);
+        // Continuous Gold Coping on All 4 Fortress Walls
+        addBox(133, 0.52, 2.5, 0, 5.72, -56, goldMat, false, true);
+        addBox(2.5, 0.52, 123, -66, 5.72, 5, goldMat, false, true);
+        addBox(2.5, 0.52, 123, 66, 5.72, 5, goldMat, false, true);
+        addBox(53, 0.52, 2.5, -40, 5.72, 66, goldMat, false, true);
+        addBox(53, 0.52, 2.5, 40, 5.72, 66, goldMat, false, true);
 
-        var rightCompoundWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 5.4, 122), wallMat);
-        rightCompoundWall.position.set(66, 2.7, 5);
-        palaceGroup.add(rightCompoundWall);
+        // Crenellated Battlement Merlons along Front Wall
+        for (var bm = -60; bm <= -18; bm += 4.2) {
+          addBox(2.0, 0.95, 1.4, bm, 6.4, 66, marbleMat, false, false);
+          addBox(2.0, 0.95, 1.4, -bm, 6.4, 66, marbleMat, false, false);
+        }
 
-        var frontLeftWall = new THREE.Mesh(new THREE.BoxGeometry(52, 5.4, 1.8), wallMat);
-        frontLeftWall.position.set(-40, 2.7, 66);
-        palaceGroup.add(frontLeftWall);
-
-        var frontRightWall = new THREE.Mesh(new THREE.BoxGeometry(52, 5.4, 1.8), wallMat);
-        frontRightWall.position.set(40, 2.7, 66);
-        palaceGroup.add(frontRightWall);
-
-        // Gold coping on compound walls
-        var backCoping = new THREE.Mesh(new THREE.BoxGeometry(133, 0.5, 2.2), goldMat);
-        backCoping.position.set(0, 5.6, -56);
-        palaceGroup.add(backCoping);
-
+        // 4 Octagonal Corner Watchtowers with Corbelled Cornices & Sculpted Lotus Domes
         var towerCoords = [[-66, -56], [66, -56], [-66, 66], [66, 66]];
         for (var tc = 0; tc < towerCoords.length; tc++) {
           var tx = towerCoords[tc][0];
           var tz = towerCoords[tc][1];
-          var tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 8.6, 8), marbleMat);
-          tower.position.set(tx, 4.3, tz);
+          var tBase = new THREE.Mesh(new THREE.CylinderGeometry(3.9, 4.3, 1.6, 8), stoneMat);
+          tBase.position.set(tx, 0.95, tz);
+          setShadows(tBase, true, true);
+          palaceGroup.add(tBase);
+
+          var tower = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.8, 7.8, 8), creamPalaceMat);
+          tower.position.set(tx, 5.4, tz);
+          setShadows(tower, true, true);
           palaceGroup.add(tower);
 
-          var tDome = new THREE.Mesh(new THREE.SphereGeometry(3.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), goldMat);
-          tDome.position.set(tx, 8.6, tz);
+          var tRing = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 3.6, 0.75, 8), goldMat);
+          tRing.position.set(tx, 9.5, tz);
+          palaceGroup.add(tRing);
+
+          var tDome = new THREE.Mesh(towerDomeGeo, goldMat);
+          tDome.position.set(tx, 9.85, tz);
+          setShadows(tDome, true, true);
           palaceGroup.add(tDome);
+
+          var tTip = new THREE.Mesh(smallKalasamGeo, brightGoldMat);
+          tTip.position.set(tx, 14.1, tz);
+          palaceGroup.add(tTip);
         }
 
-        // Grand Front Raja Gatehouse Archway (z = 66)
-        var gateLeftPillar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 8.2, 3.6), marbleMat);
-        gateLeftPillar.position.set(-12, 4.1, 66);
-        palaceGroup.add(gateLeftPillar);
+        // 9. Grand Triumphal Raja Gatehouse Archway (z = 66) with Twin Turrets & Open Iron-Gold Gates
+        addBox(4.8, 9.4, 4.8, -12.8, 4.85, 66, creamPalaceMat, true, true);
+        addBox(4.8, 9.4, 4.8, 12.8, 4.85, 66, creamPalaceMat, true, true);
+        addBox(5.6, 0.72, 5.6, -12.8, 9.85, 66, goldMat, true, true);
+        addBox(5.6, 0.72, 5.6, 12.8, 9.85, 66, goldMat, true, true);
 
-        var gateRightPillar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 8.2, 3.6), marbleMat);
-        gateRightPillar.position.set(12, 4.1, 66);
-        palaceGroup.add(gateRightPillar);
+        // Gatehouse Mini Lotus Domes on Flanking Gate Towers
+        var glDome = new THREE.Mesh(chhatriDomeGeo, goldMat);
+        glDome.position.set(-12.8, 10.2, 66);
+        setShadows(glDome, true, true);
+        palaceGroup.add(glDome);
+        var grDome = new THREE.Mesh(chhatriDomeGeo, goldMat);
+        grDome.position.set(12.8, 10.2, 66);
+        setShadows(grDome, true, true);
+        palaceGroup.add(grDome);
 
-        var gateArch = new THREE.Mesh(new THREE.BoxGeometry(28, 2.6, 4.2), goldMat);
-        gateArch.position.set(0, 8.6, 66);
-        palaceGroup.add(gateArch);
+        // Grand Gatehouse Entablature & Arch Header
+        addBox(27.2, 2.8, 4.4, 0, 9.2, 66, warmSandMat, true, true);
+        addBox(28.4, 0.68, 5.0, 0, 10.85, 66, goldMat, true, true);
+        addBox(28.4, 0.45, 4.8, 0, 7.8, 66, terracottaAccentMat, true, true);
 
-        var gatePlaque = new THREE.Mesh(new THREE.BoxGeometry(18, 3.2, 0.5), royalSignMat);
-        gatePlaque.position.set(0, 8.8, 68.2);
+        // Gatehouse Royal Crest Plaque
+        addBox(19.2, 3.6, 0.45, 0, 9.3, 68.3, goldMat, false, false);
+        var gatePlaque = new THREE.Mesh(new THREE.BoxGeometry(18.4, 3.1, 0.55), royalSignMat);
+        gatePlaque.position.set(0, 9.3, 68.38);
         palaceGroup.add(gatePlaque);
 
-        // 6 Uniformed Royal Guards with Rifles & Red Laser Sights
+        // Ornate Open Wrought-Iron & Gold Double Palace Gates (swung inward welcoming visitors)
+        var gateLeafGeo = new THREE.BoxGeometry(8.6, 5.4, 0.25);
+        var leftGateLeaf = new THREE.Mesh(gateLeafGeo, darkBronzeMat);
+        leftGateLeaf.position.set(-10.0, 3.0, 61.8);
+        leftGateLeaf.rotation.y = Math.PI * 0.44;
+        palaceGroup.add(leftGateLeaf);
+
+        var rightGateLeaf = new THREE.Mesh(gateLeafGeo, darkBronzeMat);
+        rightGateLeaf.position.set(10.0, 3.0, 61.8);
+        rightGateLeaf.rotation.y = -Math.PI * 0.44;
+        palaceGroup.add(rightGateLeaf);
+
+        // Gatehouse Glowing Lanterns
+        var glBulbL = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), streetLampBulbMat);
+        glBulbL.position.set(-12.8, 6.8, 68.7);
+        palaceGroup.add(glBulbL);
+        var glBulbR = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), streetLampBulbMat);
+        glBulbR.position.set(12.8, 6.8, 68.7);
+        palaceGroup.add(glBulbR);
+
+        // 10. 6 Uniformed Royal Guards with Ceremonial Tunics, Rifles & Red Laser Sights
         var guardPositions = [
-          [-14.5, 68.5], [14.5, 68.5],
-          [-9.5, 19.5], [9.5, 19.5],
-          [-62, 62], [62, 62]
+          [-16.2, 69.2], [16.2, 69.2],
+          [-11.5, 21.8], [11.5, 21.8],
+          [-61.5, 61.5], [61.5, 61.5]
         ];
-        var uniformMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-        var capMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
-        var rifleMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
-        var laserMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        var uniformMat = new THREE.MeshStandardMaterial({ color: 0x162238, roughness: 0.65 });
+        var capMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 });
+        var skinMat = new THREE.MeshStandardMaterial({ color: 0xd99b6c, roughness: 0.72 });
+        var rifleMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.35, metalness: 0.65 });
+        var laserMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.72 });
         laserLines = [];
 
         for (var g = 0; g < guardPositions.length; g++) {
           var gx = guardPositions[g][0];
           var gz = guardPositions[g][1];
           var guard = new THREE.Group();
-          guard.position.set(gx, 0.35, gz);
+          guard.position.set(gx, 0.38, gz);
 
-          var body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.9, 8), uniformMat);
-          body.position.y = 1.05;
+          var legs = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.95, 8), darkBronzeMat);
+          legs.position.y = 0.48;
+          guard.add(legs);
+
+          var body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 1.05, 8), uniformMat);
+          body.position.y = 1.42;
+          setShadows(body, true, false);
           guard.add(body);
 
-          var head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
-          head.position.y = 2.25;
+          var sash = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.48), goldMat);
+          sash.position.y = 1.85;
+          guard.add(sash);
+
+          var head = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 8), skinMat);
+          head.position.y = 2.24;
           guard.add(head);
 
-          var beret = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.16, 8), capMat);
-          beret.position.y = 2.52;
+          var beret = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.18, 10), capMat);
+          beret.position.y = 2.50;
           guard.add(beret);
 
-          var rifle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.35), rifleMat);
-          rifle.position.set(0.36, 1.45, 0.45);
+          var rifle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 1.4), rifleMat);
+          rifle.position.set(0.38, 1.48, 0.45);
           guard.add(rifle);
 
-          var laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 12, 6), laserMat);
+          var laserBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 11.5, 6), laserMat);
           laserBeam.rotation.x = Math.PI / 2;
-          laserBeam.position.set(0.36, 1.45, 7.0);
+          laserBeam.position.set(0.38, 1.48, 6.8);
           guard.add(laserBeam);
           laserLines.push(laserBeam);
 
           palaceGroup.add(guard);
         }
 
-        // 6 Detailed Multi-Part Luxury Cars & Escort SUVs in Palace Forecourt
+        // 11. 6 Detailed Glossy PBR Luxury Cars & Escort SUVs in Palace Forecourt
         var fleetSpecs = [
-          { x: 24, z: 32, color: 0x0f172a, suv: true },
-          { x: 31, z: 32, color: 0xf8fafc, suv: false },
-          { x: 38, z: 32, color: 0xb91c1c, suv: false },
-          { x: 24, z: 48, color: 0x0f172a, suv: true },
-          { x: 31, z: 48, color: 0xd97706, suv: false },
-          { x: -42, z: 48, color: 0x1e293b, suv: true }
+          { x: 22, z: 33, color: 0x111827, suv: true, rot: -0.15 },
+          { x: 30, z: 33, color: 0xf8fafc, suv: false, rot: -0.15 },
+          { x: 38, z: 33, color: 0x991b1b, suv: false, rot: -0.15 },
+          { x: 22, z: 48, color: 0x0f172a, suv: true, rot: -0.15 },
+          { x: 30, z: 48, color: 0xc27803, suv: false, rot: -0.15 },
+          { x: -45, z: 48, color: 0x1e293b, suv: true, rot: 0.2 }
         ];
         for (var f = 0; f < fleetSpecs.length; f++) {
           var spec = fleetSpecs[f];
           var carMesh = buildDetailedVehicleMesh(spec.color, spec.suv ? "suv" : "sedan");
-          carMesh.position.set(spec.x, 0.36, spec.z);
+          carMesh.position.set(spec.x, 0.42, spec.z);
+          carMesh.rotation.y = spec.rot || 0;
           palaceGroup.add(carMesh);
         }
 
-        // Rooftop VIP Helipad & Animated Helicopter on Right Wing Roof (x = 34, y = 8.75, z = -12)
+        // 12. Illuminated Rooftop VIP Helipad & Sculpted Helicopter on Right Wing Roof (x = 36, y = 10.26, z = -12)
+        var hx = 36;
+        var hy = 10.26;
+        var hz = -12;
+        var helipadMat = new THREE.MeshStandardMaterial({
+          map: texHelipad,
+          roughness: 0.68,
+          metalness: 0.1
+        });
         var helipad = new THREE.Mesh(
-          new THREE.CylinderGeometry(7.2, 7.2, 0.25, 20),
-          new THREE.MeshLambertMaterial({ color: 0x1e293b })
+          new THREE.CylinderGeometry(8.0, 8.3, 0.34, 24),
+          [darkBronzeMat, helipadMat, darkBronzeMat]
         );
-        helipad.position.set(34, 8.88, -12);
+        helipad.position.set(hx, hy + 0.17, hz);
+        setShadows(helipad, false, true);
         palaceGroup.add(helipad);
 
-        var heliRing = new THREE.Mesh(
-          new THREE.RingGeometry(5.6, 6.4, 20),
-          brightGoldMat
-        );
-        heliRing.rotation.x = -Math.PI / 2;
-        heliRing.position.set(34, 9.02, -12);
-        palaceGroup.add(heliRing);
+        // 8 Perimeter Amber Helipad Guide Lights
+        for (var hl = 0; hl < 8; hl++) {
+          var angH = (hl / 8) * Math.PI * 2;
+          var padLight = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 6), streetLampBulbMat);
+          padLight.position.set(hx + Math.cos(angH) * 7.6, hy + 0.42, hz + Math.sin(angH) * 7.6);
+          palaceGroup.add(padLight);
+        }
 
         var heliGroup = new THREE.Group();
-        heliGroup.position.set(34, 9.05, -12);
+        heliGroup.position.set(hx, hy + 0.36, hz);
+        heliGroup.rotation.y = -0.35;
 
-        var fuselage = new THREE.Mesh(
-          new THREE.BoxGeometry(2.6, 2.0, 5.4),
-          new THREE.MeshLambertMaterial({ color: 0x0f172a })
-        );
-        fuselage.position.y = 1.45;
+        var heliBodyMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.22, metalness: 0.65 });
+        var heliGlassMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0c4a6e,
+          emissiveIntensity: 0.35,
+          roughness: 0.08,
+          metalness: 0.85
+        });
+
+        var fuselage = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.0, 5.2), heliBodyMat);
+        fuselage.position.set(0, 1.55, 0);
+        setShadows(fuselage, true, false);
         heliGroup.add(fuselage);
 
-        var cockpit = new THREE.Mesh(
-          new THREE.BoxGeometry(2.3, 1.3, 1.8),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        );
-        cockpit.position.set(0, 1.5, 2.8);
-        heliGroup.add(cockpit);
+        var noseCone = new THREE.Mesh(new THREE.SphereGeometry(1.32, 12, 10), heliGlassMat);
+        noseCone.scale.set(0.96, 0.74, 1.25);
+        noseCone.position.set(0, 1.48, 2.45);
+        heliGroup.add(noseCone);
 
-        var tailBoom = new THREE.Mesh(
-          new THREE.BoxGeometry(0.65, 0.65, 4.8),
-          goldMat
-        );
-        tailBoom.position.set(0, 1.65, -4.6);
+        var goldStripe = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.32, 4.9), brightGoldMat);
+        goldStripe.position.set(0, 1.25, -0.05);
+        heliGroup.add(goldStripe);
+
+        var tailBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.56, 5.4, 8), heliBodyMat);
+        tailBoom.rotation.x = Math.PI / 2;
+        tailBoom.position.set(0, 1.75, -5.0);
         heliGroup.add(tailBoom);
 
-        var skidLeft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 5.0), goldMat);
-        skidLeft.position.set(-1.15, 0.15, 0.2);
-        heliGroup.add(skidLeft);
+        var tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.85, 1.1), goldMat);
+        tailFin.position.set(0, 2.35, -7.2);
+        heliGroup.add(tailFin);
 
-        var skidRight = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 5.0), goldMat);
-        skidRight.position.set(1.15, 0.15, 0.2);
+        var skidLeft = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 5.4), goldMat);
+        skidLeft.position.set(-1.25, 0.14, 0.2);
+        heliGroup.add(skidLeft);
+        var skidRight = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 5.4), goldMat);
+        skidRight.position.set(1.25, 0.14, 0.2);
         heliGroup.add(skidRight);
 
-        heliMainRotor = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.12, 0.42), brightGoldMat);
-        heliMainRotor.position.set(0, 2.75, 0);
+        var rotorMast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.34, 0.75, 8), darkBronzeMat);
+        rotorMast.position.set(0, 2.8, 0);
+        heliGroup.add(rotorMast);
+
+        heliMainRotor = new THREE.Group();
+        heliMainRotor.position.set(0, 3.15, 0);
+        var blade1 = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.10, 0.42), brightGoldMat);
+        var blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 12.2), brightGoldMat);
+        heliMainRotor.add(blade1);
+        heliMainRotor.add(blade2);
         heliGroup.add(heliMainRotor);
 
         heliTailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.24), brightGoldMat);
-        heliTailRotor.position.set(0.45, 1.85, -6.8);
+        heliTailRotor.position.set(0.32, 2.05, -7.3);
         heliGroup.add(heliTailRotor);
 
-        heliStrobe = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-        heliStrobe.position.set(0, 2.35, -6.8);
+        heliStrobe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        heliStrobe.position.set(0, 3.35, -7.2);
         heliGroup.add(heliStrobe);
 
         palaceGroup.add(heliGroup);
       }
 
       // =========================================================================
-      // 8. MULTI-PART VEHICLES, CITY AVENUES, OUTER LANDMARKS & TRAFFIC
+      // 8. MULTI-PART PBR VEHICLES, 3D CITY INFRASTRUCTURE, LANDMARKS & SKYLINE
       // =========================================================================
       function buildDetailedVehicleMesh(bodyHex, kind) {
         var g = new THREE.Group();
-        var bodyMat = new THREE.MeshLambertMaterial({ color: bodyHex });
-        var glassMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-        var tireMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
-        var headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+        var bodyMat = new THREE.MeshStandardMaterial({
+          color: bodyHex,
+          roughness: 0.24,
+          metalness: 0.48
+        });
+        var glassMat = new THREE.MeshStandardMaterial({
+          color: 0x162436,
+          roughness: 0.08,
+          metalness: 0.82
+        });
+        var tireMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.85, metalness: 0.05 });
+        var rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.28, metalness: 0.85 });
+        var headMat = new THREE.MeshBasicMaterial({ color: 0xfff8c9 });
         var tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+        if (kind === "auto") {
+          // Iconic South Indian Yellow-and-Dark-Green Auto-Rickshaw
+          var autoGreen = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.35, metalness: 0.3 });
+          var autoYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.2 });
+          var lower = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.78, 2.55), autoGreen);
+          lower.position.y = 0.68;
+          g.add(lower);
+          var canopy = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.86, 2.15), autoYellow);
+          canopy.position.set(0, 1.48, -0.1);
+          g.add(canopy);
+          var windshield = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.56, 0.12), glassMat);
+          windshield.position.set(0, 1.38, 1.02);
+          g.add(windshield);
+          var head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 8), headMat);
+          head.rotation.x = Math.PI / 2;
+          head.position.set(0, 0.72, 1.30);
+          g.add(head);
+          var wPos = [[0, 0.32, 0.98], [-0.72, 0.32, -0.82], [0.72, 0.32, -0.82]];
+          for (var aw = 0; aw < wPos.length; aw++) {
+            var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 8), tireMat);
+            wh.rotation.z = Math.PI / 2;
+            wh.position.set(wPos[aw][0], wPos[aw][1], wPos[aw][2]);
+            g.add(wh);
+          }
+          return g;
+        }
 
         var isBus = kind === "bus";
         var isSuv = kind === "suv";
-        var w = isBus ? 2.6 : 2.1;
-        var l = isBus ? 7.8 : (isSuv ? 4.8 : 4.4);
-        var h1 = isBus ? 2.4 : (isSuv ? 1.05 : 0.85);
+        var w = isBus ? 2.65 : 2.12;
+        var l = isBus ? 8.2 : (isSuv ? 4.9 : 4.55);
+        var h1 = isBus ? 2.45 : (isSuv ? 1.02 : 0.82);
 
         var chassis = new THREE.Mesh(new THREE.BoxGeometry(w, h1, l), bodyMat);
-        chassis.position.y = 0.45 + h1 / 2;
+        chassis.position.y = 0.44 + h1 / 2;
+        setShadows(chassis, true, false);
         g.add(chassis);
 
         if (!isBus) {
-          var cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, isSuv ? 0.85 : 0.72, l * 0.56), glassMat);
-          cabin.position.set(0, 0.45 + h1 + (isSuv ? 0.38 : 0.32), -0.15);
+          var roofTop = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.14, l * 0.50), bodyMat);
+          roofTop.position.set(0, 0.44 + h1 + (isSuv ? 0.76 : 0.64), -0.18);
+          g.add(roofTop);
+
+          var cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, isSuv ? 0.74 : 0.62, l * 0.54), glassMat);
+          cabin.position.set(0, 0.44 + h1 + (isSuv ? 0.36 : 0.30), -0.18);
           g.add(cabin);
         } else {
-          var busWindows = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.9, l * 0.86), glassMat);
-          busWindows.position.set(0, 1.95, 0);
+          var busWindows = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.92, l * 0.86), glassMat);
+          busWindows.position.set(0, 1.98, 0.12);
           g.add(busWindows);
+          var busStripe = new THREE.Mesh(new THREE.BoxGeometry(w * 1.03, 0.24, l * 0.98), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }));
+          busStripe.position.set(0, 1.18, 0);
+          g.add(busStripe);
         }
 
-        var hlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.12), headMat);
-        hlLeft.position.set(-w * 0.32, 0.78, l / 2 + 0.04);
+        var hlLeft = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.12), headMat);
+        hlLeft.position.set(-w * 0.32, 0.78, l / 2 + 0.03);
         g.add(hlLeft);
-
-        var hlRight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.12), headMat);
-        hlRight.position.set(w * 0.32, 0.78, l / 2 + 0.04);
+        var hlRight = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.12), headMat);
+        hlRight.position.set(w * 0.32, 0.78, l / 2 + 0.03);
         g.add(hlRight);
 
-        var tl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.2, 0.12), tailMat);
-        tl.position.set(0, 0.82, -l / 2 - 0.04);
+        var tl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.84, 0.20, 0.12), tailMat);
+        tl.position.set(0, 0.82, -l / 2 - 0.03);
         g.add(tl);
 
-        var wheelZ = isBus ? [-2.5, 2.5] : [-1.4, 1.4];
-        var wheelX = [-w * 0.48, w * 0.48];
+        var wheelZ = isBus ? [-2.6, 2.6] : [-1.42, 1.42];
+        var wheelX = [-w * 0.49, w * 0.49];
         for (var wz = 0; wz < wheelZ.length; wz++) {
           for (var wx = 0; wx < wheelX.length; wx++) {
             var wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 10), tireMat);
             wheel.rotation.z = Math.PI / 2;
             wheel.position.set(wheelX[wx], 0.42, wheelZ[wz]);
             g.add(wheel);
+
+            var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.34, 8), rimMat);
+            hub.rotation.z = Math.PI / 2;
+            hub.position.set(wheelX[wx], 0.42, wheelZ[wz]);
+            g.add(hub);
           }
         }
         return g;
       }
 
       function buildCityRoadsLandmarksAndTraffic() {
-        // Vast Lush Green City Terrain
+        // 1. Vast Textured Lush Urban City Ground Terrain
         var terrain = new THREE.Mesh(
-          new THREE.PlaneGeometry(2400, 2400),
-          new THREE.MeshLambertMaterial({ color: 0x155e3c })
+          new THREE.PlaneGeometry(3000, 3000),
+          new THREE.MeshStandardMaterial({
+            map: texGrass,
+            color: 0xc2d8b4,
+            roughness: 0.92,
+            metalness: 0.0
+          })
         );
         terrain.rotation.x = -Math.PI / 2;
         terrain.position.y = 0;
+        setShadows(terrain, false, true);
         groundGroup.add(terrain);
 
-        // Clean Asphalt Ring Road (±96) & Outer City Avenue Grid
-        var roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-        var stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-        var avenues = [-396, -324, -252, -180, -96, 96, 180, 252, 324, 396];
+        // 2. Textured Asphalt City Road Network, Sidewalks, Curbs & Crosswalks
+        var sidewalkMat = new THREE.MeshStandardMaterial({
+          color: 0xb6bec9,
+          roughness: 0.84,
+          metalness: 0.02
+        });
+        var roadCurbMat = new THREE.MeshStandardMaterial({
+          color: 0x8c96a4,
+          roughness: 0.78
+        });
+
+        function makeRoadMat(repX, repY, rotated) {
+          var t = texAsphalt.clone();
+          t.needsUpdate = true;
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(repX, repY);
+          if (rotated) {
+            t.center.set(0.5, 0.5);
+            t.rotation = Math.PI / 2;
+          }
+          t.anisotropy = maxAniso;
+          return new THREE.MeshStandardMaterial({
+            map: t,
+            roughness: 0.82,
+            metalness: 0.04
+          });
+        }
+
+        var avenues = [-828, -756, -684, -612, -540, -468, -396, -324, -252, -180, -96, 96, 180, 252, 324, 396, 468, 540, 612, 684, 756, 828];
+        var ringRoadMatV = makeRoadMat(1, 14, false);
+        var ringRoadMatH = makeRoadMat(1, 14, true);
+        var cityRoadMatV = makeRoadMat(1, 92, false);
+        var cityRoadMatH = makeRoadMat(1, 92, true);
 
         for (var i = 0; i < avenues.length; i++) {
           var pos = avenues[i];
-          var isRing = Math.abs(pos) === 96;
-          var len = isRing ? 206 : 920;
+          var absPos = Math.abs(pos);
+          var isRing = absPos === 96;
+          var len = isRing ? 208 : 1720;
 
-          var hRoad = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, 14), roadMat);
-          hRoad.position.set(0, 0.07, pos);
+          // Sidewalk apron under primary avenues (within ±396) so curbs pop cleanly
+          if (absPos <= 396) {
+            var swH = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, 19.2), sidewalkMat);
+            swH.position.set(0, 0.05, pos);
+            setShadows(swH, false, true);
+            roadsGroup.add(swH);
+
+            var swV = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.14, len), sidewalkMat);
+            swV.position.set(pos, 0.05, 0);
+            setShadows(swV, false, true);
+            roadsGroup.add(swV);
+          }
+
+          var hRoad = new THREE.Mesh(new THREE.BoxGeometry(len, 0.16, 14.4), isRing ? ringRoadMatH : cityRoadMatH);
+          hRoad.position.set(0, 0.08, pos);
+          setShadows(hRoad, false, true);
           roadsGroup.add(hRoad);
 
-          var hStripe = new THREE.Mesh(new THREE.BoxGeometry(len - 4, 0.16, 0.45), stripeMat);
-          hStripe.position.set(0, 0.08, pos);
-          roadsGroup.add(hStripe);
-
-          var vRoad = new THREE.Mesh(new THREE.BoxGeometry(14, 0.14, len), roadMat);
-          vRoad.position.set(pos, 0.07, 0);
+          var vRoad = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.16, len), isRing ? ringRoadMatV : cityRoadMatV);
+          vRoad.position.set(pos, 0.08, 0);
+          setShadows(vRoad, false, true);
           roadsGroup.add(vRoad);
-
-          var vStripe = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, len - 4), stripeMat);
-          vStripe.position.set(pos, 0.08, 0);
-          roadsGroup.add(vStripe);
         }
 
-        // Clean Asphalt Front Approach Avenue (x = 0, z = 96..340 — NO red carpet on public road)
-        var frontAve = new THREE.Mesh(new THREE.BoxGeometry(18, 0.15, 244), roadMat);
-        frontAve.position.set(0, 0.075, 218);
+        // Grand South Approach Boulevard (x = 0, z = 96..340) with Sidewalks, Median & Palm Avenue
+        var frontSw = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.15, 246), sidewalkMat);
+        frontSw.position.set(0, 0.06, 218);
+        setShadows(frontSw, false, true);
+        roadsGroup.add(frontSw);
+
+        var frontAveMat = makeRoadMat(1, 18, false);
+        var frontAve = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.17, 244), frontAveMat);
+        frontAve.position.set(0, 0.09, 218);
+        setShadows(frontAve, false, true);
         roadsGroup.add(frontAve);
 
-        var frontAveDivider = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.17, 240), stripeMat);
-        frontAveDivider.position.set(0, 0.085, 218);
-        roadsGroup.add(frontAveDivider);
+        // Central Landscaped Boulevard Median (z = 114..326)
+        var medianCurb = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.34, 210), roadCurbMat);
+        medianCurb.position.set(0, 0.22, 220);
+        roadsGroup.add(medianCurb);
+        var medianTurf = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.38, 208), new THREE.MeshStandardMaterial({ color: 0x2e7d3b, roughness: 0.85 }));
+        medianTurf.position.set(0, 0.24, 220);
+        roadsGroup.add(medianTurf);
 
-        // Outer City Landmarks (Far from Central Royal Island)
+        // Instanced Zebra Crosswalks at Inner City Intersections
+        var crossCoords = [];
+        var innerAves = [-252, -180, -96, 96, 180, 252];
+        for (var cx = 0; cx < innerAves.length; cx++) {
+          for (var cz = 0; cz < innerAves.length; cz++) {
+            if (Math.abs(innerAves[cx]) === 96 && Math.abs(innerAves[cz]) === 96) {
+              crossCoords.push([innerAves[cx], innerAves[cz]]);
+            } else if (Math.abs(innerAves[cx]) >= 180 && Math.abs(innerAves[cz]) >= 180) {
+              crossCoords.push([innerAves[cx], innerAves[cz]]);
+            }
+          }
+        }
+        var cwStripeGeo = new THREE.BoxGeometry(0.8, 0.04, 3.2);
+        var cwMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.7 });
+        var instCw = new THREE.InstancedMesh(cwStripeGeo, cwMat, crossCoords.length * 10);
+        var cwDummy = new THREE.Object3D();
+        var cwIdx = 0;
+        for (var cwi = 0; cwi < crossCoords.length; cwi++) {
+          var ix = crossCoords[cwi][0];
+          var iz = crossCoords[cwi][1];
+          for (var stp = -2; stp <= 2; stp++) {
+            cwDummy.position.set(ix + stp * 2.1, 0.18, iz + 9.2);
+            cwDummy.rotation.set(0, 0, 0);
+            cwDummy.updateMatrix();
+            instCw.setMatrixAt(cwIdx++, cwDummy.matrix);
+
+            cwDummy.position.set(ix + 9.2, 0.18, iz + stp * 2.1);
+            cwDummy.rotation.set(0, Math.PI / 2, 0);
+            cwDummy.updateMatrix();
+            instCw.setMatrixAt(cwIdx++, cwDummy.matrix);
+          }
+        }
+        instCw.count = cwIdx;
+        instCw.instanceMatrix.needsUpdate = true;
+        roadsGroup.add(instCw);
+
+        // 3. Instanced Urban Streetlights along Royal Ring Road, Front Boulevard & Major Avenues
+        var lampSpots = [];
+        // Along Royal Ring Road perimeter
+        for (var rl = -84; rl <= 84; rl += 28) {
+          lampSpots.push([rl, -104, 0]);
+          lampSpots.push([rl, 104, Math.PI]);
+          lampSpots.push([-104, rl, Math.PI / 2]);
+          lampSpots.push([104, rl, -Math.PI / 2]);
+        }
+        // Along Grand South Approach Boulevard
+        for (var bz = 118; bz <= 326; bz += 26) {
+          lampSpots.push([-11.2, bz, Math.PI / 2]);
+          lampSpots.push([11.2, bz, -Math.PI / 2]);
+        }
+        // Along ±180 & ±252 City Avenues
+        var litAves = [-252, -180, 180, 252];
+        for (var la = 0; la < litAves.length; la++) {
+          var ap = litAves[la];
+          for (var al = -300; al <= 300; al += 48) {
+            if (Math.abs(al) < 120 && Math.abs(ap) < 120) continue;
+            lampSpots.push([ap + 8.6, al, -Math.PI / 2]);
+            lampSpots.push([al, ap + 8.6, Math.PI]);
+          }
+        }
+
+        var lampPoleGeo = mergeStaticGeometries([
+          makeCylPart(0.12, 0.20, 6.2, 6, 0, 3.1, 0),
+          makeBoxPart(1.6, 0.14, 0.14, 0.75, 6.1, 0)
+        ]);
+        var lampHeadGeo = makeBoxPart(0.75, 0.22, 0.42, 1.45, 5.95, 0);
+        var lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.45, metalness: 0.72 });
+
+        var instLampPoles = new THREE.InstancedMesh(lampPoleGeo, lampPoleMat, lampSpots.length);
+        var instLampBulbs = new THREE.InstancedMesh(lampHeadGeo, streetLampBulbMat, lampSpots.length);
+        var lDummy = new THREE.Object3D();
+        for (var ls = 0; ls < lampSpots.length; ls++) {
+          lDummy.position.set(lampSpots[ls][0], 0.1, lampSpots[ls][1]);
+          lDummy.rotation.set(0, lampSpots[ls][2], 0);
+          lDummy.scale.set(1, 1, 1);
+          lDummy.updateMatrix();
+          instLampPoles.setMatrixAt(ls, lDummy.matrix);
+          instLampBulbs.setMatrixAt(ls, lDummy.matrix);
+        }
+        instLampPoles.instanceMatrix.needsUpdate = true;
+        instLampBulbs.instanceMatrix.needsUpdate = true;
+        decorGroup.add(instLampPoles);
+        decorGroup.add(instLampBulbs);
+
+        // 4. Upgraded Iconic 3D City Landmarks (Detailed Architectural Compositions)
         var landmarkDefs = [
-          { id: "hq", x: -216, z: -216, title: "🏗️ Constructor HQ", subtitle: "Sheru Bhai Village Urban Planning & Engineering Hub", color: 0xf59e0b },
-          { id: "tea", x: 216, z: -216, title: "☕ Bhai Tea Kadai", subtitle: "24/7 Ginger Tea, Vada & Follower Hangout Spot", color: 0x10b981 },
-          { id: "talkies", x: -216, z: 216, title: "🎬 Sheru Talkies", subtitle: "Grand Mass Cinema & Premiere Multiplex", color: 0xec4899 }
+          { id: "hq", x: -216, z: -216, title: "🏗️ Constructor HQ", subtitle: "Sheru Bhai City Urban Planning & Engineering Tower", color: 0xd97706 },
+          { id: "tea", x: 216, z: -216, title: "☕ Bhai Tea Kadai", subtitle: "24/7 Heritage Ginger Tea, Vada & City Hangout Corner", color: 0x059669 },
+          { id: "talkies", x: -216, z: 216, title: "🎬 Sheru Talkies", subtitle: "Grand Art Deco Cinema & Premiere Multiplex", color: 0xdb2777 }
         ];
         landmarks = landmarkDefs;
+
+        var lmStoneMat = new THREE.MeshStandardMaterial({ map: texStonePlinth, color: 0xd8dde4, roughness: 0.75 });
+        var lmGlassMat = new THREE.MeshStandardMaterial({
+          map: texWindowPane,
+          color: 0x7dd3fc,
+          emissive: 0x0ea5e9,
+          emissiveIntensity: 0.28,
+          roughness: 0.12,
+          metalness: 0.75
+        });
+        var lmDarkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 });
+        var lmGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.78 });
 
         for (var l = 0; l < landmarkDefs.length; l++) {
           var lm = landmarkDefs[l];
@@ -1213,74 +2340,267 @@
           bGroup.position.set(lm.x, 0, lm.z);
           bGroup.userData = { landmark: lm };
 
-          var pad = new THREE.Mesh(new THREE.BoxGeometry(30, 0.4, 30), new THREE.MeshLambertMaterial({ color: 0x334155 }));
-          pad.position.y = 0.2;
+          // Paved civic plaza pad
+          var pad = new THREE.Mesh(new THREE.BoxGeometry(34, 0.45, 34), lmStoneMat);
+          pad.position.y = 0.22;
+          setShadows(pad, false, true);
           bGroup.add(pad);
 
-          var body = new THREE.Mesh(new THREE.BoxGeometry(22, 10, 18), new THREE.MeshLambertMaterial({ color: lm.color }));
-          body.position.y = 5.2;
-          bGroup.add(body);
+          if (lm.id === "hq") {
+            // Modern Multi-Story Glass & Concrete Engineering Tower + Rooftop Tower Crane
+            var hqBase = new THREE.Mesh(new THREE.BoxGeometry(24, 6.0, 20), new THREE.MeshStandardMaterial({ map: texStucco, color: 0xe2e8f0, roughness: 0.55 }));
+            hqBase.position.y = 3.45;
+            setShadows(hqBase, true, true);
+            bGroup.add(hqBase);
 
-          var roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 20), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
-          roof.position.y = 10.8;
-          bGroup.add(roof);
+            var hqTower = new THREE.Mesh(new THREE.BoxGeometry(17, 16.5, 14), lmGlassMat);
+            hqTower.position.set(0, 14.5, -1);
+            setShadows(hqTower, true, true);
+            bGroup.add(hqTower);
 
-          var signTex = createLabelTexture(lm.title, "SHERU BHAI VILLAGE", "#090d16", "#38bdf8", "#ffffff");
-          var signMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(18, 3.8, 0.5),
-            new THREE.MeshBasicMaterial({ map: signTex })
-          );
-          signMesh.position.set(0, 7.6, 9.3);
-          bGroup.add(signMesh);
+            // Architectural concrete slab bands
+            for (var fl = 0; fl < 4; fl++) {
+              var slab = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.55, 15.2), lmDarkSteelMat);
+              slab.position.set(0, 8.2 + fl * 4.2, -1);
+              bGroup.add(slab);
+            }
+            // Rooftop Yellow Tower Crane
+            var craneMast = new THREE.Mesh(new THREE.BoxGeometry(1.1, 10.5, 1.1), lmGoldMat);
+            craneMast.position.set(4.5, 27.5, -1);
+            bGroup.add(craneMast);
+            var craneJib = new THREE.Mesh(new THREE.BoxGeometry(15.5, 0.85, 0.85), lmGoldMat);
+            craneJib.position.set(-0.5, 32.0, -1);
+            bGroup.add(craneJib);
+            var craneCable = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 7.5, 6), lmDarkSteelMat);
+            craneCable.position.set(-6.5, 28.0, -1);
+            bGroup.add(craneCable);
+
+            var hqSignTex = createLabelTexture(lm.title, "URBAN ENGINEERING TOWER", "#0f172a", "#f59e0b", "#fde047");
+            var hqSign = new THREE.Mesh(new THREE.BoxGeometry(18, 3.8, 0.5), new THREE.MeshStandardMaterial({ map: hqSignTex, roughness: 0.3 }));
+            hqSign.position.set(0, 7.2, 10.3);
+            bGroup.add(hqSign);
+          } else if (lm.id === "tea") {
+            // Heritage South Indian Tea Kadai with Mangalore Tiled Roof, Awning & Outdoor Tables
+            var shopBody = new THREE.Mesh(new THREE.BoxGeometry(20, 6.2, 14), new THREE.MeshStandardMaterial({ map: texStucco, color: 0xfef3c7, roughness: 0.6 }));
+            shopBody.position.set(0, 3.5, -2.5);
+            setShadows(shopBody, true, true);
+            bGroup.add(shopBody);
+
+            var teaRoof = new THREE.Mesh(makeHipRoofPart(23.5, 4.4, 17.5, 0, 8.8, -2.5), new THREE.MeshStandardMaterial({ map: texRoofTile, color: 0xb84a27, roughness: 0.65 }));
+            setShadows(teaRoof, true, true);
+            bGroup.add(teaRoof);
+
+            // Front striped shop awning & warm glowing counter window
+            var awning = new THREE.Mesh(new THREE.BoxGeometry(19, 0.35, 5.2), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.6 }));
+            awning.position.set(0, 4.7, 6.8);
+            awning.rotation.x = 0.22;
+            bGroup.add(awning);
+
+            var counterGlow = new THREE.Mesh(new THREE.BoxGeometry(12, 2.4, 0.4), palaceWindowMat);
+            counterGlow.position.set(0, 2.8, 4.6);
+            bGroup.add(counterGlow);
+
+            // Outdoor tea tables & wooden benches
+            var tblX = [-6, 0, 6];
+            for (var tb = 0; tb < tblX.length; tb++) {
+              var tbl = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 }));
+              tbl.position.set(tblX[tb], 1.45, 9.8);
+              bGroup.add(tbl);
+              var tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.0, 6), lmDarkSteelMat);
+              tLeg.position.set(tblX[tb], 0.95, 9.8);
+              bGroup.add(tLeg);
+            }
+
+            var teaSignTex = createLabelTexture(lm.title, "24/7 GINGER TEA & VADA", "#064e3b", "#34d399", "#fef08a");
+            var teaSign = new THREE.Mesh(new THREE.BoxGeometry(17.5, 3.6, 0.5), new THREE.MeshStandardMaterial({ map: teaSignTex, roughness: 0.3 }));
+            teaSign.position.set(0, 6.3, 6.4);
+            bGroup.add(teaSign);
+          } else {
+            // Grand Art Deco Cinema Palace ("Sheru Talkies") with Glowing Marquee & Fin Tower
+            var cineMain = new THREE.Mesh(new THREE.BoxGeometry(25, 11.5, 20), new THREE.MeshStandardMaterial({ map: texStucco, color: 0x2a1b3d, roughness: 0.5 }));
+            cineMain.position.set(0, 6.2, -1.5);
+            setShadows(cineMain, true, true);
+            bGroup.add(cineMain);
+
+            var cineCrown = new THREE.Mesh(new THREE.BoxGeometry(16, 4.2, 12), new THREE.MeshStandardMaterial({ color: 0xbe185d, roughness: 0.4 }));
+            cineCrown.position.set(0, 13.8, 1.5);
+            bGroup.add(cineCrown);
+
+            // Tall Vertical Neon Cinema Fin Tower
+            var finTower = new THREE.Mesh(new THREE.BoxGeometry(2.6, 17.5, 3.6), new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0x9d174d, emissiveIntensity: 0.55, roughness: 0.3 }));
+            finTower.position.set(0, 12.8, 9.2);
+            bGroup.add(finTower);
+
+            // Illuminated Front Marquee Canopy + Red Entry Carpet
+            var marquee = new THREE.Mesh(new THREE.BoxGeometry(21, 2.2, 5.2), lmGoldMat);
+            marquee.position.set(0, 5.6, 10.6);
+            bGroup.add(marquee);
+
+            var cineCarpet = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.08, 7.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85 }));
+            cineCarpet.position.set(0, 0.48, 12.2);
+            bGroup.add(cineCarpet);
+
+            var cineSignTex = createLabelTexture(lm.title, "GRAND PREMIERE MULTIPLEX", "#3b0764", "#f472b6", "#fde047");
+            var cineSign = new THREE.Mesh(new THREE.BoxGeometry(19.5, 3.8, 0.5), new THREE.MeshStandardMaterial({ map: cineSignTex, roughness: 0.25 }));
+            cineSign.position.set(0, 9.2, 8.8);
+            bGroup.add(cineSign);
+          }
 
           landmarksGroup.add(bGroup);
         }
 
-        // Batched Avenue Shade Trees (Single InstancedMesh Draw Call)
-        var treeCoords = [];
-        var treeLines = [-264, -240, -192, -168, 168, 192, 240, 264];
+        // 5. Realistic Multi-Part Instanced City Shade Trees & Boulevard Palms
+        var shadeCoords = [];
+        var treeLines = [-336, -312, -264, -240, -192, -168, 168, 192, 240, 264, 312, 336];
         for (var tx = 0; tx < treeLines.length; tx++) {
-          for (var tz = -260; tz <= 260; tz += 40) {
+          for (var tz = -340; tz <= 340; tz += 38) {
             if (!isOnRoadOrPlaza(treeLines[tx], tz)) {
-              treeCoords.push([treeLines[tx], tz]);
+              shadeCoords.push([treeLines[tx], tz]);
             }
           }
         }
-        var canopyGeo = new THREE.ConeGeometry(2.4, 5.6, 7);
-        var canopyMat = new THREE.MeshLambertMaterial({ color: 0x16a34a });
-        var instTrees = new THREE.InstancedMesh(canopyGeo, canopyMat, treeCoords.length);
-        var tDummy = new THREE.Object3D();
-        for (var ti = 0; ti < treeCoords.length; ti++) {
-          tDummy.position.set(treeCoords[ti][0], 3.4, treeCoords[ti][1]);
-          tDummy.updateMatrix();
-          instTrees.setMatrixAt(ti, tDummy.matrix);
+        // Extra boulevard median & ring-road palm positions (guaranteed on road/median or island edge)
+        var cityPalmCoords = [];
+        for (var mp = 122; mp <= 318; mp += 24) {
+          cityPalmCoords.push([0, mp]);
         }
-        instTrees.instanceMatrix.needsUpdate = true;
-        decorGroup.add(instTrees);
+        for (var rp = -74; rp <= 74; rp += 37) {
+          cityPalmCoords.push([rp, -86]);
+          cityPalmCoords.push([rp, 86]);
+          cityPalmCoords.push([-86, rp]);
+          cityPalmCoords.push([86, rp]);
+        }
 
-        // Moving Multi-Part Avenue Traffic
+        // Shade tree merged multi-sphere organic canopy + tapered trunk
+        var trunkGeo = makeCylPart(0.24, 0.38, 2.8, 7, 0, 1.4, 0);
+        var canopyPart1 = new THREE.IcosahedronGeometry(2.1, 1);
+        canopyPart1.translate(0, 3.8, 0);
+        var canopyPart2 = new THREE.IcosahedronGeometry(1.55, 1);
+        canopyPart2.translate(1.1, 3.2, 0.6);
+        var canopyPart3 = new THREE.IcosahedronGeometry(1.45, 1);
+        canopyPart3.translate(-1.05, 3.35, -0.55);
+        var multiCanopyGeo = mergeStaticGeometries([canopyPart1, canopyPart2, canopyPart3]);
+
+        var barkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.92 });
+        var leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 });
+        var leafGreens = [0x2d6a3e, 0x3b7d45, 0x265c36, 0x4b8744, 0x336e3b];
+
+        var instTrunks = new THREE.InstancedMesh(trunkGeo, barkMat, shadeCoords.length);
+        var instCanopies = new THREE.InstancedMesh(multiCanopyGeo, leafMat, shadeCoords.length);
+        setShadows(instCanopies, true, true);
+        var tDummy = new THREE.Object3D();
+        var tCol = new THREE.Color();
+        for (var ti = 0; ti < shadeCoords.length; ti++) {
+          var sc = 0.85 + ((ti * 19) % 35) * 0.01;
+          tDummy.position.set(shadeCoords[ti][0], 0, shadeCoords[ti][1]);
+          tDummy.rotation.set(0, (ti * 1.3) % 6.28, 0);
+          tDummy.scale.set(sc, sc * (0.92 + (ti % 4) * 0.06), sc);
+          tDummy.updateMatrix();
+          instTrunks.setMatrixAt(ti, tDummy.matrix);
+          instCanopies.setMatrixAt(ti, tDummy.matrix);
+          tCol.setHex(leafGreens[ti % leafGreens.length]);
+          instCanopies.setColorAt(ti, tCol);
+        }
+        instTrunks.instanceMatrix.needsUpdate = true;
+        instCanopies.instanceMatrix.needsUpdate = true;
+        if (instCanopies.instanceColor) instCanopies.instanceColor.needsUpdate = true;
+        decorGroup.add(instTrunks);
+        decorGroup.add(instCanopies);
+
+        // Instanced City Boulevard Palms
+        var cpTrunkGeo = makeCylPart(0.18, 0.34, 7.2, 7, 0, 3.6, 0);
+        var palmFronds = [];
+        for (var pf = 0; pf < 6; pf++) {
+          var pAng = (pf / 6) * Math.PI * 2;
+          var fg = new THREE.ConeGeometry(0.58, 3.6, 4);
+          fg.scale(1, 1, 0.25);
+          fg.rotateZ(1.05);
+          fg.rotateY(pAng);
+          fg.translate(Math.cos(pAng) * 1.45, 7.0, Math.sin(pAng) * 1.45);
+          palmFronds.push(fg);
+        }
+        var cpCrownGeo = mergeStaticGeometries(palmFronds);
+        var cpCrownMat = new THREE.MeshStandardMaterial({ color: 0x347d42, roughness: 0.72, side: THREE.DoubleSide });
+        var instCpTrunks = new THREE.InstancedMesh(cpTrunkGeo, barkMat, cityPalmCoords.length);
+        var instCpCrowns = new THREE.InstancedMesh(cpCrownGeo, cpCrownMat, cityPalmCoords.length);
+        for (var cpi = 0; cpi < cityPalmCoords.length; cpi++) {
+          var psc = 0.9 + (cpi % 4) * 0.08;
+          tDummy.position.set(cityPalmCoords[cpi][0], 0.2, cityPalmCoords[cpi][1]);
+          tDummy.rotation.set(0, cpi * 0.9, 0);
+          tDummy.scale.set(psc, psc, psc);
+          tDummy.updateMatrix();
+          instCpTrunks.setMatrixAt(cpi, tDummy.matrix);
+          instCpCrowns.setMatrixAt(cpi, tDummy.matrix);
+        }
+        instCpTrunks.instanceMatrix.needsUpdate = true;
+        instCpCrowns.instanceMatrix.needsUpdate = true;
+        decorGroup.add(instCpTrunks);
+        decorGroup.add(instCpCrowns);
+
+        // 6. Outer Horizon Metropolitan Skyline Ring (Beyond ±910 so ZERO overlap with follower houses!)
+        var skylineSpots = [];
+        for (var sk = 0; sk < 140; sk++) {
+          var ang = (sk / 140) * Math.PI * 2;
+          var rad = 955 + ((sk * 37) % 130);
+          var sx = Math.cos(ang) * rad;
+          var sz = Math.sin(ang) * rad;
+          var sw = 18 + (sk % 5) * 6;
+          var sd = 18 + ((sk * 3) % 5) * 6;
+          var sh = 26 + ((sk * 17) % 54);
+          skylineSpots.push([sx, sz, sw, sh, sd, ang]);
+        }
+        var skyTowerGeo = new THREE.BoxGeometry(1, 1, 1);
+        skyTowerGeo.translate(0, 0.5, 0);
+        var skyTowerMat = new THREE.MeshStandardMaterial({
+          map: texWindowPane,
+          color: 0xffffff,
+          emissive: 0xffd27d,
+          emissiveIntensity: 0.22,
+          roughness: 0.32,
+          metalness: 0.45
+        });
+        var skylinePalette = [0xcbd5e1, 0x94a3b8, 0xdbeafe, 0xe2d9c8, 0xa8b8c8];
+        var instSkyline = new THREE.InstancedMesh(skyTowerGeo, skyTowerMat, skylineSpots.length);
+        var skCol = new THREE.Color();
+        for (var si = 0; si < skylineSpots.length; si++) {
+          var sp = skylineSpots[si];
+          tDummy.position.set(sp[0], 0, sp[1]);
+          tDummy.rotation.set(0, sp[5], 0);
+          tDummy.scale.set(sp[2], sp[3], sp[4]);
+          tDummy.updateMatrix();
+          instSkyline.setMatrixAt(si, tDummy.matrix);
+          skCol.setHex(skylinePalette[si % skylinePalette.length]);
+          instSkyline.setColorAt(si, skCol);
+        }
+        instSkyline.instanceMatrix.needsUpdate = true;
+        if (instSkyline.instanceColor) instSkyline.instanceColor.needsUpdate = true;
+        decorGroup.add(instSkyline);
+
+        // 7. Lively Multi-Part Avenue Traffic (Sedans, SUVs, City Buses & South Indian Auto-Rickshaws)
         vehicles = [];
         var trafficRoutes = [
-          { axis: "z", fixed: -180, dir: 1, speed: 22, color: 0xfef08a, kind: "bus" },
-          { axis: "z", fixed: 180, dir: -1, speed: 24, color: 0x38bdf8, kind: "suv" },
-          { axis: "z", fixed: -252, dir: 1, speed: 20, color: 0xf87171, kind: "sedan" },
+          { axis: "z", fixed: -180, dir: 1, speed: 22, color: 0xf59e0b, kind: "bus" },
+          { axis: "z", fixed: 180, dir: -1, speed: 24, color: 0x0284c7, kind: "suv" },
+          { axis: "z", fixed: -252, dir: 1, speed: 19, color: 0xfacc15, kind: "auto" },
           { axis: "z", fixed: 252, dir: -1, speed: 26, color: 0xf8fafc, kind: "suv" },
-          { axis: "x", fixed: -180, dir: 1, speed: 21, color: 0xfbbf24, kind: "bus" },
-          { axis: "x", fixed: 180, dir: -1, speed: 25, color: 0x34d399, kind: "sedan" },
-          { axis: "x", fixed: -252, dir: 1, speed: 23, color: 0xa78bfa, kind: "suv" },
-          { axis: "x", fixed: 252, dir: -1, speed: 19, color: 0xfb923c, kind: "sedan" }
+          { axis: "x", fixed: -180, dir: 1, speed: 21, color: 0xeab308, kind: "bus" },
+          { axis: "x", fixed: 180, dir: -1, speed: 25, color: 0x10b981, kind: "sedan" },
+          { axis: "x", fixed: -252, dir: 1, speed: 23, color: 0x475569, kind: "suv" },
+          { axis: "x", fixed: 252, dir: -1, speed: 18, color: 0xfacc15, kind: "auto" },
+          { axis: "z", fixed: -324, dir: -1, speed: 24, color: 0xdc2626, kind: "sedan" },
+          { axis: "x", fixed: 324, dir: 1, speed: 22, color: 0x2563eb, kind: "sedan" }
         ];
 
         for (var tr = 0; tr < trafficRoutes.length; tr++) {
           var rt = trafficRoutes[tr];
           for (var copy = 0; copy < 2; copy++) {
             var vMesh = buildDetailedVehicleMesh(rt.color, rt.kind);
-            var startPos = -180 + copy * 260;
+            var startPos = -220 + copy * 290;
             if (rt.axis === "z") {
-              vMesh.position.set(rt.fixed + (rt.dir > 0 ? -3.2 : 3.2), 0.14, startPos);
+              vMesh.position.set(rt.fixed + (rt.dir > 0 ? -3.4 : 3.4), 0.16, startPos);
               vMesh.rotation.y = rt.dir > 0 ? 0 : Math.PI;
             } else {
-              vMesh.position.set(startPos, 0.14, rt.fixed + (rt.dir > 0 ? 3.2 : -3.2));
+              vMesh.position.set(startPos, 0.16, rt.fixed + (rt.dir > 0 ? 3.4 : -3.4));
               vMesh.rotation.y = rt.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
             }
             trafficGroup.add(vMesh);
@@ -1295,7 +2615,7 @@
       }
 
       // =========================================================================
-      // 9. REALISTIC FOLLOWER VILLAS (7 MERGED ARCHITECTURAL INSTANCED LAYERS)
+      // 9. REALISTIC 3D FOLLOWER VILLAS (3 DISTINCT ARCHITECTURAL STYLES, PBR UV)
       // =========================================================================
       function mergeStaticGeometries(geometries) {
         var nonIndexed = [];
@@ -1308,23 +2628,35 @@
         }
         var positions = new Float32Array(totalVerts * 3);
         var normals = new Float32Array(totalVerts * 3);
+        var uvs = new Float32Array(totalVerts * 2);
         var offset = 0;
         for (var j = 0; j < nonIndexed.length; j++) {
           var posAttr = nonIndexed[j].attributes.position;
           var normAttr = nonIndexed[j].attributes.normal;
+          var uvAttr = nonIndexed[j].attributes.uv;
           positions.set(posAttr.array, offset * 3);
           if (normAttr) normals.set(normAttr.array, offset * 3);
+          if (uvAttr) {
+            uvs.set(uvAttr.array, offset * 2);
+          } else {
+            for (var k = 0; k < posAttr.count; k++) {
+              uvs[(offset + k) * 2] = posAttr.getX(k) * 0.25;
+              uvs[(offset + k) * 2 + 1] = posAttr.getY(k) * 0.25 + posAttr.getZ(k) * 0.25;
+            }
+          }
           offset += posAttr.count;
           nonIndexed[j].dispose();
         }
         var merged = new THREE.BufferGeometry();
         merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
         merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+        merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
         return merged;
       }
 
-      function makeBoxPart(w, h, d, x, y, z, rotY) {
+      function makeBoxPart(w, h, d, x, y, z, rotY, rotX) {
         var g = new THREE.BoxGeometry(w, h, d);
+        if (rotX) g.rotateX(rotX);
         if (rotY) g.rotateY(rotY);
         g.translate(x, y, z);
         return g;
@@ -1337,212 +2669,467 @@
       }
 
       function makeHipRoofPart(w, h, d, x, y, z) {
-        // Build an explicit 4-sided pitched pyramid/hip roof with outward-facing
-        // triangle winding and verified upward/outward normals so it never inverts
-        // or renders as a floating white slab.
+        // Explicit 4-sided pitched hip roof with verified outward normals + crisp tile UVs
         var hw = w * 0.5;
         var hd = d * 0.5;
         var apexY = h * 0.5;
         var baseY = -h * 0.5;
+        var ridgeX = Math.max(0, (w - d) * 0.28);
 
-        // 4 sloped roof faces + 1 bottom cap (counter-clockwise outward winding)
         var tris = [
           // Front slope (+Z)
-          [-hw, baseY,  hd,   hw, baseY,  hd,   0, apexY, 0],
-          // Right slope (+X)
-          [ hw, baseY,  hd,   hw, baseY, -hd,   0, apexY, 0],
+          [-hw, baseY, hd,   hw, baseY, hd,   ridgeX, apexY, 0],
+          [-hw, baseY, hd,   ridgeX, apexY, 0,  -ridgeX, apexY, 0],
+          // Right hip (+X)
+          [ hw, baseY, hd,   hw, baseY, -hd,   ridgeX, apexY, 0],
           // Back slope (-Z)
-          [ hw, baseY, -hd,  -hw, baseY, -hd,   0, apexY, 0],
-          // Left slope (-X)
-          [-hw, baseY, -hd,  -hw, baseY,  hd,   0, apexY, 0],
-          // Bottom cap (-Y)
-          [-hw, baseY, -hd,   hw, baseY, -hd,   hw, baseY,  hd],
-          [-hw, baseY, -hd,   hw, baseY,  hd,  -hw, baseY,  hd]
+          [ hw, baseY, -hd,  -hw, baseY, -hd,  -ridgeX, apexY, 0],
+          [ hw, baseY, -hd,  -ridgeX, apexY, 0,   ridgeX, apexY, 0],
+          // Left hip (-X)
+          [-hw, baseY, -hd,  -hw, baseY, hd,  -ridgeX, apexY, 0],
+          // Bottom soffit cap (-Y)
+          [-hw, baseY, -hd,   hw, baseY, -hd,   hw, baseY, hd],
+          [-hw, baseY, -hd,   hw, baseY, hd,  -hw, baseY, hd]
         ];
 
         var positions = new Float32Array(tris.length * 9);
+        var uvs = new Float32Array(tris.length * 6);
+        var uvScale = 0.28;
         for (var t = 0; t < tris.length; t++) {
           var v = tris[t];
           for (var k = 0; k < 9; k++) {
             positions[t * 9 + k] = v[k];
           }
+          // Generate clean tile UVs along slope width & slant
+          for (var c = 0; c < 3; c++) {
+            var vx = v[c * 3];
+            var vy = v[c * 3 + 1];
+            var vz = v[c * 3 + 2];
+            uvs[t * 6 + c * 2] = (t === 2 || t === 5 ? vz : vx) * uvScale;
+            uvs[t * 6 + c * 2 + 1] = (vy * 1.4) * uvScale;
+          }
         }
 
         var g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        g.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
         g.computeVertexNormals();
         g.translate(x, y, z);
         return g;
       }
 
-      function initRealisticFollowerHouses() {
-        // 1. Compound: 18x18 lawn pad, 4-sided compound wall with front gate opening, twin gate pillars & driveway
-        var compoundGeo = mergeStaticGeometries([
-          makeBoxPart(17.6, 0.14, 17.6, 0, 0.07, 0),
-          makeBoxPart(17.6, 1.15, 0.44, 0, 0.575, -8.55),
-          makeBoxPart(0.44, 1.15, 17.6, -8.55, 0.575, 0),
-          makeBoxPart(0.44, 1.15, 17.6, 8.55, 0.575, 0),
-          makeBoxPart(6.0, 1.15, 0.44, -5.75, 0.575, 8.55),
-          makeBoxPart(7.0, 1.15, 0.44, 5.25, 0.575, 8.55),
-          makeBoxPart(0.78, 1.65, 0.78, -2.55, 0.825, 8.55),
-          makeBoxPart(0.78, 1.65, 0.78, 1.55, 0.825, 8.55),
-          makeBoxPart(3.4, 0.16, 5.2, -0.50, 0.08, 6.0)
-        ]);
+      var VILLA_STYLE_NAMES = [
+        "Classic South Indian Duplex Villa",
+        "Contemporary Modern Urban Duplex",
+        "Heritage Chettinad Courtyard Bungalow"
+      ];
 
-        // 2. Plinth & 3 Front Veranda Entrance Steps (y = 0..0.54)
-        var plinthGeo = mergeStaticGeometries([
-          makeBoxPart(11.4, 0.54, 9.2, -0.3, 0.27, -0.2),
-          makeBoxPart(3.2, 0.18, 0.65, -0.50, 0.09, 5.05),
-          makeBoxPart(3.2, 0.36, 0.65, -0.50, 0.18, 4.55),
-          makeBoxPart(3.2, 0.54, 0.65, -0.50, 0.27, 4.05)
-        ]);
-
-        // 3. Solid Villa Walls: Ground Floor Block + L-Wing + Upper Duplex Block + Front Porch Columns
-        // Meets plinth (y=0.54) and pitched roofs cleanly with zero floating slabs
-        var wallsGeo = mergeStaticGeometries([
-          makeBoxPart(7.2, 2.90, 6.2, -1.15, 1.99, -0.1),
-          makeBoxPart(3.4, 2.65, 4.8, 3.35, 1.865, -0.55),
-          makeBoxPart(5.2, 2.20, 4.6, -1.15, 4.54, -0.35),
-          makeCylPart(0.18, 0.22, 2.35, 8, -2.05, 1.715, 4.55),
-          makeCylPart(0.18, 0.22, 2.35, 8, 1.05, 1.715, 4.55)
-        ]);
-
-        // 4. Trim, Porch Canopy, Dark Window Frames & Rooftop Water Tank
-        var trimGeo = mergeStaticGeometries([
-          makeBoxPart(7.5, 0.20, 6.5, -1.15, 3.54, -0.1),
-          makeBoxPart(5.5, 0.20, 4.9, -1.15, 5.74, -0.35),
-          makeBoxPart(3.7, 0.20, 5.1, 3.35, 3.29, -0.55),
-          makeBoxPart(3.9, 0.24, 1.9, -0.50, 2.98, 3.85),
-          // Dark window frames seated directly on exterior wall faces
-          makeBoxPart(1.52, 1.32, 0.14, -3.25, 2.02, 3.01),
-          makeBoxPart(1.48, 1.28, 0.14, 3.35, 1.90, 1.86),
-          makeBoxPart(0.14, 1.32, 1.52, -4.76, 2.02, 0.35),
-          makeBoxPart(0.14, 1.28, 1.48, 5.06, 1.90, -0.55),
-          makeBoxPart(1.36, 1.20, 0.14, -2.25, 4.62, 1.96),
-          makeBoxPart(1.36, 1.20, 0.14, 0.05, 4.62, 1.96),
-          // Rooftop overhead water tank seated flush on wing roof slab (y=3.39)
-          makeCylPart(0.56, 0.60, 1.05, 8, 3.35, 3.915, -1.35)
-        ]);
-
-        // 5. Solid 4-Sided Pitched Hipped Roofs seated directly on wall tops
-        var roofGeo = mergeStaticGeometries([
-          makeHipRoofPart(5.8, 2.15, 5.2, -1.15, 6.72, -0.35),
-          makeHipRoofPart(3.9, 1.75, 5.2, 3.35, 4.265, -0.55)
-        ]);
-
-        // 6. Teakwood Double Entrance Door (Flush on front wall z = 3.01)
-        var doorGeo = makeBoxPart(1.48, 2.22, 0.18, -0.50, 1.65, 3.02);
-
-        // 7. Warm Lit Window Panes (Flush inside window frames)
-        var winGlowGeo = mergeStaticGeometries([
-          makeBoxPart(1.22, 1.06, 0.16, -3.25, 2.02, 3.03),
-          makeBoxPart(1.18, 1.02, 0.16, 3.35, 1.90, 1.88),
-          makeBoxPart(0.16, 1.06, 1.22, -4.78, 2.02, 0.35),
-          makeBoxPart(0.16, 1.02, 1.18, 5.08, 1.90, -0.55),
-          makeBoxPart(1.08, 0.94, 0.16, -2.25, 4.62, 1.98),
-          makeBoxPart(1.08, 0.94, 0.16, 0.05, 4.62, 1.98)
-        ]);
-
-        var hitboxGeo = new THREE.BoxGeometry(17.6, 8.8, 17.6);
-
-        var compoundMat = new THREE.MeshLambertMaterial({ color: 0x227045 });
-        var plinthMat = new THREE.MeshLambertMaterial({ color: 0x64748b });
-        var wallsMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-        var trimMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
-        var roofMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-        var doorMat = new THREE.MeshLambertMaterial({ color: 0x5c2d16 });
-        var winGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-        var hitboxMat = new THREE.MeshBasicMaterial({ visible: false });
-
-        instCompound = new THREE.InstancedMesh(compoundGeo, compoundMat, MAX_HOUSES);
-        instPlinth = new THREE.InstancedMesh(plinthGeo, plinthMat, MAX_HOUSES);
-        instWalls = new THREE.InstancedMesh(wallsGeo, wallsMat, MAX_HOUSES);
-        instTrim = new THREE.InstancedMesh(trimGeo, trimMat, MAX_HOUSES);
-        instRoof = new THREE.InstancedMesh(roofGeo, roofMat, MAX_HOUSES);
-        instDoor = new THREE.InstancedMesh(doorGeo, doorMat, MAX_HOUSES);
-        instWindows = new THREE.InstancedMesh(winGlowGeo, winGlowMat, MAX_HOUSES);
-        instHitbox = new THREE.InstancedMesh(hitboxGeo, hitboxMat, MAX_HOUSES);
-
-        var allMeshes = [
-          instCompound, instPlinth, instWalls, instTrim,
-          instRoof, instDoor, instWindows, instHitbox
+      function buildVillaArchetypeGeometries(styleIdx) {
+        // Shared manicured yard pad & front garden hedges
+        var lawnParts = [
+          makeBoxPart(17.4, 0.14, 17.4, 0, 0.07, 0),
+          // Landscaped corner garden shrubs inside front compound
+          makeBoxPart(3.8, 0.68, 1.25, -5.6, 0.48, 7.1),
+          makeBoxPart(3.8, 0.68, 1.25, 5.4, 0.48, 7.1)
         ];
 
-        // Pre-initialize instanceColor buffers across 0..MAX_HOUSES-1 so no slot
-        // ever defaults to white if count increases or re-renders
+        // Shared dressed perimeter compound wall + gate pillars + paved front stone driveway
+        var compoundParts = [
+          makeBoxPart(17.4, 1.22, 0.42, 0, 0.61, -8.5),
+          makeBoxPart(0.42, 1.22, 17.4, -8.5, 0.61, 0),
+          makeBoxPart(0.42, 1.22, 17.4, 8.5, 0.61, 0),
+          makeBoxPart(5.6, 1.22, 0.42, -5.9, 0.61, 8.5),
+          makeBoxPart(6.6, 1.22, 0.42, 5.4, 0.61, 8.5),
+          // Twin gate piers + stone caps
+          makeBoxPart(0.86, 1.85, 0.86, -2.75, 0.925, 8.5),
+          makeBoxPart(1.06, 0.18, 1.06, -2.75, 1.92, 8.5),
+          makeBoxPart(0.86, 1.85, 0.86, 1.75, 0.925, 8.5),
+          makeBoxPart(1.06, 0.18, 1.06, 1.75, 1.92, 8.5),
+          // Interlocking stone driveway & garden walk
+          makeBoxPart(4.0, 0.17, 5.4, -0.5, 0.09, 5.9)
+        ];
+
+        if (styleIdx === 0) {
+          // =====================================================================
+          // STYLE 0: CLASSIC SOUTH INDIAN DUPLEX VILLA
+          // =====================================================================
+          var plinth0 = mergeStaticGeometries([
+            makeBoxPart(12.2, 0.62, 9.8, -0.2, 0.31, -0.4),
+            makeBoxPart(3.6, 0.20, 0.68, -0.5, 0.10, 5.25),
+            makeBoxPart(3.6, 0.40, 0.68, -0.5, 0.20, 4.70),
+            makeBoxPart(3.6, 0.60, 0.68, -0.5, 0.30, 4.15)
+          ]);
+
+          var walls0 = mergeStaticGeometries([
+            makeBoxPart(7.8, 3.15, 6.6, -1.25, 2.195, -0.2),
+            makeBoxPart(3.8, 2.85, 5.2, 3.65, 2.045, -0.65),
+            makeBoxPart(5.8, 2.65, 5.0, -1.25, 5.10, -0.65),
+            // Front portico pillars & upper balcony pillars
+            makeCylPart(0.20, 0.24, 2.65, 8, -2.15, 1.95, 4.35),
+            makeCylPart(0.20, 0.24, 2.65, 8, 1.15, 1.95, 4.35),
+            makeBoxPart(5.8, 0.95, 0.18, -1.25, 4.35, 2.85),
+            makeBoxPart(0.18, 0.95, 1.1, -4.05, 4.35, 2.35),
+            makeBoxPart(0.18, 0.95, 1.1, 1.55, 4.35, 2.35)
+          ]);
+
+          var trim0 = mergeStaticGeometries([
+            // Floor cornices & cantilevered balcony slab
+            makeBoxPart(8.3, 0.24, 7.1, -1.25, 3.84, -0.1),
+            makeBoxPart(6.2, 0.24, 5.4, -1.25, 6.50, -0.65),
+            makeBoxPart(4.2, 0.22, 5.6, 3.65, 3.56, -0.65),
+            // Portico roof fascia & cornice
+            makeBoxPart(4.3, 0.26, 2.2, -0.5, 3.35, 3.85),
+            // Window chajja sunshades (architectural depth!)
+            makeBoxPart(1.85, 0.14, 0.56, -3.55, 2.98, 3.25),
+            makeBoxPart(1.80, 0.14, 0.56, 3.65, 2.82, 2.12),
+            makeBoxPart(1.65, 0.14, 0.52, -2.55, 5.82, 2.02),
+            makeBoxPart(1.65, 0.14, 0.52, 0.05, 5.82, 2.02),
+            // Rooftop parapet & overhead water tank
+            makeBoxPart(4.0, 0.55, 0.20, 3.65, 3.92, 1.95),
+            makeCylPart(0.58, 0.62, 1.15, 10, 3.65, 4.25, -1.75)
+          ]);
+
+          var roof0 = mergeStaticGeometries([
+            makeHipRoofPart(6.6, 2.35, 5.8, -1.25, 7.76, -0.65),
+            makeHipRoofPart(4.5, 1.85, 5.8, 3.65, 4.60, -0.65),
+            makeHipRoofPart(4.5, 0.95, 2.4, -0.5, 3.92, 3.85)
+          ]);
+
+          var wood0 = mergeStaticGeometries([
+            makeBoxPart(1.56, 2.35, 0.22, -0.5, 1.80, 3.12),
+            makeBoxPart(1.25, 2.15, 0.20, -1.25, 4.95, 1.88),
+            // Low compound gate leaves
+            makeBoxPart(1.65, 1.15, 0.12, -1.5, 0.68, 8.5),
+            makeBoxPart(1.65, 1.15, 0.12, 0.5, 0.68, 8.5)
+          ]);
+
+          var win0 = mergeStaticGeometries([
+            makeBoxPart(1.52, 1.32, 0.18, -3.55, 2.18, 3.12),
+            makeBoxPart(1.48, 1.28, 0.18, 3.65, 2.04, 1.98),
+            makeBoxPart(0.18, 1.32, 1.60, -5.18, 2.18, 0.25),
+            makeBoxPart(0.18, 1.28, 1.56, 5.58, 2.04, -0.65),
+            makeBoxPart(1.36, 1.22, 0.18, -2.55, 5.08, 1.88),
+            makeBoxPart(1.36, 1.22, 0.18, 0.05, 5.08, 1.88),
+            makeBoxPart(1.45, 1.25, 0.18, -1.25, 2.18, -3.52)
+          ]);
+
+          return {
+            lawn: mergeStaticGeometries(lawnParts),
+            compound: mergeStaticGeometries(compoundParts),
+            plinth: plinth0,
+            walls: walls0,
+            trim: trim0,
+            roof: roof0,
+            wood: wood0,
+            windows: win0
+          };
+        }
+
+        if (styleIdx === 1) {
+          // =====================================================================
+          // STYLE 1: CONTEMPORARY MODERN URBAN DUPLEX (Cantilevers + Pergola + Solar)
+          // =====================================================================
+          var plinth1 = mergeStaticGeometries([
+            makeBoxPart(12.4, 0.54, 10.0, 0, 0.27, -0.5),
+            makeBoxPart(3.8, 0.26, 1.2, -0.5, 0.13, 4.95)
+          ]);
+
+          var walls1 = mergeStaticGeometries([
+            // Ground volume + modern cantilevered overhanging upper floor box
+            makeBoxPart(10.6, 3.20, 7.0, 0.1, 2.14, -0.8),
+            makeBoxPart(8.2, 3.05, 6.8, -1.1, 5.40, -0.2),
+            makeBoxPart(3.6, 2.85, 4.2, 3.6, 5.25, -2.0),
+            // Modern side carport column
+            makeBoxPart(0.45, 3.20, 0.45, 4.8, 2.14, 3.6)
+          ]);
+
+          var trim1 = mergeStaticGeometries([
+            // Bold dark-accented architectural frame slabs & overhangs
+            makeBoxPart(11.4, 0.30, 8.2, 0.2, 3.82, -0.2),
+            makeBoxPart(8.8, 0.34, 7.6, -1.1, 7.02, -0.1),
+            // Architectural vertical frame fins on upper cantilevered box
+            makeBoxPart(0.32, 3.38, 7.6, -5.35, 5.40, -0.1),
+            makeBoxPart(0.32, 3.38, 7.6, 3.15, 5.40, -0.1),
+            // Rooftop terrace parapet wall
+            makeBoxPart(11.2, 0.82, 0.24, 0.2, 4.35, 3.8),
+            makeBoxPart(8.6, 0.72, 0.24, -1.1, 7.45, 3.5),
+            makeBoxPart(8.6, 0.72, 0.24, -1.1, 7.45, -3.7),
+            // Modern rooftop pergola columns
+            makeBoxPart(0.24, 2.2, 0.24, 2.2, 5.05, 2.4),
+            makeBoxPart(0.24, 2.2, 0.24, 5.0, 5.05, 2.4)
+          ]);
+
+          // Dark charcoal flat architectural roof cap + tilted rooftop solar panel array
+          var roof1 = mergeStaticGeometries([
+            makeBoxPart(8.4, 0.28, 7.2, -1.1, 7.22, -0.1),
+            makeBoxPart(3.9, 0.28, 4.5, 3.6, 6.76, -2.0),
+            makeBoxPart(3.2, 0.14, 2.0, -2.2, 7.62, -1.2, 0, 0.28),
+            makeBoxPart(3.2, 0.14, 2.0, 1.3, 7.62, -1.2, 0, 0.28)
+          ]);
+
+          var wood1 = mergeStaticGeometries([
+            // Wide modern teak entrance door + warm wood pergola rafters & facade louver slat
+            makeBoxPart(1.65, 2.45, 0.22, -0.5, 1.78, 2.75),
+            makeBoxPart(3.4, 0.16, 0.18, 3.6, 6.18, 2.2),
+            makeBoxPart(3.4, 0.16, 0.18, 3.6, 6.18, 1.5),
+            makeBoxPart(3.4, 0.16, 0.18, 3.6, 6.18, 0.8),
+            makeBoxPart(3.4, 0.16, 0.18, 3.6, 6.18, 0.1),
+            makeBoxPart(1.65, 1.15, 0.12, -1.5, 0.68, 8.5),
+            makeBoxPart(1.65, 1.15, 0.12, 0.5, 0.68, 8.5)
+          ]);
+
+          var win1 = mergeStaticGeometries([
+            // Large panoramic modern glass windows + upper balcony glass slider
+            makeBoxPart(2.85, 1.85, 0.18, -3.2, 2.20, 2.74),
+            makeBoxPart(2.45, 1.85, 0.18, 2.8, 2.20, 2.74),
+            makeBoxPart(4.80, 1.95, 0.18, -1.1, 5.45, 3.24),
+            makeBoxPart(0.18, 1.75, 2.6, -5.24, 5.45, 0.2),
+            makeBoxPart(0.18, 1.65, 2.2, 5.44, 2.20, -0.6),
+            makeBoxPart(2.20, 1.50, 0.18, 3.6, 5.30, 0.14)
+          ]);
+
+          return {
+            lawn: mergeStaticGeometries(lawnParts),
+            compound: mergeStaticGeometries(compoundParts),
+            plinth: plinth1,
+            walls: walls1,
+            trim: trim1,
+            roof: roof1,
+            wood: wood1,
+            windows: win1
+          };
+        }
+
+        // =====================================================================
+        // STYLE 2: HERITAGE CHETTINAD COURTYARD BUNGALOW (Wide Pillared Veranda)
+        // =====================================================================
+        var plinth2 = mergeStaticGeometries([
+          makeBoxPart(12.8, 0.72, 10.2, 0, 0.36, -0.3),
+          makeBoxPart(4.6, 0.24, 0.70, 0, 0.12, 5.45),
+          makeBoxPart(4.6, 0.48, 0.70, 0, 0.24, 4.90),
+          makeBoxPart(4.6, 0.72, 0.70, 0, 0.36, 4.35)
+        ]);
+
+        var walls2 = mergeStaticGeometries([
+          // Grand symmetric bungalow main hall + elevated central clerestory attic pavilion
+          makeBoxPart(11.6, 3.35, 6.8, 0, 2.395, -1.3),
+          makeBoxPart(6.0, 2.15, 4.6, 0, 5.25, -1.3),
+          // 4 Heritage Thinnai Veranda Columns along front porch
+          makeCylPart(0.20, 0.26, 2.75, 8, -4.8, 2.08, 3.95),
+          makeCylPart(0.20, 0.26, 2.75, 8, -1.8, 2.08, 3.95),
+          makeCylPart(0.20, 0.26, 2.75, 8, 1.8, 2.08, 3.95),
+          makeCylPart(0.20, 0.26, 2.75, 8, 4.8, 2.08, 3.95)
+        ]);
+
+        var trim2 = mergeStaticGeometries([
+          // Heritage decorative cornice bands & veranda lintel beam
+          makeBoxPart(12.2, 0.28, 7.4, 0, 4.14, -1.3),
+          makeBoxPart(11.6, 0.26, 0.42, 0, 3.55, 3.95),
+          makeBoxPart(6.5, 0.24, 5.1, 0, 6.40, -1.3),
+          // Ornamental front chajjas
+          makeBoxPart(1.85, 0.14, 0.56, -3.4, 3.15, 2.35),
+          makeBoxPart(1.85, 0.14, 0.56, 3.4, 3.15, 2.35)
+        ]);
+
+        var roof2 = mergeStaticGeometries([
+          // Sweeping main bungalow roof + elevated clerestory hip roof + sloped veranda awning roof
+          makeHipRoofPart(12.8, 1.95, 8.0, 0, 5.20, -1.3),
+          makeHipRoofPart(6.9, 2.10, 5.5, 0, 7.50, -1.3),
+          makeBoxPart(12.4, 0.22, 2.8, 0, 3.85, 3.15, 0, 0.26)
+        ]);
+
+        var wood2 = mergeStaticGeometries([
+          // Ornate Chettinad double teak entrance door + carved side shutters
+          makeBoxPart(1.75, 2.45, 0.24, 0, 1.95, 2.12),
+          makeBoxPart(1.65, 1.15, 0.12, -1.5, 0.68, 8.5),
+          makeBoxPart(1.65, 1.15, 0.12, 0.5, 0.68, 8.5)
+        ]);
+
+        var win2 = mergeStaticGeometries([
+          makeBoxPart(1.52, 1.38, 0.18, -3.4, 2.35, 2.14),
+          makeBoxPart(1.52, 1.38, 0.18, 3.4, 2.35, 2.14),
+          makeBoxPart(0.18, 1.35, 1.65, -5.84, 2.35, -1.3),
+          makeBoxPart(0.18, 1.35, 1.65, 5.84, 2.35, -1.3),
+          makeBoxPart(1.30, 1.05, 0.18, -1.45, 5.30, 1.04),
+          makeBoxPart(1.30, 1.05, 0.18, 1.45, 5.30, 1.04)
+        ]);
+
+        return {
+          lawn: mergeStaticGeometries(lawnParts),
+          compound: mergeStaticGeometries(compoundParts),
+          plinth: plinth2,
+          walls: walls2,
+          trim: trim2,
+          roof: roof2,
+          wood: wood2,
+          windows: win2
+        };
+      }
+
+      function initRealisticFollowerHouses() {
+        var lawnMat = new THREE.MeshStandardMaterial({
+          map: texGrass,
+          color: 0x568d51,
+          roughness: 0.90,
+          metalness: 0.0
+        });
+        var compoundMat = new THREE.MeshStandardMaterial({
+          map: texStonePlinth,
+          color: 0xd5cfc4,
+          roughness: 0.82,
+          metalness: 0.02
+        });
+        var plinthMat = new THREE.MeshStandardMaterial({
+          map: texStonePlinth,
+          color: 0x8b929d,
+          roughness: 0.84,
+          metalness: 0.04
+        });
+        var wallsMat = new THREE.MeshStandardMaterial({
+          map: texStucco,
+          color: 0xffffff,
+          roughness: 0.72,
+          metalness: 0.02
+        });
+        var trimMat = new THREE.MeshStandardMaterial({
+          color: 0xf4f0e8,
+          roughness: 0.56,
+          metalness: 0.04
+        });
+        var modernTrimMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          roughness: 0.48,
+          metalness: 0.25
+        });
+        var roofMat = new THREE.MeshStandardMaterial({
+          map: texRoofTile,
+          color: 0xffffff,
+          roughness: 0.68,
+          metalness: 0.04
+        });
+        var woodMat = new THREE.MeshStandardMaterial({
+          color: 0x5c2e16,
+          roughness: 0.62,
+          metalness: 0.04
+        });
+        var hitboxMat = new THREE.MeshBasicMaterial({ visible: false });
+
+        var perStyleCap = Math.ceil(MAX_HOUSES / 2);
+        villaStyleLayers = [];
+
         var initWall = new THREE.Color(HOUSE_WALL_PALETTE[0]);
         var initRoof = new THREE.Color(ROOF_TILE_PALETTE[0]);
-        for (var idx = 0; idx < MAX_HOUSES; idx++) {
-          instWalls.setColorAt(idx, initWall);
-          instRoof.setColorAt(idx, initRoof);
-        }
-        if (instWalls.instanceColor) instWalls.instanceColor.needsUpdate = true;
-        if (instRoof.instanceColor) instRoof.instanceColor.needsUpdate = true;
 
-        for (var i = 0; i < allMeshes.length; i++) {
-          allMeshes[i].count = 0;
-          allMeshes[i].frustumCulled = false;
-          homesGroup.add(allMeshes[i]);
+        for (var s = 0; s < 3; s++) {
+          var geos = buildVillaArchetypeGeometries(s);
+          var layer = {
+            lawn: new THREE.InstancedMesh(geos.lawn, lawnMat, perStyleCap),
+            compound: new THREE.InstancedMesh(geos.compound, compoundMat, perStyleCap),
+            plinth: new THREE.InstancedMesh(geos.plinth, plinthMat, perStyleCap),
+            walls: new THREE.InstancedMesh(geos.walls, wallsMat, perStyleCap),
+            trim: new THREE.InstancedMesh(geos.trim, s === 1 ? modernTrimMat : trimMat, perStyleCap),
+            roof: new THREE.InstancedMesh(geos.roof, roofMat, perStyleCap),
+            wood: new THREE.InstancedMesh(geos.wood, woodMat, perStyleCap),
+            windows: new THREE.InstancedMesh(geos.windows, villaWindowMat, perStyleCap)
+          };
+
+          setShadows(layer.walls, true, true);
+          setShadows(layer.roof, true, true);
+          setShadows(layer.compound, false, true);
+
+          for (var idx = 0; idx < perStyleCap; idx++) {
+            layer.walls.setColorAt(idx, initWall);
+            layer.roof.setColorAt(idx, initRoof);
+          }
+          if (layer.walls.instanceColor) layer.walls.instanceColor.needsUpdate = true;
+          if (layer.roof.instanceColor) layer.roof.instanceColor.needsUpdate = true;
+
+          var keys = ["lawn", "compound", "plinth", "walls", "trim", "roof", "wood", "windows"];
+          for (var k = 0; k < keys.length; k++) {
+            layer[keys[k]].count = 0;
+            layer[keys[k]].frustumCulled = false;
+            homesGroup.add(layer[keys[k]]);
+          }
+
+          villaStyleLayers.push(layer);
         }
 
+        // Unified 1-to-1 Hitbox Collider for all follower houses
+        var hitboxGeo = new THREE.BoxGeometry(17.6, 9.2, 17.6);
+        instHitbox = new THREE.InstancedMesh(hitboxGeo, hitboxMat, MAX_HOUSES);
+        instHitbox.count = 0;
+        instHitbox.frustumCulled = false;
         instHitbox.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 50000);
         instHitbox.userData = { pickType: "villaHitbox" };
+        homesGroup.add(instHitbox);
       }
 
       function rebuildFollowerHouses() {
-        if (!instWalls) return;
+        if (!villaStyleLayers || villaStyleLayers.length === 0) return;
         var count = Math.min(builtVillas.length, MAX_HOUSES);
         var dummy = new THREE.Object3D();
         var wallCol = new THREE.Color();
         var roofCol = new THREE.Color();
+        var styleCounts = [0, 0, 0];
 
         for (var i = 0; i < count; i++) {
           var v = builtVillas[i];
           var hNum = hashString(v.handle);
-          var yaw = (hNum % 4) * (Math.PI / 2);
+          var styleIdx = hNum % 3;
+          var slot = styleCounts[styleIdx]++;
+          var layer = villaStyleLayers[styleIdx];
+          if (slot >= layer.walls.instanceMatrix.count) continue;
+
+          var yaw = ((hNum >> 2) % 4) * (Math.PI / 2);
+          var sXZ = 0.94 + ((hNum >> 5) % 11) * 0.01;
+          var sY = 0.92 + ((hNum >> 9) % 17) * 0.01;
 
           wallCol.setHex(HOUSE_WALL_PALETTE[hNum % HOUSE_WALL_PALETTE.length]);
-          roofCol.setHex(ROOF_TILE_PALETTE[(hNum >> 3) % ROOF_TILE_PALETTE.length]);
+          if (styleIdx === 1) {
+            // Contemporary duplex uses sleek slate/charcoal/blue-steel roof accents
+            var modRoofs = [0x334155, 0x263445, 0x3f4c5c, 0x1e293b];
+            roofCol.setHex(modRoofs[(hNum >> 3) % modRoofs.length]);
+          } else {
+            roofCol.setHex(ROOF_TILE_PALETTE[(hNum >> 3) % ROOF_TILE_PALETTE.length]);
+          }
 
           dummy.position.set(v.x, 0, v.z);
           dummy.rotation.set(0, yaw, 0);
-          dummy.scale.set(1, 1, 1);
+          dummy.scale.set(sXZ, sY, sXZ);
           dummy.updateMatrix();
 
-          instCompound.setMatrixAt(i, dummy.matrix);
-          instPlinth.setMatrixAt(i, dummy.matrix);
-          instWalls.setMatrixAt(i, dummy.matrix);
-          instWalls.setColorAt(i, wallCol);
-          instTrim.setMatrixAt(i, dummy.matrix);
-          instRoof.setMatrixAt(i, dummy.matrix);
-          instRoof.setColorAt(i, roofCol);
-          instDoor.setMatrixAt(i, dummy.matrix);
-          instWindows.setMatrixAt(i, dummy.matrix);
+          layer.lawn.setMatrixAt(slot, dummy.matrix);
+          layer.compound.setMatrixAt(slot, dummy.matrix);
+          layer.plinth.setMatrixAt(slot, dummy.matrix);
+          layer.walls.setMatrixAt(slot, dummy.matrix);
+          layer.walls.setColorAt(slot, wallCol);
+          layer.trim.setMatrixAt(slot, dummy.matrix);
+          layer.roof.setMatrixAt(slot, dummy.matrix);
+          layer.roof.setColorAt(slot, roofCol);
+          layer.wood.setMatrixAt(slot, dummy.matrix);
+          layer.windows.setMatrixAt(slot, dummy.matrix);
 
           dummy.rotation.set(0, 0, 0);
-          dummy.position.set(v.x, 4.4, v.z);
+          dummy.scale.set(1, 1, 1);
+          dummy.position.set(v.x, 4.6, v.z);
           dummy.updateMatrix();
           instHitbox.setMatrixAt(i, dummy.matrix);
         }
 
-        instCompound.count = count;
-        instPlinth.count = count;
-        instWalls.count = count;
-        instTrim.count = count;
-        instRoof.count = count;
-        instDoor.count = count;
-        instWindows.count = count;
-        instHitbox.count = count;
-
-        var dirty = [
-          instCompound, instPlinth, instWalls, instTrim,
-          instRoof, instDoor, instWindows, instHitbox
-        ];
-        for (var m = 0; m < dirty.length; m++) {
-          dirty[m].instanceMatrix.needsUpdate = true;
+        var keys = ["lawn", "compound", "plinth", "walls", "trim", "roof", "wood", "windows"];
+        for (var s = 0; s < villaStyleLayers.length; s++) {
+          var lyr = villaStyleLayers[s];
+          var cnt = styleCounts[s];
+          for (var k = 0; k < keys.length; k++) {
+            lyr[keys[k]].count = cnt;
+            lyr[keys[k]].instanceMatrix.needsUpdate = true;
+          }
+          if (lyr.walls.instanceColor) lyr.walls.instanceColor.needsUpdate = true;
+          if (lyr.roof.instanceColor) lyr.roof.instanceColor.needsUpdate = true;
         }
-        if (instWalls.instanceColor) instWalls.instanceColor.needsUpdate = true;
-        if (instRoof.instanceColor) instRoof.instanceColor.needsUpdate = true;
+
+        instHitbox.count = count;
+        instHitbox.instanceMatrix.needsUpdate = true;
       }
 
       // =========================================================================
@@ -1608,16 +3195,17 @@
       function selectVillaByIndex(idx, shouldFly) {
         var v = builtVillas[idx];
         if (!v) return;
+        var styleLabel = VILLA_STYLE_NAMES[hashString(v.handle) % VILLA_STYLE_NAMES.length];
         highlightPlot(v.x, v.z, 1);
         openInspector(
           "FOLLOWER VILLA",
           "@" + v.handle,
-          "Followed: " + (v.followedAt || "Verified") + " · Status: " + (v.status || "Built"),
+          styleLabel + " · Followed: " + (v.followedAt || "Verified"),
           "Plot (" + v.x + ", " + v.z + ")",
           "✓ @sheru_team__ Follower"
         );
         if (shouldFly) {
-          focusCameraOn(v.x, v.z, 46);
+          focusCameraOn(v.x, v.z, 34);
         }
       }
 
@@ -1626,12 +3214,12 @@
         openInspector(
           "ROYAL ARANMANAI PALACE",
           "@sheru_team__",
-          "Isolated Central Royal Island (152m × 136m) · Fortress Compound · Armed Guards · 6-Car Motorcade · Rooftop Helicopter",
+          "South Indian Royal Aranmanai · Sculpted Lotus Domes · Chhatri Pavilions · Lotus Fountain · Fortress Compound · VIP Motorcade & Helicopter",
           "Center Island (0, 0)",
           "👑 Sovereign Landmark"
         );
         if (shouldFly) {
-          focusCameraOn(0, 14, 165);
+          focusCameraOn(0, 14, 152, 0.34, 0.96);
         }
       }
 
@@ -1930,8 +3518,8 @@
       // 13. CAMERA ORBIT, TOUCH GESTURES, RAYCAST PICKING & PRESS-AND-HOLD TOOLBAR
       // =========================================================================
       function syncCameraTransform() {
-        camState.radius = Math.max(28, Math.min(460, camState.radius));
-        camState.phi = Math.max(0.24, Math.min(1.42, camState.phi));
+        camState.radius = Math.max(22, Math.min(540, camState.radius));
+        camState.phi = Math.max(0.22, Math.min(1.42, camState.phi));
 
         var sinPhi = Math.sin(camState.phi);
         var cosPhi = Math.cos(camState.phi);
@@ -1946,12 +3534,14 @@
         camera.lookAt(camState.targetX, camState.targetY, camState.targetZ);
       }
 
-      function focusCameraOn(tx, tz, radius) {
-        camState.targetX = tx;
-        camState.targetY = 2;
-        camState.targetZ = tz;
-        if (typeof radius === "number") camState.radius = radius;
-        syncCameraTransform();
+      function focusCameraOn(tx, tz, radius, theta, phi) {
+        camGoal.targetX = tx;
+        camGoal.targetY = 3;
+        camGoal.targetZ = tz;
+        camGoal.radius = (typeof radius === "number") ? radius : camState.radius;
+        camGoal.theta = (typeof theta === "number") ? theta : camState.theta;
+        camGoal.phi = (typeof phi === "number") ? phi : camState.phi;
+        camGoal.active = true;
       }
 
       var holdActions = {
@@ -1994,13 +3584,20 @@
           selectRoyalPalace(true);
         });
         document.getElementById("cam-overview").addEventListener("click", function () {
-          camState.theta = 0.28;
-          camState.phi = 0.94;
-          focusCameraOn(0, 22, 170);
+          focusCameraOn(0, 20, 168, 0.34, 0.96);
         });
         document.getElementById("cam-import").addEventListener("click", function () {
           document.getElementById("roster-file-input").click();
         });
+
+        // Sky Atmosphere Preset Toggle (Day / Sunset / Night)
+        var skyPresetBtn = document.getElementById("sky-preset-btn");
+        if (skyPresetBtn) {
+          skyPresetBtn.addEventListener("click", function () {
+            var nextMode = currentSkyMode === "day" ? "sunset" : (currentSkyMode === "sunset" ? "night" : "day");
+            applySkyPreset(nextMode);
+          });
+        }
 
         // Pan / Rotate mode toggle
         var modeBtn = document.getElementById("mode-toggle-btn");
@@ -2174,6 +3771,7 @@
           activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
           if (activePointers.size === 2) {
+            camGoal.active = false;
             var pts = Array.from(activePointers.values());
             var dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
             if (lastPinchDist > 0) {
@@ -2188,7 +3786,10 @@
           if (!isDragging) return;
           var dx = ev.clientX - lastX;
           var dy = ev.clientY - lastY;
-          if (Math.hypot(dx, dy) > 4) dragMoved = true;
+          if (Math.hypot(dx, dy) > 4) {
+            dragMoved = true;
+            camGoal.active = false;
+          }
           lastX = ev.clientX;
           lastY = ev.clientY;
 
@@ -2201,8 +3802,8 @@
             var cosT = Math.cos(camState.theta);
             camState.targetX -= (dx * cosT + dy * sinT) * panScale;
             camState.targetZ -= (-dx * sinT + dy * cosT) * panScale;
-            camState.targetX = Math.max(-340, Math.min(340, camState.targetX));
-            camState.targetZ = Math.max(-340, Math.min(340, camState.targetZ));
+            camState.targetX = Math.max(-820, Math.min(820, camState.targetX));
+            camState.targetZ = Math.max(-820, Math.min(820, camState.targetZ));
           }
           syncCameraTransform();
         });
@@ -2221,6 +3822,7 @@
 
         canvas.addEventListener("wheel", function (ev) {
           ev.preventDefault();
+          camGoal.active = false;
           camState.radius += ev.deltaY * 0.14;
           syncCameraTransform();
         }, { passive: false });
@@ -2292,24 +3894,68 @@
       }, false);
 
       var prevTime = performance.now();
+      function scheduleNextFrame() {
+        if (isSoftwareGl) {
+          setTimeout(function () { requestAnimationFrame(animate); }, 70);
+        } else {
+          requestAnimationFrame(animate);
+        }
+      }
+
       function animate(now) {
-        requestAnimationFrame(animate);
         try {
           var dt = Math.min((now - prevTime) / 1000, 0.08);
           prevTime = now;
 
           var camChanged = false;
-          if (holdActions.zoomIn) { camState.radius -= 76 * dt; camChanged = true; }
-          if (holdActions.zoomOut) { camState.radius += 76 * dt; camChanged = true; }
-          if (holdActions.rotLeft) { camState.theta += 1.35 * dt; camChanged = true; }
-          if (holdActions.rotRight) { camState.theta -= 1.35 * dt; camChanged = true; }
-          if (holdActions.tiltUp) { camState.phi -= 1.05 * dt; camChanged = true; }
-          if (holdActions.tiltDown) { camState.phi += 1.05 * dt; camChanged = true; }
+          if (holdActions.zoomIn) { camState.radius -= 76 * dt; camGoal.active = false; camChanged = true; }
+          if (holdActions.zoomOut) { camState.radius += 76 * dt; camGoal.active = false; camChanged = true; }
+          if (holdActions.rotLeft) { camState.theta += 1.35 * dt; camGoal.active = false; camChanged = true; }
+          if (holdActions.rotRight) { camState.theta -= 1.35 * dt; camGoal.active = false; camChanged = true; }
+          if (holdActions.tiltUp) { camState.phi -= 1.05 * dt; camGoal.active = false; camChanged = true; }
+          if (holdActions.tiltDown) { camState.phi += 1.05 * dt; camGoal.active = false; camChanged = true; }
+
+          // Smooth exponential camera damping for focus flights & overview resets
+          if (camGoal.active) {
+            var alpha = 1 - Math.exp(-7.5 * dt);
+            camState.targetX += (camGoal.targetX - camState.targetX) * alpha;
+            camState.targetY += (camGoal.targetY - camState.targetY) * alpha;
+            camState.targetZ += (camGoal.targetZ - camState.targetZ) * alpha;
+            camState.radius += (camGoal.radius - camState.radius) * alpha;
+            camState.theta += (camGoal.theta - camState.theta) * alpha;
+            camState.phi += (camGoal.phi - camState.phi) * alpha;
+            camChanged = true;
+            if (
+              Math.abs(camGoal.targetX - camState.targetX) < 0.08 &&
+              Math.abs(camGoal.targetZ - camState.targetZ) < 0.08 &&
+              Math.abs(camGoal.radius - camState.radius) < 0.12 &&
+              Math.abs(camGoal.theta - camState.theta) < 0.004 &&
+              Math.abs(camGoal.phi - camState.phi) < 0.004
+            ) {
+              camGoal.active = false;
+            }
+          }
           if (camChanged) syncCameraTransform();
+
+          // Keep sky dome centered on camera so horizon never clips
+          skyDome.position.set(camState.targetX, 0, camState.targetZ);
 
           if (heliMainRotor) heliMainRotor.rotation.y += 14 * dt;
           if (heliTailRotor) heliTailRotor.rotation.x += 22 * dt;
           if (heliStrobe) heliStrobe.visible = (Math.floor(now / 350) % 2 === 0);
+
+          // Animate Royal Aranmanai Courtyard Fountain Water Jets
+          for (var fd = 0; fd < fountainJetDrops.length; fd++) {
+            var dr = fountainJetDrops[fd];
+            var u = ((now * 0.00085 + dr.phase) % 1);
+            var rDist = u * dr.radius;
+            var yArc = 5.4 + 2.8 * Math.sin(u * Math.PI) - u * u * 3.8;
+            dr.mesh.position.set(
+              dr.cx + Math.cos(dr.angle) * rDist,
+              Math.max(1.45, yArc),
+              dr.cz + Math.sin(dr.angle) * rDist
+            );
+          }
 
           if (selectionHighlightGroup && selectionHighlightGroup.visible) {
             if (selectionSonarMesh) {
@@ -2326,12 +3972,12 @@
             var veh = vehicles[i];
             if (veh.axis === "z") {
               veh.mesh.position.z += veh.dir * veh.speed * dt;
-              if (veh.mesh.position.z > 320) veh.mesh.position.z = -320;
-              if (veh.mesh.position.z < -320) veh.mesh.position.z = 320;
+              if (veh.mesh.position.z > 380) veh.mesh.position.z = -380;
+              if (veh.mesh.position.z < -380) veh.mesh.position.z = 380;
             } else {
               veh.mesh.position.x += veh.dir * veh.speed * dt;
-              if (veh.mesh.position.x > 320) veh.mesh.position.x = -320;
-              if (veh.mesh.position.x < -320) veh.mesh.position.x = 320;
+              if (veh.mesh.position.x > 380) veh.mesh.position.x = -380;
+              if (veh.mesh.position.x < -380) veh.mesh.position.x = 380;
             }
           }
 
@@ -2340,9 +3986,10 @@
         } catch (err) {
           showDiagnosticError(err && err.message ? err.message : String(err));
         }
+        scheduleNextFrame();
       }
 
-      requestAnimationFrame(animate);
+      scheduleNextFrame();
     }
 
     // Boot sequential Three.js r128 loader
