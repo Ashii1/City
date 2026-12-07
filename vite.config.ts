@@ -9,6 +9,79 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // Reads standalone public/followers_1.json directly from disk so the app
+      // always works even behind strict iframe proxies while keeping
+      // public/followers_1.json as the single file to replace on GitHub.
+      {
+        name: 'followers-json-virtual',
+        resolveId(id: string) {
+          if (id === 'virtual:followers-json') {
+            return '\0virtual:followers-json';
+          }
+          return null;
+        },
+        load(id: string) {
+          if (id !== '\0virtual:followers-json') {
+            return null;
+          }
+          const jsonPath = path.resolve(__dirname, 'public/followers_1.json');
+          const tuples: Array<[string, number]> = [];
+          try {
+            if (fs.existsSync(jsonPath)) {
+              const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+              const list = Array.isArray(raw)
+                ? raw
+                : (raw?.relationships_followers || raw?.followers || raw?.items || raw?.data || []);
+              const seen = new Set<string>();
+              for (const item of list) {
+                if (!item) continue;
+                if (Array.isArray(item.string_list_data)) {
+                  for (const sld of item.string_list_data) {
+                    const hrefMatch = typeof sld?.href === 'string'
+                      ? sld.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
+                      : null;
+                    const rawHandle = String(sld?.value || item.title || hrefMatch?.[1] || '')
+                      .trim()
+                      .replace(/^@+/, '')
+                      .replace(/[^a-zA-Z0-9._]/g, '')
+                      .toLowerCase();
+                    const ts = Number(sld?.timestamp) || 0;
+                    if (rawHandle && rawHandle !== 'sheru_team__' && !seen.has(rawHandle)) {
+                      seen.add(rawHandle);
+                      tuples.push([rawHandle, ts]);
+                    }
+                  }
+                } else if (Array.isArray(item)) {
+                  const rawHandle = String(item[0] || '')
+                    .trim()
+                    .replace(/^@+/, '')
+                    .replace(/[^a-zA-Z0-9._]/g, '')
+                    .toLowerCase();
+                  const ts = Number(item[1]) || 0;
+                  if (rawHandle && rawHandle !== 'sheru_team__' && !seen.has(rawHandle)) {
+                    seen.add(rawHandle);
+                    tuples.push([rawHandle, ts]);
+                  }
+                } else if (typeof item === 'object') {
+                  const rawHandle = String(item.handle || item.username || item.value || item.title || '')
+                    .trim()
+                    .replace(/^@+/, '')
+                    .replace(/[^a-zA-Z0-9._]/g, '')
+                    .toLowerCase();
+                  const ts = Number(item.timestamp || item.followedTs || 0) || 0;
+                  if (rawHandle && rawHandle !== 'sheru_team__' && !seen.has(rawHandle)) {
+                    seen.add(rawHandle);
+                    tuples.push([rawHandle, ts]);
+                  }
+                }
+              }
+            }
+          } catch (err) {
+            console.error('[followers-json-virtual] Failed to read public/followers_1.json:', err);
+          }
+          return `export default ${JSON.stringify(tuples)};`;
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
