@@ -146,8 +146,8 @@
 
       <!-- Action Buttons -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="sky-preset-btn" type="button" title="Auto Weather Cycle (Click to switch Clear / Rain / Sunset / Night)" class="px-2.5 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-bold border border-amber-400/35 transition">
-          ☀️ Clear
+        <button id="sky-preset-btn" type="button" title="Auto Weather Cycle (Click to switch Night / Clear / Rain / Sunset)" class="px-2.5 py-1.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500/30 text-amber-200 text-xs font-bold border border-amber-400/35 transition">
+          🌙 Night
         </button>
         <button id="toggle-search-btn" type="button" title="Search followers &amp; landmarks" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-white/10 transition">
           🔍
@@ -155,7 +155,7 @@
         <button id="mode-toggle-btn" type="button" title="Switch drag mode between Pan and Rotate" class="px-2.5 py-1.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-xs font-bold border border-sky-400/35 transition">
           ✋ Pan
         </button>
-        <button id="open-builder-btn" type="button" class="px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs font-extrabold shadow transition">
+        <button id="open-builder-btn" type="button" disabled title="Build option is currently disabled" class="px-3 py-1.5 rounded-full bg-slate-800/80 text-slate-400 border border-white/10 text-xs font-extrabold cursor-not-allowed opacity-55">
           🏗️ Build
         </button>
       </div>
@@ -191,6 +191,7 @@
     <button id="cam-tilt-up" type="button" title="Tilt Camera Up (hold)" class="cam-btn">▲</button>
     <button id="cam-tilt-down" type="button" title="Tilt Camera Down (hold)" class="cam-btn">▼</button>
     <button id="cam-king" type="button" title="Focus Royal Aranmanai Palace (@sheru_team__)" class="cam-btn cam-btn-gold">👑</button>
+    <button id="cam-import" type="button" title="Upload Followers JSON" class="cam-btn">📂</button>
     <button id="cam-overview" type="button" title="Reset Village View" class="cam-btn">🌐</button>
   </aside>
 
@@ -202,12 +203,16 @@
     </div>
 
     <input id="directory-search-input" type="text" autocomplete="off" placeholder="Search follower ID, date (e.g. Dec 07) or landmark..." class="w-full bg-slate-900/95 text-white placeholder-slate-400 text-xs px-3 py-2 rounded-xl border border-white/15 focus:outline-none focus:border-amber-400">
+    <input id="roster-file-input" type="file" accept=".html,.htm,.json,.csv,.txt" multiple class="hidden">
 
     <div>
       <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">City Landmarks &amp; Frontier</div>
       <div class="grid grid-cols-2 gap-1.5">
         <button type="button" data-landmark="king" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-[11px] font-bold text-amber-200 truncate">
           👑 Aranmanai Palace
+        </button>
+        <button type="button" data-landmark="tower" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-300/45 text-[11px] font-bold text-yellow-200 truncate">
+          🗼 Sheru City Tower
         </button>
         <button type="button" data-landmark="construction" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/40 text-[11px] font-bold text-orange-200 truncate">
           🚧 New Follower Sites
@@ -218,8 +223,8 @@
         <button type="button" data-landmark="tea" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-[11px] font-bold text-slate-200 truncate">
           ☕ Bhai Tea Kadai
         </button>
-        <button type="button" data-landmark="talkies" class="landmark-jump-btn col-span-2 text-left px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-[11px] font-bold text-slate-200 truncate">
-          🎬 Sheru Talkies · Grand Premiere Multiplex
+        <button type="button" data-landmark="talkies" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-[11px] font-bold text-slate-200 truncate">
+          🎬 Sheru Talkies
         </button>
       </div>
     </div>
@@ -389,6 +394,7 @@
       var STORAGE_CUSTOM_VILLAS = "sheru_village_custom_villas_v1";
       var STORAGE_ACTIVE_BUILD = "sheru_village_active_build_json1_v1";
       var STORAGE_VERIFY_API = "sheru_village_verify_api_json1_v1";
+      var BUILD_FEATURE_ENABLED = false;
       var BUILD_DURATION_MS = 10 * 60 * 1000;
       var MAX_HOUSES = 7080;
       var CONSTRUCTION_RESERVE_COUNT = 5;
@@ -701,6 +707,8 @@
         if (Math.abs(x) < 118 && Math.abs(z) < 118) return true;
         // Unobstructed front public asphalt avenue approach (x = 0, z >= 82)
         if (Math.abs(x) < 22 && z >= 82 && z <= 340) return true;
+        // Monumental SHERU CITY Sky Tower plaza pad beside Royal Aranmanai Palace (34, -138)
+        if (Math.abs(x - 34) < 28 && Math.abs(z + 138) < 28) return true;
         // Outer landmark pads
         if (Math.abs(x + 216) < 24 && Math.abs(z + 216) < 24) return true;
         if (Math.abs(x - 216) < 24 && Math.abs(z + 216) < 24) return true;
@@ -916,19 +924,28 @@
         return;
       }
 
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      var isMobileViewport = (window.innerWidth || 360) < 900;
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 1.75));
       renderer.setSize(Math.max(window.innerWidth || 360, 300), Math.max(window.innerHeight || 640, 300));
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.94;
+      renderer.toneMappingExposure = 1.04;
       renderer.shadowMap.enabled = !isSoftwareGl;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.setClearColor(0x9ec5e6, 1);
+      renderer.shadowMap.autoUpdate = false;
+      renderer.shadowMap.needsUpdate = true;
+      renderer.setClearColor(0x0b162c, 1);
+
+      function requestShadowMapRefresh() {
+        if (renderer && renderer.shadowMap && renderer.shadowMap.enabled) {
+          renderer.shadowMap.needsUpdate = true;
+        }
+      }
 
       var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, 8);
 
       var scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0xc4d9eb, 0.00056);
+      scene.fog = new THREE.FogExp2(0x0b162c, 0.00086);
 
       var camera = new THREE.PerspectiveCamera(
         44,
@@ -1134,7 +1151,7 @@
         night: createSkyDomeTexture("night")
       };
       var skyDomeMat = new THREE.MeshBasicMaterial({
-        map: skyTextures.day,
+        map: skyTextures.night,
         side: THREE.BackSide,
         fog: false,
         depthWrite: false
@@ -1150,9 +1167,10 @@
       var sunLight = new THREE.DirectionalLight(0xfff1d6, 1.08);
       sunLight.position.set(170, 210, 145);
       if (!isSoftwareGl) {
+        var shadowMapRes = isMobileViewport ? 1024 : 2048;
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.mapSize.width = shadowMapRes;
+        sunLight.shadow.mapSize.height = shadowMapRes;
         sunLight.shadow.camera.near = 20;
         sunLight.shadow.camera.far = 680;
         sunLight.shadow.camera.left = -220;
@@ -1470,11 +1488,12 @@
       // Dynamic Wettable Road & Courtyard Materials (become dark & mirror-glossy during Monsoon Rain!)
       var wettableRoadMats = [];
       var palacePlazaMat = null;
+      var towerWindowMat = null;
 
       // =========================================================================
       // AUTOMATIC DYNAMIC WEATHER ENGINE + PROPER 3D MONSOON RAIN SYSTEM
       // =========================================================================
-      var WEATHER_SEQUENCE = ["day", "rain", "sunset", "night"];
+      var WEATHER_SEQUENCE = ["night", "day", "rain", "sunset"];
       var WEATHER_AUTO_INTERVAL_MS = 32000; // Auto-cycles smoothly every 32 seconds
       var WEATHER_PRESETS = {
         day: {
@@ -1541,39 +1560,39 @@
           label: "🌙 Night",
           fogColor: new THREE.Color(0x0b162c),
           clearColor: new THREE.Color(0x0b162c),
-          fogDensity: 0.00086,
-          exposure: 1.04,
-          hemiSky: new THREE.Color(0x46689e),
-          hemiGround: new THREE.Color(0x131a29),
-          hemiInt: 0.42,
-          sunColor: new THREE.Color(0x94bef0),
-          sunInt: 0.50,
+          fogDensity: 0.00084,
+          exposure: 1.05,
+          hemiSky: new THREE.Color(0x4e74b0),
+          hemiGround: new THREE.Color(0x162033),
+          hemiInt: 0.50,
+          sunColor: new THREE.Color(0x9ec8f5),
+          sunInt: 0.58,
           sunPos: new THREE.Vector3(-140, 180, 120),
-          fillColor: new THREE.Color(0x496eb2),
-          fillInt: 0.24,
-          villaWinEm: 1.32,
-          palaceWinEm: 1.62,
-          lampEm: 2.35,
-          uplightInt: 2.15,
+          fillColor: new THREE.Color(0x5279c0),
+          fillInt: 0.28,
+          villaWinEm: 1.38,
+          palaceWinEm: 1.68,
+          lampEm: 2.40,
+          uplightInt: 2.25,
           rainTarget: 0.0
         }
       };
 
-      var currentSkyMode = "day";
+      var currentSkyMode = "night";
       var weatherAutoEnabled = true;
       var lastWeatherSwitchMs = performance.now();
       var rainFactor = 0.0;
       var lightningFlash = 0.0;
       var nextLightningMs = performance.now() + 8000;
-      var _clearColCur = new THREE.Color(0x9ec5e6);
+      var _clearColCur = new THREE.Color(0x0b162c);
       var _wetRoadDryCol = new THREE.Color(0xffffff);
       var _wetRoadRainCol = new THREE.Color(0x6e7c8c);
 
       function applySkyPreset(mode, immediate) {
-        if (!WEATHER_PRESETS[mode]) mode = "day";
+        if (!WEATHER_PRESETS[mode]) mode = "night";
         currentSkyMode = mode;
         lastWeatherSwitchMs = performance.now();
-        skyDomeMat.map = skyTextures[mode] || skyTextures.day;
+        skyDomeMat.map = skyTextures[mode] || skyTextures.night;
         skyDomeMat.needsUpdate = true;
 
         var preset = WEATHER_PRESETS[mode];
@@ -1596,6 +1615,7 @@
           fillLight.intensity = preset.fillInt;
           villaWindowMat.emissiveIntensity = preset.villaWinEm;
           palaceWindowMat.emissiveIntensity = preset.palaceWinEm;
+          if (towerWindowMat) towerWindowMat.emissiveIntensity = preset.palaceWinEm * 0.92;
           streetLampBulbMat.emissiveIntensity = preset.lampEm;
           for (var u = 0; u < palaceUplights.length; u++) palaceUplights[u].intensity = preset.uplightInt;
           rainFactor = preset.rainTarget;
@@ -1699,6 +1719,9 @@
 
         villaWindowMat.emissiveIntensity += (preset.villaWinEm - villaWindowMat.emissiveIntensity) * k;
         palaceWindowMat.emissiveIntensity += (preset.palaceWinEm - palaceWindowMat.emissiveIntensity) * k;
+        if (towerWindowMat) {
+          towerWindowMat.emissiveIntensity += (preset.palaceWinEm * 0.92 - towerWindowMat.emissiveIntensity) * k;
+        }
         streetLampBulbMat.emissiveIntensity += (preset.lampEm - streetLampBulbMat.emissiveIntensity) * k;
         for (var u = 0; u < palaceUplights.length; u++) {
           palaceUplights[u].intensity += (preset.uplightInt - palaceUplights[u].intensity) * k;
@@ -1806,6 +1829,8 @@
       var heliMainRotor = null;
       var heliTailRotor = null;
       var heliStrobe = null;
+      var sheruTowerBeacon = null;
+      var sheruTowerHaloRing = null;
       var fountainJetDrops = [];
       var vehicles = [];
       var landmarks = [];
@@ -1820,24 +1845,24 @@
       var villaStyleLayers = [];
       var instHitbox = null;
 
-      // Camera Spherical Orbit State + Smooth Target Damping
+      // Camera Spherical Orbit State + Smooth Target Damping (Frames Royal Palace + SHERU CITY Sky Tower)
       var camState = {
-        targetX: 0,
-        targetY: 3,
-        targetZ: 20,
-        radius: 162,
-        theta: 0.34,
-        phi: 0.96,
+        targetX: 10,
+        targetY: 22,
+        targetZ: -24,
+        radius: 244,
+        theta: 0.14,
+        phi: 1.14,
         dragMode: "pan"
       };
       var camGoal = {
         active: false,
-        targetX: 0,
-        targetY: 3,
-        targetZ: 20,
-        radius: 162,
-        theta: 0.34,
-        phi: 0.96
+        targetX: 10,
+        targetY: 22,
+        targetZ: -24,
+        radius: 244,
+        theta: 0.14,
+        phi: 1.14
       };
 
       var laserLines = [];
@@ -2980,6 +3005,7 @@
 
         // 4. Upgraded Iconic 3D City Landmarks (Detailed Architectural Compositions)
         var landmarkDefs = [
+          { id: "tower", x: 34, z: -138, title: "🗼 SHERU CITY TOWER", subtitle: "116m Monumental Sky Tower · Illuminated Rooftop Crown · Panoramic Sky Deck · Beside Royal Aranmanai", color: 0xf59e0b },
           { id: "hq", x: -216, z: -216, title: "🏗️ Constructor HQ", subtitle: "Sheru Bhai City Urban Planning & Engineering Tower", color: 0xd97706 },
           { id: "tea", x: 216, z: -216, title: "☕ Bhai Tea Kadai", subtitle: "24/7 Heritage Ginger Tea, Vada & City Hangout Corner", color: 0x059669 },
           { id: "talkies", x: -216, z: 216, title: "🎬 Sheru Talkies", subtitle: "Grand Art Deco Cinema & Premiere Multiplex", color: 0xdb2777 }
@@ -2998,11 +3024,415 @@
         var lmDarkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.7 });
         var lmGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.78 });
 
+        function createSheruCityTowerSignTexture() {
+          var sc = document.createElement("canvas");
+          sc.width = 1024;
+          sc.height = 360;
+          var sctx = sc.getContext("2d");
+
+          // Deep royal obsidian & gold radial backlit plate
+          var bg = sctx.createLinearGradient(0, 0, 0, 360);
+          bg.addColorStop(0.0, "#090f24");
+          bg.addColorStop(0.5, "#111b3b");
+          bg.addColorStop(1.0, "#060a18");
+          sctx.fillStyle = bg;
+          sctx.fillRect(0, 0, 1024, 360);
+
+          var halo = sctx.createRadialGradient(512, 165, 30, 512, 165, 480);
+          halo.addColorStop(0.0, "rgba(251, 191, 36, 0.34)");
+          halo.addColorStop(0.55, "rgba(245, 158, 11, 0.12)");
+          halo.addColorStop(1.0, "rgba(15, 23, 42, 0.0)");
+          sctx.fillStyle = halo;
+          sctx.fillRect(0, 0, 1024, 360);
+
+          // Ornate double brushed-gold frame
+          sctx.strokeStyle = "#fbbf24";
+          sctx.lineWidth = 14;
+          sctx.strokeRect(10, 10, 1004, 340);
+          sctx.strokeStyle = "rgba(254, 240, 138, 0.65)";
+          sctx.lineWidth = 3;
+          sctx.strokeRect(24, 24, 976, 312);
+
+          // Top royal diamond accent + crown motif
+          sctx.fillStyle = "#fde047";
+          sctx.beginPath();
+          sctx.moveTo(512, 34);
+          sctx.lineTo(526, 48);
+          sctx.lineTo(512, 62);
+          sctx.lineTo(498, 48);
+          sctx.closePath();
+          sctx.fill();
+          sctx.fillStyle = "rgba(251, 191, 36, 0.55)";
+          sctx.fillRect(280, 46, 200, 4);
+          sctx.fillRect(544, 46, 200, 4);
+
+          // Monumental Illuminated "SHERU CITY" Title
+          sctx.textAlign = "center";
+          sctx.textBaseline = "middle";
+          sctx.font = "900 132px Inter, Arial, sans-serif";
+          sctx.shadowColor = "rgba(251, 191, 36, 0.95)";
+          sctx.shadowBlur = 28;
+          sctx.fillStyle = "#f59e0b";
+          sctx.fillText("SHERU CITY", 512, 174);
+
+          sctx.shadowBlur = 12;
+          sctx.shadowColor = "rgba(255, 248, 196, 0.85)";
+          var txtGrad = sctx.createLinearGradient(0, 105, 0, 235);
+          txtGrad.addColorStop(0.0, "#ffffff");
+          txtGrad.addColorStop(0.45, "#fef08a");
+          txtGrad.addColorStop(1.0, "#f59e0b");
+          sctx.fillStyle = txtGrad;
+          sctx.fillText("SHERU CITY", 512, 172);
+          sctx.shadowBlur = 0;
+
+          // Gold glowing subtitle banner
+          sctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+          sctx.fillRect(140, 260, 744, 52);
+          sctx.strokeStyle = "rgba(253, 224, 71, 0.65)";
+          sctx.lineWidth = 2;
+          sctx.strokeRect(140, 260, 744, 52);
+          sctx.fillStyle = "#fef9c3";
+          sctx.font = "800 28px Inter, Arial, sans-serif";
+          sctx.fillText("★ ROYAL SKY TOWER · @SHERU_TEAM__ ★", 512, 287);
+
+          var signTex = new THREE.CanvasTexture(sc);
+          signTex.encoding = THREE.sRGBEncoding;
+          signTex.anisotropy = maxAniso;
+          signTex.needsUpdate = true;
+          return signTex;
+        }
+
+        function createTowerCurtainWallTexture() {
+          var tc = document.createElement("canvas");
+          tc.width = 512;
+          tc.height = 512;
+          var tctx = tc.getContext("2d");
+
+          // Deep luxury sapphire-obsidian curtain wall base
+          tctx.fillStyle = "#0f1c33";
+          tctx.fillRect(0, 0, 512, 512);
+
+          // Floor-by-floor illuminated skyscraper suite windows
+          var cols = 8;
+          var rows = 16;
+          var cw = 512 / cols;
+          var rh = 512 / rows;
+          for (var r = 0; r < rows; r++) {
+            for (var c = 0; c < cols; c++) {
+              var hash = (r * 37 + c * 17 + r * c * 11) % 19;
+              var lit = hash < 12;
+              var warmGold = hash < 7;
+              var x = c * cw + 5;
+              var y = r * rh + 5;
+              var w = cw - 10;
+              var h = rh - 10;
+              if (lit) {
+                var wg = tctx.createLinearGradient(x, y, x, y + h);
+                if (warmGold) {
+                  wg.addColorStop(0, "#fff4c2");
+                  wg.addColorStop(1, "#e8a838");
+                } else {
+                  wg.addColorStop(0, "#d6f0ff");
+                  wg.addColorStop(1, "#5ca8db");
+                }
+                tctx.fillStyle = wg;
+                tctx.fillRect(x, y, w, h);
+              } else {
+                tctx.fillStyle = "#182b4a";
+                tctx.fillRect(x, y, w, h);
+              }
+            }
+            // Horizontal champagne-gold spandrel floor beam
+            tctx.fillStyle = "#334155";
+            tctx.fillRect(0, r * rh, 512, 4);
+            if (r % 4 === 0) {
+              tctx.fillStyle = "#b58b3c";
+              tctx.fillRect(0, r * rh + 1, 512, 2);
+            }
+          }
+          // Vertical architectural structural mullions
+          for (var mc = 0; mc <= cols; mc++) {
+            tctx.fillStyle = (mc % 2 === 0) ? "#c89d4c" : "#1e293b";
+            tctx.fillRect(mc * cw - 2, 0, 4, 512);
+          }
+
+          var tTex = new THREE.CanvasTexture(tc);
+          tTex.encoding = THREE.sRGBEncoding;
+          tTex.wrapS = THREE.RepeatWrapping;
+          tTex.wrapT = THREE.RepeatWrapping;
+          tTex.repeat.set(1, 2);
+          tTex.anisotropy = maxAniso;
+          tTex.needsUpdate = true;
+          return tTex;
+        }
+
         for (var l = 0; l < landmarkDefs.length; l++) {
           var lm = landmarkDefs[l];
           var bGroup = new THREE.Group();
           bGroup.position.set(lm.x, 0, lm.z);
           bGroup.userData = { landmark: lm };
+
+          if (lm.id === "tower") {
+            // =================================================================
+            // MONUMENTAL 116m "SHERU CITY" ROYAL SKY TOWER (BESIDE PALACE)
+            // =================================================================
+            var towerGraniteMat = new THREE.MeshStandardMaterial({ map: texStonePlinth, color: 0x263248, roughness: 0.58, metalness: 0.18 });
+            var towerGoldMat = new THREE.MeshStandardMaterial({ color: 0xf4c553, roughness: 0.22, metalness: 0.86, envMapIntensity: 1.25 });
+            var towerObsidianMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.28, metalness: 0.65 });
+            var towerLedGoldMat = new THREE.MeshStandardMaterial({
+              color: 0xfef08a,
+              emissive: 0xf59e0b,
+              emissiveIntensity: 1.85,
+              roughness: 0.18
+            });
+            var towerLedCyanMat = new THREE.MeshStandardMaterial({
+              color: 0xe0f2fe,
+              emissive: 0x38bdf8,
+              emissiveIntensity: 1.65,
+              roughness: 0.18
+            });
+            var curtainTex = createTowerCurtainWallTexture();
+            towerWindowMat = new THREE.MeshStandardMaterial({
+              map: curtainTex,
+              emissiveMap: curtainTex,
+              emissive: new THREE.Color(0xffdfa0),
+              emissiveIntensity: 1.55,
+              roughness: 0.14,
+              metalness: 0.62,
+              envMapIntensity: 1.15
+            });
+
+            // 1. Grand Illuminated Plaza Pad & Gold Inlay Perimeter (48m x 48m)
+            var tPlaza = new THREE.Mesh(new THREE.BoxGeometry(48, 0.5, 48), towerGraniteMat);
+            tPlaza.position.y = 0.25;
+            setShadows(tPlaza, false, true);
+            bGroup.add(tPlaza);
+
+            var tPlazaGoldRim = new THREE.Mesh(new THREE.BoxGeometry(46.2, 0.14, 46.2), towerLedGoldMat);
+            tPlazaGoldRim.position.y = 0.52;
+            bGroup.add(tPlazaGoldRim);
+            var tPlazaInner = new THREE.Mesh(new THREE.BoxGeometry(44.4, 0.18, 44.4), new THREE.MeshStandardMaterial({ map: texPlazaMarble, color: 0x334155, roughness: 0.45, metalness: 0.2 }));
+            tPlazaInner.position.y = 0.55;
+            bGroup.add(tPlazaInner);
+
+            // 2. 3-Tier Stepped Luxury Royal Podium & Glowing Lobby Arcade (y = 0.6 to 10.5m)
+            var pod1 = new THREE.Mesh(new THREE.BoxGeometry(33, 2.2, 33), towerGraniteMat);
+            pod1.position.y = 1.6;
+            setShadows(pod1, true, true);
+            bGroup.add(pod1);
+
+            var podLobbyGlass = new THREE.Mesh(new THREE.BoxGeometry(27.5, 6.2, 27.5), palaceWindowMat);
+            podLobbyGlass.position.y = 5.6;
+            bGroup.add(podLobbyGlass);
+
+            // Gilded Colonnade Pillars around the Lobby
+            for (var pc = -12; pc <= 12; pc += 6) {
+              var colS = new THREE.Mesh(new THREE.BoxGeometry(1.15, 6.8, 1.15), towerGoldMat);
+              colS.position.set(pc, 5.8, 14.1);
+              bGroup.add(colS);
+              var colN = colS.clone();
+              colN.position.z = -14.1;
+              bGroup.add(colN);
+              if (Math.abs(pc) < 12) {
+                var colE = colS.clone();
+                colE.position.set(14.1, 5.8, pc);
+                bGroup.add(colE);
+                var colW = colS.clone();
+                colW.position.set(-14.1, 5.8, pc);
+                bGroup.add(colW);
+              }
+            }
+
+            // Podium Crown Cornice & Illuminated Entrance Canopy facing Palace (South +Z)
+            var podCap = new THREE.Mesh(new THREE.BoxGeometry(30.6, 1.4, 30.6), towerObsidianMat);
+            podCap.position.y = 9.6;
+            setShadows(podCap, true, true);
+            bGroup.add(podCap);
+            var podLedTrim = new THREE.Mesh(new THREE.BoxGeometry(31.2, 0.38, 31.2), towerLedGoldMat);
+            podLedTrim.position.y = 10.4;
+            bGroup.add(podLedTrim);
+
+            var entryCanopy = new THREE.Mesh(new THREE.BoxGeometry(15, 0.75, 6.5), towerGoldMat);
+            entryCanopy.position.set(0, 5.4, 16.5);
+            bGroup.add(entryCanopy);
+            var entryCarpet = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 10.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.78 }));
+            entryCarpet.position.set(0, 0.68, 18.2);
+            bGroup.add(entryCarpet);
+
+            // 3. Lower Monumental Skyscraper Shaft (y = 10.5 to 38m, 21m x 21m)
+            var shaft1 = new THREE.Mesh(new THREE.BoxGeometry(21, 27.5, 21), towerWindowMat);
+            shaft1.position.y = 24.25;
+            setShadows(shaft1, true, true);
+            bGroup.add(shaft1);
+
+            // Corner Champagne-Gold Structural Fins & Vertical Glowing LED Strips
+            var cornerDirs = [[1, 1], [-1, 1], [1, -1], [-1, -1]];
+            for (var cd = 0; cd < cornerDirs.length; cd++) {
+              var sx = cornerDirs[cd][0];
+              var sz = cornerDirs[cd][1];
+              // Lower corner structural fin
+              var fin1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 28.5, 2.6), towerGoldMat);
+              fin1.position.set(sx * 10.4, 24.5, sz * 10.4);
+              bGroup.add(fin1);
+              var led1 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 28.2, 0.6), towerLedGoldMat);
+              led1.position.set(sx * 11.7, 24.5, sz * 11.7);
+              bGroup.add(led1);
+
+              // Middle corner structural fin
+              var fin2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 24.5, 2.1), towerGoldMat);
+              fin2.position.set(sx * 8.1, 51.0, sz * 8.1);
+              bGroup.add(fin2);
+              var led2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 24.2, 0.55), towerLedGoldMat);
+              led2.position.set(sx * 9.2, 51.0, sz * 9.2);
+              bGroup.add(led2);
+
+              // Plaza corner glowing architectural light bollards
+              var bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.75, 4.2, 8), towerObsidianMat);
+              bollard.position.set(sx * 20.5, 2.6, sz * 20.5);
+              bGroup.add(bollard);
+              var bGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), towerLedGoldMat);
+              bGlobe.position.set(sx * 20.5, 5.1, sz * 20.5);
+              bGroup.add(bGlobe);
+            }
+
+            // Mid Architectural Setback Terrace (y = 38 to 40m)
+            var midLedge = new THREE.Mesh(new THREE.BoxGeometry(23.2, 1.4, 23.2), towerObsidianMat);
+            midLedge.position.y = 38.6;
+            bGroup.add(midLedge);
+            var midLedRing = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.42, 23.8), towerLedGoldMat);
+            midLedRing.position.y = 39.4;
+            bGroup.add(midLedRing);
+
+            // 4. Middle Luxury Tapered Shaft (y = 39.5 to 63m, 16.5m x 16.5m)
+            var shaft2 = new THREE.Mesh(new THREE.BoxGeometry(16.5, 23.5, 16.5), towerWindowMat);
+            shaft2.position.y = 51.25;
+            setShadows(shaft2, true, true);
+            bGroup.add(shaft2);
+
+            // Horizontal gold structural accent bands on shaft2
+            for (var sb = 0; sb < 3; sb++) {
+              var sBand = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.55, 17.4), towerGoldMat);
+              sBand.position.y = 45.2 + sb * 6.2;
+              bGroup.add(sBand);
+            }
+
+            // 5. Panoramic Sky Observation Deck (y = 63 to 69.5m — Octagonal Glass Pod!)
+            var deckFloor = new THREE.Mesh(new THREE.CylinderGeometry(13.6, 11.4, 1.6, 8), towerObsidianMat);
+            deckFloor.position.y = 63.8;
+            deckFloor.rotation.y = Math.PI / 8;
+            bGroup.add(deckFloor);
+
+            var deckCyanHalo = new THREE.Mesh(new THREE.CylinderGeometry(14.0, 14.0, 0.45, 8), towerLedCyanMat);
+            deckCyanHalo.position.y = 64.5;
+            deckCyanHalo.rotation.y = Math.PI / 8;
+            bGroup.add(deckCyanHalo);
+
+            var deckGlass = new THREE.Mesh(new THREE.CylinderGeometry(13.0, 13.0, 4.2, 8), palaceWindowMat);
+            deckGlass.position.y = 66.8;
+            deckGlass.rotation.y = Math.PI / 8;
+            bGroup.add(deckGlass);
+
+            var deckRoof = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 13.8, 1.5, 8), towerObsidianMat);
+            deckRoof.position.y = 69.4;
+            deckRoof.rotation.y = Math.PI / 8;
+            bGroup.add(deckRoof);
+
+            var deckGoldRing = new THREE.Mesh(new THREE.CylinderGeometry(13.9, 13.9, 0.4, 8), towerLedGoldMat);
+            deckGoldRing.position.y = 69.0;
+            deckGoldRing.rotation.y = Math.PI / 8;
+            bGroup.add(deckGoldRing);
+
+            // 6. Upper Sky Core supporting the Monumental Crown (y = 70 to 77.5m)
+            var shaft3 = new THREE.Mesh(new THREE.BoxGeometry(13.5, 7.8, 13.5), towerWindowMat);
+            shaft3.position.y = 73.8;
+            bGroup.add(shaft3);
+
+            // 7. MASSIVE 4-SIDED ILLUMINATED "SHERU CITY" ROOFTOP CROWN SIGN (y = 77.5 to 90.5m)
+            var crownHousing = new THREE.Mesh(new THREE.BoxGeometry(28.0, 11.4, 28.0), towerObsidianMat);
+            crownHousing.position.y = 83.6;
+            setShadows(crownHousing, true, true);
+            bGroup.add(crownHousing);
+
+            // Top & Bottom Brushed Gold + Glowing Amber Cornice Frames
+            var crownBotGold = new THREE.Mesh(new THREE.BoxGeometry(29.8, 1.15, 29.8), towerGoldMat);
+            crownBotGold.position.y = 77.6;
+            bGroup.add(crownBotGold);
+            var crownBotLed = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.45, 30.4), towerLedGoldMat);
+            crownBotLed.position.y = 78.3;
+            bGroup.add(crownBotLed);
+
+            var crownTopGold = new THREE.Mesh(new THREE.BoxGeometry(29.8, 1.35, 29.8), towerGoldMat);
+            crownTopGold.position.y = 89.7;
+            bGroup.add(crownTopGold);
+            var crownTopLed = new THREE.Mesh(new THREE.BoxGeometry(30.4, 0.5, 30.4), towerLedGoldMat);
+            crownTopLed.position.y = 90.5;
+            bGroup.add(crownTopLed);
+
+            // 4 Giant Razor-Sharp Self-Lit "SHERU CITY" Billboards (Visible from every angle & distance!)
+            var sheruCitySignTex = createSheruCityTowerSignTexture();
+            var sheruCitySignMat = new THREE.MeshBasicMaterial({ map: sheruCitySignTex, fog: false });
+            var signGeo = new THREE.PlaneGeometry(27.2, 9.8);
+            var signFaces = [
+              { pos: [0, 83.6, 14.18], rotY: 0 },
+              { pos: [0, 83.6, -14.18], rotY: Math.PI },
+              { pos: [14.18, 83.6, 0], rotY: Math.PI / 2 },
+              { pos: [-14.18, 83.6, 0], rotY: -Math.PI / 2 }
+            ];
+            for (var sf = 0; sf < signFaces.length; sf++) {
+              var sPlane = new THREE.Mesh(signGeo, sheruCitySignMat);
+              sPlane.position.set(signFaces[sf].pos[0], signFaces[sf].pos[1], signFaces[sf].pos[2]);
+              sPlane.rotation.y = signFaces[sf].rotY;
+              bGroup.add(sPlane);
+            }
+
+            // 8. Monumental Golden Cupola, Rotating Sky Halo Ring & 116m Broadcast Spire
+            var cupolaBase = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 11.8, 4.5, 8), towerGoldMat);
+            cupolaBase.position.y = 92.8;
+            cupolaBase.rotation.y = Math.PI / 8;
+            bGroup.add(cupolaBase);
+
+            var cupolaDome = new THREE.Mesh(new THREE.SphereGeometry(7.2, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), towerGoldMat);
+            cupolaDome.position.y = 94.6;
+            bGroup.add(cupolaDome);
+
+            // Animated Slow-Rotating Golden Halo Ring above the SHERU CITY Crown
+            sheruTowerHaloRing = new THREE.Mesh(
+              new THREE.TorusGeometry(13.2, 0.36, 10, 36),
+              towerLedGoldMat
+            );
+            sheruTowerHaloRing.rotation.x = Math.PI / 2;
+            sheruTowerHaloRing.position.y = 93.8;
+            bGroup.add(sheruTowerHaloRing);
+
+            // Tall Tapered Metallic Spire Needle reaching y = 116m
+            var spireNeedle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 1.35, 16.5, 10), towerGoldMat);
+            spireNeedle.position.y = 107.8;
+            bGroup.add(spireNeedle);
+
+            for (var sr = 0; sr < 3; sr++) {
+              var sRing = new THREE.Mesh(new THREE.TorusGeometry(1.5 - sr * 0.35, 0.2, 8, 18), towerLedCyanMat);
+              sRing.rotation.x = Math.PI / 2;
+              sRing.position.y = 102.5 + sr * 3.8;
+              bGroup.add(sRing);
+            }
+
+            // Pulsing Red/Gold Aviation Warning & Crown Beacon at y = 116.4m
+            sheruTowerBeacon = new THREE.Mesh(
+              new THREE.SphereGeometry(0.95, 12, 10),
+              new THREE.MeshBasicMaterial({ color: 0xff3b3b, fog: false })
+            );
+            sheruTowerBeacon.position.y = 116.4;
+            bGroup.add(sheruTowerBeacon);
+
+            // Warm Architectural Uplight illuminating the Tower Podium & Crown at Night
+            var towerLight = new THREE.PointLight(0xffcf70, 2.25, 115, 1.6);
+            towerLight.position.set(lm.x, 24, lm.z + 18);
+            scene.add(towerLight);
+            palaceUplights.push(towerLight);
+
+            landmarksGroup.add(bGroup);
+            continue;
+          }
 
           // Paved civic plaza pad
           var pad = new THREE.Mesh(new THREE.BoxGeometry(34, 0.45, 34), lmStoneMat);
@@ -3630,45 +4060,78 @@
         };
       }
 
-      function initRealisticFollowerHouses() {
-        // Safely dispose and clear prior instanced pools if city capacity expanded dynamically
-        if (villaStyleLayers && villaStyleLayers.length > 0) {
-          var disposeKeys = ["lawn", "compound", "plinth", "walls", "trim", "roof", "wood", "windows"];
-          for (var d = 0; d < villaStyleLayers.length; d++) {
-            for (var dk = 0; dk < disposeKeys.length; dk++) {
-              var msh = villaStyleLayers[d][disposeKeys[dk]];
-              if (msh) {
-                homesGroup.remove(msh);
-                if (msh.geometry) msh.geometry.dispose();
-              }
-            }
-          }
-        }
-        if (instHitbox) {
-          homesGroup.remove(instHitbox);
-          if (instHitbox.geometry) instHitbox.geometry.dispose();
-          instHitbox = null;
+      var villaSharedAssets = null;
+      var villaSectors = [];
+      var SECTOR_SIZE = 360;
+      var _cullFrustum = new THREE.Frustum();
+      var _cullProjMat = new THREE.Matrix4();
+
+      function mergeColoredStaticGeometries(parts) {
+        var nonIndexed = [];
+        var partColors = [];
+        var totalVerts = 0;
+        var tmpCol = new THREE.Color();
+
+        for (var i = 0; i < parts.length; i++) {
+          var src = parts[i].geo;
+          var g = src.index ? src.toNonIndexed() : src.clone();
+          if (!g.attributes.normal) g.computeVertexNormals();
+          nonIndexed.push(g);
+          tmpCol.setHex(parts[i].color);
+          partColors.push([tmpCol.r, tmpCol.g, tmpCol.b]);
+          totalVerts += g.attributes.position.count;
+          src.dispose();
         }
 
-        var lawnMat = new THREE.MeshStandardMaterial({
-          map: texGrass,
-          color: 0x4b8045,
-          roughness: 0.92,
-          metalness: 0.0,
-          envMapIntensity: 0.22
-        });
-        var compoundMat = new THREE.MeshStandardMaterial({
-          map: texStonePlinth,
-          color: 0xc2b9a8,
+        var positions = new Float32Array(totalVerts * 3);
+        var normals = new Float32Array(totalVerts * 3);
+        var uvs = new Float32Array(totalVerts * 2);
+        var colors = new Float32Array(totalVerts * 3);
+
+        var offset = 0;
+        for (var j = 0; j < nonIndexed.length; j++) {
+          var posAttr = nonIndexed[j].attributes.position;
+          var normAttr = nonIndexed[j].attributes.normal;
+          var uvAttr = nonIndexed[j].attributes.uv;
+          var rgb = partColors[j];
+
+          positions.set(posAttr.array, offset * 3);
+          normals.set(normAttr.array, offset * 3);
+          if (uvAttr) {
+            uvs.set(uvAttr.array, offset * 2);
+          } else {
+            for (var k = 0; k < posAttr.count; k++) {
+              uvs[(offset + k) * 2] = posAttr.getX(k) * 0.25;
+              uvs[(offset + k) * 2 + 1] = posAttr.getY(k) * 0.25 + posAttr.getZ(k) * 0.25;
+            }
+          }
+          for (var c = 0; c < posAttr.count; c++) {
+            var ci = (offset + c) * 3;
+            colors[ci] = rgb[0];
+            colors[ci + 1] = rgb[1];
+            colors[ci + 2] = rgb[2];
+          }
+          offset += posAttr.count;
+          nonIndexed[j].dispose();
+        }
+
+        var merged = new THREE.BufferGeometry();
+        merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+        merged.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+        merged.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        return merged;
+      }
+
+      function initRealisticFollowerHouses() {
+        villaInstCap = MAX_HOUSES;
+        if (villaSharedAssets) return;
+
+        // Shared materials & archetype geometries created ONCE and reused across all spatial sectors
+        var baseMat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
           roughness: 0.84,
-          metalness: 0.02,
-          envMapIntensity: 0.26
-        });
-        var plinthMat = new THREE.MeshStandardMaterial({
-          map: texStonePlinth,
-          color: 0x7c838e,
-          roughness: 0.86,
-          metalness: 0.04,
+          metalness: 0.03,
           envMapIntensity: 0.26
         });
         var wallsMat = new THREE.MeshStandardMaterial({
@@ -3678,18 +4141,6 @@
           metalness: 0.02,
           envMapIntensity: 0.28
         });
-        var trimMat = new THREE.MeshStandardMaterial({
-          color: 0xe3d6be,
-          roughness: 0.64,
-          metalness: 0.04,
-          envMapIntensity: 0.28
-        });
-        var modernTrimMat = new THREE.MeshStandardMaterial({
-          color: 0x3b495c,
-          roughness: 0.52,
-          metalness: 0.22,
-          envMapIntensity: 0.40
-        });
         var roofMat = new THREE.MeshStandardMaterial({
           map: texRoofTile,
           color: 0xffffff,
@@ -3697,131 +4148,235 @@
           metalness: 0.04,
           envMapIntensity: 0.28
         });
-        var woodMat = new THREE.MeshStandardMaterial({
-          color: 0x5c2e16,
-          roughness: 0.66,
-          metalness: 0.04,
-          envMapIntensity: 0.26
-        });
         var hitboxMat = new THREE.MeshBasicMaterial({ visible: false });
+        var hitboxGeo = new THREE.BoxGeometry(17.6, 9.2, 17.6);
 
-        var perStyleCap = Math.ceil(MAX_HOUSES * 0.6);
-        villaInstCap = MAX_HOUSES;
-        villaStyleLayers = [];
-
-        var initWall = new THREE.Color(HOUSE_WALL_PALETTE[0]);
-        var initRoof = new THREE.Color(ROOF_TILE_PALETTE[0]);
-
+        var archetypes = [];
         for (var s = 0; s < 3; s++) {
-          var geos = buildVillaArchetypeGeometries(s);
-          var layer = {
-            lawn: new THREE.InstancedMesh(geos.lawn, lawnMat, perStyleCap),
-            compound: new THREE.InstancedMesh(geos.compound, compoundMat, perStyleCap),
-            plinth: new THREE.InstancedMesh(geos.plinth, plinthMat, perStyleCap),
-            walls: new THREE.InstancedMesh(geos.walls, wallsMat, perStyleCap),
-            trim: new THREE.InstancedMesh(geos.trim, s === 1 ? modernTrimMat : trimMat, perStyleCap),
-            roof: new THREE.InstancedMesh(geos.roof, roofMat, perStyleCap),
-            wood: new THREE.InstancedMesh(geos.wood, woodMat, perStyleCap),
-            windows: new THREE.InstancedMesh(geos.windows, villaWindowMat, perStyleCap)
-          };
-
-          setShadows(layer.walls, true, true);
-          setShadows(layer.roof, true, true);
-          setShadows(layer.compound, false, true);
-
-          for (var idx = 0; idx < perStyleCap; idx++) {
-            layer.walls.setColorAt(idx, initWall);
-            layer.roof.setColorAt(idx, initRoof);
-          }
-          if (layer.walls.instanceColor) layer.walls.instanceColor.needsUpdate = true;
-          if (layer.roof.instanceColor) layer.roof.instanceColor.needsUpdate = true;
-
-          var keys = ["lawn", "compound", "plinth", "walls", "trim", "roof", "wood", "windows"];
-          for (var k = 0; k < keys.length; k++) {
-            layer[keys[k]].count = 0;
-            layer[keys[k]].frustumCulled = false;
-            homesGroup.add(layer[keys[k]]);
-          }
-
-          villaStyleLayers.push(layer);
+          var raw = buildVillaArchetypeGeometries(s);
+          // Merge 5 static architectural layers into 1 vertex-colored base mesh (cuts draw calls & shader passes in half!)
+          var mergedBase = mergeColoredStaticGeometries([
+            { geo: raw.lawn, color: 0x4b8045 },
+            { geo: raw.compound, color: 0xc2b9a8 },
+            { geo: raw.plinth, color: 0x7c838e },
+            { geo: raw.trim, color: s === 1 ? 0x3b495c : 0xe3d6be },
+            { geo: raw.wood, color: 0x5c2e16 }
+          ]);
+          archetypes.push({
+            base: mergedBase,
+            walls: raw.walls,
+            roof: raw.roof,
+            windows: raw.windows
+          });
         }
 
-        // Unified 1-to-1 Hitbox Collider for all follower houses
-        var hitboxGeo = new THREE.BoxGeometry(17.6, 9.2, 17.6);
-        instHitbox = new THREE.InstancedMesh(hitboxGeo, hitboxMat, MAX_HOUSES);
-        instHitbox.count = 0;
-        instHitbox.frustumCulled = false;
-        instHitbox.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 50000);
-        instHitbox.userData = { pickType: "villaHitbox" };
-        homesGroup.add(instHitbox);
+        villaSharedAssets = {
+          baseMat: baseMat,
+          wallsMat: wallsMat,
+          roofMat: roofMat,
+          hitboxMat: hitboxMat,
+          hitboxGeo: hitboxGeo,
+          archetypes: archetypes
+        };
+        villaStyleLayers = archetypes;
+      }
+
+      function updateVisibleHouseSectors() {
+        if (!villaSectors || villaSectors.length === 0 || !camera) return;
+        camera.updateMatrixWorld();
+        _cullProjMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        _cullFrustum.setFromProjectionMatrix(_cullProjMat);
+
+        var camX = camera.position.x;
+        var camZ = camera.position.z;
+        var maxVisDist = 2350;
+
+        for (var i = 0; i < villaSectors.length; i++) {
+          var sec = villaSectors[i];
+          var dx = sec.cx - camX;
+          var dz = sec.cz - camZ;
+          var distSq = dx * dx + dz * dz;
+          var limit = maxVisDist + sec.radius;
+          sec.group.visible = distSq <= limit * limit && _cullFrustum.intersectsSphere(sec.sphere);
+        }
+      }
+
+      function pickFollowerVillaFromRay(raycaster) {
+        if (!villaSectors || villaSectors.length === 0) return -1;
+        var bestDist = Infinity;
+        var bestVillaIdx = -1;
+
+        for (var i = 0; i < villaSectors.length; i++) {
+          var sec = villaSectors[i];
+          if (!sec.group.visible || !sec.hitbox) continue;
+          if (!raycaster.ray.intersectsSphere(sec.sphere)) continue;
+          var hits = raycaster.intersectObject(sec.hitbox, false);
+          if (hits && hits.length > 0 && typeof hits[0].instanceId === "number") {
+            if (hits[0].distance < bestDist) {
+              bestDist = hits[0].distance;
+              bestVillaIdx = sec.villaIndices[hits[0].instanceId];
+            }
+          }
+        }
+        return bestVillaIdx;
       }
 
       function rebuildFollowerHouses() {
-        if (!villaStyleLayers || villaStyleLayers.length === 0) return;
+        if (!villaSharedAssets) initRealisticFollowerHouses();
+        if (!villaSharedAssets) return;
+
+        // Clean up previous spatial sector instanced meshes (keep shared geometries & materials!)
+        for (var old = 0; old < villaSectors.length; old++) {
+          homesGroup.remove(villaSectors[old].group);
+        }
+        villaSectors = [];
+        instHitbox = null;
+
         var count = Math.min(builtVillas.length, MAX_HOUSES);
+        if (count === 0) {
+          requestShadowMapRefresh();
+          return;
+        }
+
+        // Group follower villas into spatial neighborhood sectors for O(1) GPU frustum culling at any city size
+        var sectorMap = new Map();
+        for (var i = 0; i < count; i++) {
+          var v = builtVillas[i];
+          var sx = Math.floor(v.x / SECTOR_SIZE);
+          var sz = Math.floor(v.z / SECTOR_SIZE);
+          var key = sx + "," + sz;
+          var bucket = sectorMap.get(key);
+          if (!bucket) {
+            bucket = {
+              minX: v.x,
+              maxX: v.x,
+              minZ: v.z,
+              maxZ: v.z,
+              styles: [[], [], []],
+              allIndices: []
+            };
+            sectorMap.set(key, bucket);
+          }
+          if (v.x < bucket.minX) bucket.minX = v.x;
+          if (v.x > bucket.maxX) bucket.maxX = v.x;
+          if (v.z < bucket.minZ) bucket.minZ = v.z;
+          if (v.z > bucket.maxZ) bucket.maxZ = v.z;
+
+          var hNum = hashString(v.handle);
+          bucket.styles[hNum % 3].push({ idx: i, v: v, hNum: hNum });
+          bucket.allIndices.push(i);
+        }
+
         var dummy = new THREE.Object3D();
         var wallCol = new THREE.Color();
         var roofCol = new THREE.Color();
-        var styleCounts = [0, 0, 0];
+        var modRoofs = [0x6e8294, 0x8f8375, 0x5c7388, 0x7e7264];
 
-        for (var i = 0; i < count; i++) {
-          var v = builtVillas[i];
-          var hNum = hashString(v.handle);
-          var styleIdx = hNum % 3;
-          var slot = styleCounts[styleIdx]++;
-          var layer = villaStyleLayers[styleIdx];
-          if (slot >= layer.walls.instanceMatrix.count) continue;
+        sectorMap.forEach(function (bucket) {
+          var cx = (bucket.minX + bucket.maxX) * 0.5;
+          var cz = (bucket.minZ + bucket.maxZ) * 0.5;
+          var radius = Math.hypot((bucket.maxX - bucket.minX) * 0.5, (bucket.maxZ - bucket.minZ) * 0.5) + 18;
+          var sphere = new THREE.Sphere(new THREE.Vector3(cx, 5, cz), radius);
+          // Only cast shadows inside the directional shadow frustum (±220m + margin), saving 95% of shadow GPU work!
+          var castsShadowHere = !isSoftwareGl && (Math.hypot(cx, cz) - radius) <= 290;
 
-          var yaw = ((hNum >> 2) % 4) * (Math.PI / 2);
-          var sXZ = 0.94 + ((hNum >> 5) % 11) * 0.01;
-          var sY = 0.92 + ((hNum >> 9) % 17) * 0.01;
+          var secGroup = new THREE.Group();
 
-          wallCol.setHex(HOUSE_WALL_PALETTE[hNum % HOUSE_WALL_PALETTE.length]);
-          if (styleIdx === 1) {
-            // Contemporary duplex uses architectural slate-blue & sandstone terrace tiles (never flat black!)
-            var modRoofs = [0x6e8294, 0x8f8375, 0x5c7388, 0x7e7264];
-            roofCol.setHex(modRoofs[(hNum >> 3) % modRoofs.length]);
-          } else {
-            roofCol.setHex(ROOF_TILE_PALETTE[(hNum >> 3) % ROOF_TILE_PALETTE.length]);
+          for (var s = 0; s < 3; s++) {
+            var list = bucket.styles[s];
+            var n = list.length;
+            if (n === 0) continue;
+
+            var arch = villaSharedAssets.archetypes[s];
+            var mBase = new THREE.InstancedMesh(arch.base, villaSharedAssets.baseMat, n);
+            var mWalls = new THREE.InstancedMesh(arch.walls, villaSharedAssets.wallsMat, n);
+            var mRoof = new THREE.InstancedMesh(arch.roof, villaSharedAssets.roofMat, n);
+            var mWin = new THREE.InstancedMesh(arch.windows, villaWindowMat, n);
+
+            mBase.castShadow = false;
+            mBase.receiveShadow = castsShadowHere;
+            mWalls.castShadow = castsShadowHere;
+            mWalls.receiveShadow = castsShadowHere;
+            mRoof.castShadow = castsShadowHere;
+            mRoof.receiveShadow = castsShadowHere;
+            mWin.castShadow = false;
+            mWin.receiveShadow = false;
+
+            for (var k = 0; k < n; k++) {
+              var item = list[k];
+              var hv = item.v;
+              var hNum = item.hNum;
+              var yaw = ((hNum >> 2) % 4) * (Math.PI / 2);
+              var sXZ = 0.94 + ((hNum >> 5) % 11) * 0.01;
+              var sY = 0.92 + ((hNum >> 9) % 17) * 0.01;
+
+              wallCol.setHex(HOUSE_WALL_PALETTE[hNum % HOUSE_WALL_PALETTE.length]);
+              if (s === 1) {
+                roofCol.setHex(modRoofs[(hNum >> 3) % modRoofs.length]);
+              } else {
+                roofCol.setHex(ROOF_TILE_PALETTE[(hNum >> 3) % ROOF_TILE_PALETTE.length]);
+              }
+
+              dummy.position.set(hv.x, 0, hv.z);
+              dummy.rotation.set(0, yaw, 0);
+              dummy.scale.set(sXZ, sY, sXZ);
+              dummy.updateMatrix();
+
+              mBase.setMatrixAt(k, dummy.matrix);
+              mWalls.setMatrixAt(k, dummy.matrix);
+              mWalls.setColorAt(k, wallCol);
+              mRoof.setMatrixAt(k, dummy.matrix);
+              mRoof.setColorAt(k, roofCol);
+              mWin.setMatrixAt(k, dummy.matrix);
+            }
+
+            mBase.frustumCulled = false;
+            mWalls.frustumCulled = false;
+            mRoof.frustumCulled = false;
+            mWin.frustumCulled = false;
+            mBase.instanceMatrix.needsUpdate = true;
+            mWalls.instanceMatrix.needsUpdate = true;
+            mRoof.instanceMatrix.needsUpdate = true;
+            mWin.instanceMatrix.needsUpdate = true;
+            if (mWalls.instanceColor) mWalls.instanceColor.needsUpdate = true;
+            if (mRoof.instanceColor) mRoof.instanceColor.needsUpdate = true;
+
+            secGroup.add(mBase);
+            secGroup.add(mWalls);
+            secGroup.add(mRoof);
+            secGroup.add(mWin);
           }
 
-          dummy.position.set(v.x, 0, v.z);
-          dummy.rotation.set(0, yaw, 0);
-          dummy.scale.set(sXZ, sY, sXZ);
-          dummy.updateMatrix();
-
-          layer.lawn.setMatrixAt(slot, dummy.matrix);
-          layer.compound.setMatrixAt(slot, dummy.matrix);
-          layer.plinth.setMatrixAt(slot, dummy.matrix);
-          layer.walls.setMatrixAt(slot, dummy.matrix);
-          layer.walls.setColorAt(slot, wallCol);
-          layer.trim.setMatrixAt(slot, dummy.matrix);
-          layer.roof.setMatrixAt(slot, dummy.matrix);
-          layer.roof.setColorAt(slot, roofCol);
-          layer.wood.setMatrixAt(slot, dummy.matrix);
-          layer.windows.setMatrixAt(slot, dummy.matrix);
-
+          // Compact per-sector hitbox for instantaneous 0.2ms tap picking
+          var totalInSec = bucket.allIndices.length;
+          var secHitbox = new THREE.InstancedMesh(villaSharedAssets.hitboxGeo, villaSharedAssets.hitboxMat, totalInSec);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1, 1, 1);
-          dummy.position.set(v.x, 4.6, v.z);
-          dummy.updateMatrix();
-          instHitbox.setMatrixAt(i, dummy.matrix);
-        }
-
-        var keys = ["lawn", "compound", "plinth", "walls", "trim", "roof", "wood", "windows"];
-        for (var s = 0; s < villaStyleLayers.length; s++) {
-          var lyr = villaStyleLayers[s];
-          var cnt = styleCounts[s];
-          for (var k = 0; k < keys.length; k++) {
-            lyr[keys[k]].count = cnt;
-            lyr[keys[k]].instanceMatrix.needsUpdate = true;
+          for (var hi = 0; hi < totalInSec; hi++) {
+            var hv2 = builtVillas[bucket.allIndices[hi]];
+            dummy.position.set(hv2.x, 4.6, hv2.z);
+            dummy.updateMatrix();
+            secHitbox.setMatrixAt(hi, dummy.matrix);
           }
-          if (lyr.walls.instanceColor) lyr.walls.instanceColor.needsUpdate = true;
-          if (lyr.roof.instanceColor) lyr.roof.instanceColor.needsUpdate = true;
-        }
+          secHitbox.instanceMatrix.needsUpdate = true;
+          secHitbox.frustumCulled = false;
+          secHitbox.boundingSphere = sphere;
+          secGroup.add(secHitbox);
 
-        instHitbox.count = count;
-        instHitbox.instanceMatrix.needsUpdate = true;
+          homesGroup.add(secGroup);
+          villaSectors.push({
+            group: secGroup,
+            hitbox: secHitbox,
+            villaIndices: bucket.allIndices,
+            cx: cx,
+            cz: cz,
+            radius: radius,
+            sphere: sphere
+          });
+        });
+
+        updateVisibleHouseSectors();
+        requestShadowMapRefresh();
       }
 
       // =========================================================================
@@ -4428,6 +4983,7 @@
       }
 
       function startVerifiedHouseConstruction(rawHandle) {
+        if (!BUILD_FEATURE_ENABLED) return;
         var clean = normalizeHandle(rawHandle);
         if (!clean) return;
 
@@ -4529,11 +5085,12 @@
           camState.targetZ + camState.radius * sinPhi * cosTheta
         );
         camera.lookAt(camState.targetX, camState.targetY, camState.targetZ);
+        updateVisibleHouseSectors();
       }
 
-      function focusCameraOn(tx, tz, radius, theta, phi) {
+      function focusCameraOn(tx, tz, radius, theta, phi, ty) {
         camGoal.targetX = tx;
-        camGoal.targetY = 3;
+        camGoal.targetY = (typeof ty === "number") ? ty : 3;
         camGoal.targetZ = tz;
         camGoal.radius = (typeof radius === "number") ? radius : camState.radius;
         camGoal.theta = (typeof theta === "number") ? theta : camState.theta;
@@ -4581,8 +5138,27 @@
           selectRoyalPalace(true);
         });
         document.getElementById("cam-overview").addEventListener("click", function () {
-          focusCameraOn(0, 20, 168, 0.34, 0.96);
+          focusCameraOn(10, -24, 244, 0.14, 1.14, 22);
         });
+        function openFollowersUploadAction() {
+          if (window.parent && window.parent !== window) {
+            try {
+              window.parent.postMessage({ type: "SHERU_OPEN_UPLOAD_MODAL" }, window.location.origin);
+              return;
+            } catch (e) {}
+          }
+          var fi = document.getElementById("roster-file-input");
+          if (fi) fi.click();
+        }
+        var camImportBtn = document.getElementById("cam-import");
+        if (camImportBtn) camImportBtn.addEventListener("click", openFollowersUploadAction);
+        var drawerUploadBtn = document.getElementById("drawer-upload-json-btn");
+        if (drawerUploadBtn) {
+          drawerUploadBtn.addEventListener("click", function () {
+            document.getElementById("search-drawer").classList.add("hidden");
+            openFollowersUploadAction();
+          });
+        }
 
         // Weather Cycle Toggle (Clear -> Rain -> Sunset -> Night -> Clear, auto-cycles automatically)
         var skyPresetBtn = document.getElementById("sky-preset-btn");
@@ -4591,6 +5167,7 @@
             var curIdx = WEATHER_SEQUENCE.indexOf(currentSkyMode);
             var nextMode = WEATHER_SEQUENCE[(curIdx + 1) % WEATHER_SEQUENCE.length];
             applySkyPreset(nextMode, false);
+            requestShadowMapRefresh();
           });
         }
 
@@ -4601,8 +5178,9 @@
           modeBtn.textContent = (camState.dragMode === "pan") ? "✋ Pan" : "🔄 Orbit";
         });
 
-        // Search drawer toggles
+        // Search drawer toggles (debounced search for instant typing at 10,000+ houses)
         var searchDrawer = document.getElementById("search-drawer");
+        var searchDebounceTimer = null;
         document.getElementById("toggle-search-btn").addEventListener("click", function () {
           searchDrawer.classList.toggle("hidden");
           if (!searchDrawer.classList.contains("hidden")) {
@@ -4613,8 +5191,19 @@
           searchDrawer.classList.add("hidden");
         });
         document.getElementById("directory-search-input").addEventListener("input", function (ev) {
-          renderDirectoryList(ev.target.value);
+          var qVal = ev.target.value;
+          if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = setTimeout(function () {
+            renderDirectoryList(qVal);
+          }, 120);
         });
+        var rosterFileInput = document.getElementById("roster-file-input");
+        if (rosterFileInput) {
+          rosterFileInput.addEventListener("change", function (ev) {
+            handleRosterFiles(ev.target.files);
+            ev.target.value = "";
+          });
+        }
 
         // Landmark & Frontier jump buttons
         var jumpBtns = document.querySelectorAll(".landmark-jump-btn");
@@ -4632,9 +5221,15 @@
             }
             var lm = landmarks.find(function (item) { return item.id === id; });
             if (lm) {
-              highlightPlot(lm.x, lm.z, 1.6);
-              openInspector("CITY LANDMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "Open 24/7");
-              focusCameraOn(lm.x, lm.z, 64);
+              if (lm.id === "tower") {
+                highlightPlot(lm.x, lm.z, 2.5);
+                openInspector("ROYAL SKYMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "116m Tall · Illuminated");
+                focusCameraOn(lm.x, lm.z, 152, 0.24, 1.08, 48);
+              } else {
+                highlightPlot(lm.x, lm.z, 1.6);
+                openInspector("CITY LANDMARK", lm.title, lm.subtitle, "Coords (" + lm.x + ", " + lm.z + ")", "Open 24/7");
+                focusCameraOn(lm.x, lm.z, 64);
+              }
             }
           });
         }
@@ -4667,6 +5262,7 @@
         var apiInput = document.getElementById("verify-api-input");
 
         function openBuilderModal(prefillHandle) {
+          if (!BUILD_FEATURE_ENABLED) return;
           if (prefillHandle) idInput.value = prefillHandle;
           if (verifyApiUrl) apiInput.value = verifyApiUrl;
           builderModal.classList.remove("hidden");
@@ -4676,6 +5272,7 @@
         }
 
         document.getElementById("open-builder-btn").addEventListener("click", function () {
+          if (!BUILD_FEATURE_ENABLED) return;
           openBuilderModal("");
         });
         document.getElementById("close-builder-btn").addEventListener("click", function () {
@@ -4728,12 +5325,10 @@
             }
           }
 
-          if (instHitbox && instHitbox.count > 0) {
-            var villaHits = raycaster.intersectObject(instHitbox, false);
-            if (villaHits && villaHits.length > 0 && typeof villaHits[0].instanceId === "number") {
-              selectVillaByIndex(villaHits[0].instanceId, false);
-              return;
-            }
+          var pickedVillaIdx = pickFollowerVillaFromRay(raycaster);
+          if (pickedVillaIdx >= 0) {
+            selectVillaByIndex(pickedVillaIdx, false);
+            return;
           }
 
           var palaceHits = raycaster.intersectObjects(palaceGroup.children, true);
@@ -4848,6 +5443,7 @@
       }
 
       function processPendingBuildParam() {
+        if (!BUILD_FEATURE_ENABLED) return;
         var pending = window.__sheruPendingBuild;
         if (!pending || !pending.user) return;
         window.__sheruPendingBuild = null;
@@ -4990,7 +5586,7 @@
         initRealisticFollowerHouses();
         rebuildFollowerHouses();
         rebuildConstructionSites();
-        applySkyPreset("day", true);
+        applySkyPreset("night", true);
         updateHudCounts();
         initCameraAndUiControls();
         syncCameraTransform();
@@ -5012,6 +5608,7 @@
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
+        updateVisibleHouseSectors();
         renderer.render(scene, camera);
       });
 
@@ -5023,10 +5620,12 @@
       canvas.addEventListener("webglcontextrestored", function () {
         var bar = document.getElementById("errorBar");
         if (bar) bar.classList.add("hidden");
+        requestShadowMapRefresh();
         renderer.render(scene, camera);
       }, false);
 
       var prevTime = performance.now();
+      var shadowFrameCounter = 0;
       function scheduleNextFrame() {
         if (isSoftwareGl) {
           setTimeout(function () { requestAnimationFrame(animate); }, 70);
@@ -5079,6 +5678,12 @@
           if (heliMainRotor) heliMainRotor.rotation.y += 14 * dt;
           if (heliTailRotor) heliTailRotor.rotation.x += 22 * dt;
           if (heliStrobe) heliStrobe.visible = (Math.floor(now / 350) % 2 === 0);
+          if (sheruTowerHaloRing) sheruTowerHaloRing.rotation.z += 0.38 * dt;
+          if (sheruTowerBeacon) {
+            var tbPulse = 0.85 + 0.35 * Math.sin(now * 0.006);
+            sheruTowerBeacon.scale.set(tbPulse, tbPulse, tbPulse);
+            sheruTowerBeacon.visible = (Math.floor(now / 650) % 4 !== 0);
+          }
 
           // Animate slewing yellow site cranes & blinking amber beacons on the 5 Under-Construction houses
           for (var cr = 0; cr < constructionCranes.length; cr++) {
@@ -5127,7 +5732,9 @@
             }
           }
 
-          updateActiveBuildProgress();
+          if (activeBuild) updateActiveBuildProgress();
+          shadowFrameCounter = (shadowFrameCounter + 1) % 16;
+          if (shadowFrameCounter === 0) requestShadowMapRefresh();
           renderer.render(scene, camera);
         } catch (err) {
           showDiagnosticError(err && err.message ? err.message : String(err));
