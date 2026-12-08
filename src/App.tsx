@@ -7,6 +7,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {ChangeEvent, FormEvent} from 'react';
 import {CheckCircle2, FolderUp, Lock, LogOut, RefreshCw, ShieldCheck, X} from 'lucide-react';
 import bundledFollowers from 'virtual:followers-json';
+import SocialHub from './components/SocialHub';
 
 interface AdminStatus {
   mode: 'env' | 'claimed' | 'needs_setup' | 'vercel_needs_env';
@@ -350,12 +351,14 @@ export default function App() {
     <main className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#081226]">
       <iframe
         ref={iframeRef}
-        title="Sheru Bhai Village 3D"
+        title="Sheru City 3D"
         src={src}
         onLoad={handleIframeLoad}
         className="block w-full h-full border-0"
         allow="fullscreen"
       />
+
+      <SocialHub iframeRef={iframeRef} />
 
       {uploadOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
