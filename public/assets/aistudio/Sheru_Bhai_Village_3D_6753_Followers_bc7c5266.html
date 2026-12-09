@@ -3444,6 +3444,9 @@
           carMesh.position.set(spec.x, 0.42, spec.z);
           carMesh.rotation.y = spec.rot || 0;
           palaceGroup.add(carMesh);
+          if (sheruVehicles && typeof sheruVehicles.upgradeAuthoredVehicle === "function") {
+            sheruVehicles.upgradeAuthoredVehicle(carMesh, spec.style, spec.color);
+          }
         }
 
         // 12. Illuminated Rooftop VIP Helipad & Sculpted Helicopter on Right Wing Roof (x = 36, y = 10.26, z = -12)
