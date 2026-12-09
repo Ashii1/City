@@ -1655,16 +1655,18 @@
             }
 
             if (m === "car") {
-              // Place the rig inside the front driver's bucket seat. The previous
-              // negative-Z offset positioned the torso over the roofline on this car.
+              // Match the actual driver's seat transform in buildPlayerVehicles():
+              // seat centre is x=-0.46, y=1.12, z=-0.58. Keep the avatar inside
+              // the cabin rather than over the windshield/roof.
               this.root.scale.set(0.78, 0.78, 0.78);
-              this.root.position.set(-0.42, -0.12, 0.48);
+              this.root.position.set(-0.46, 0.06, -0.58);
             } else if (m === "bus") {
               this.root.scale.set(0.84, 0.84, 0.84);
               this.root.position.set(0.72, 1.05, 3.85);
             } else if (m === "bike") {
+              // Align pelvis over the superbike saddle (y=0.98, z=-0.28).
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.14, -0.28);
+              this.root.position.set(0, 0.02, -0.28);
             } else if (m === "cycle") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
               this.root.position.set(0, 0.18, -0.40);
