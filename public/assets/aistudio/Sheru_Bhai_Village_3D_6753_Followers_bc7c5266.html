@@ -16130,8 +16130,9 @@
         if (pObj.contactShadow) pObj.contactShadow.visible = (mode === "walk");
 
         if (mode === "car") {
+          // Align avatar pelvis with the driver's bucket seat and tuck feet into the footwell.
           pObj.root.scale.set(0.92, 0.92, 0.92);
-          pObj.root.position.set(-0.46, 0.16, -0.18);
+          pObj.root.position.set(-0.46, 0.16, -0.58);
           pObj.body.rotation.x = -0.08;
           pObj.leftLeg.rotation.x = -1.32;
           pObj.rightLeg.rotation.x = -1.32;
@@ -16147,7 +16148,8 @@
         pObj.root.scale.set(baseSc, baseSc, baseSc);
 
         if (mode === "bike") {
-          pObj.root.position.set(0, 0.44, -0.22);
+          // Lower the rider onto the motorcycle saddle.
+          pObj.root.position.set(0, 0.14, -0.28);
           pObj.body.rotation.x = 0.36;
           pObj.leftLeg.rotation.set(-0.82, 0, 0.28);
           pObj.rightLeg.rotation.set(-0.82, 0, -0.28);
@@ -16166,7 +16168,8 @@
 
         if (mode === "cycle") {
           var pedal = moving ? Math.sin(now * 0.015 + ph) : 0;
-          pObj.root.position.set(0, 0.46, -0.14);
+          // Align rider hips with the bicycle saddle.
+          pObj.root.position.set(0, 0.18, -0.40);
           pObj.body.rotation.x = 0.18;
           pObj.leftLeg.rotation.set(-0.68 + pedal * 0.55, 0, 0.10);
           pObj.rightLeg.rotation.set(-0.68 - pedal * 0.55, 0, -0.10);
@@ -16181,7 +16184,8 @@
         }
 
         if (mode === "boat") {
-          pObj.root.position.set(0, 0.48, -0.52);
+          // Seat the avatar naturally at the boat helm.
+          pObj.root.position.set(0, 0.16, -0.52);
           pObj.leftLeg.rotation.x = -1.05;
           pObj.rightLeg.rotation.x = -1.05;
           if (pObj.leftKnee) pObj.leftKnee.rotation.x = 1.12;
@@ -16296,13 +16300,18 @@
         var carbonMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.38, metalness: 0.45 });
         var brakeRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.28, metalness: 0.55 });
         var leatherMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.72, metalness: 0.08 });
+        // Light blue transparent automotive glazing with visible cabin and reflections.
         var glassMat = new THREE.MeshPhysicalMaterial({
-          color: 0x0f172a,
-          roughness: 0.06,
-          metalness: 0.22,
+          color: 0xb9e7f7,
+          roughness: 0.08,
+          metalness: 0.04,
           clearcoat: 1.0,
+          clearcoatRoughness: 0.04,
+          transmission: 0.28,
           transparent: true,
-          opacity: 0.56
+          opacity: 0.24,
+          depthWrite: false,
+          side: THREE.DoubleSide
         });
         var headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 1.6, roughness: 0.1 });
         var drlMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
