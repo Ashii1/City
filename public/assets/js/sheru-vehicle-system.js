@@ -1856,11 +1856,15 @@
     }
 
     function upgradeAuthoredVehicle(targetGroup, styleName, colorHex) {
+      if (!targetGroup) return;
       var style = styleName || "sedan";
-      var modelKind = /suv|luxury|guard|bmw|benz/i.test(style)
-        ? (style === "benz_suv" ? "sports_sedan" : "suv_luxury")
-        : "sports_sedan";
-      replaceWithRealGltf(targetGroup, modelKind, null, null, colorHex);
+      // These authored fleet meshes already contain their own marque-specific
+      // body/front design. Do not replace every BMW, Mercedes and guard SUV with
+      // the same generic GLB after creation.
+      targetGroup.userData = targetGroup.userData || {};
+      targetGroup.userData.vehicleKind = style;
+      targetGroup.userData.paintColor = colorHex;
+      targetGroup.userData.realisticAuthoredVehicle = true;
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
