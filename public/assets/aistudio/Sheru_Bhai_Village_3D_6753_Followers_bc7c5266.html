@@ -564,8 +564,12 @@
   </div>
 
   <!-- Clean Single-Row Bottom Travel Bar (Shown ONLY Outdoors in Human/Vehicle Mode — Zero Overlap!) -->
-  <section id="play-roam-hud" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 max-w-[96vw]">
-    <div class="hud-surface rounded-2xl p-1 flex items-center gap-0.5 sm:gap-1">
+  <section id="play-roam-hud" class="hidden fixed top-24 right-2 z-40 flex flex-col items-end gap-1.5 max-w-[94vw] select-none" style="top:max(5.5rem,env(safe-area-inset-top));">
+    <div id="car-style-picker" class="hud-surface rounded-2xl p-1 flex items-center gap-1">
+      <button type="button" data-car-style="bmw_suv" class="car-style-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-400 text-slate-950 cursor-pointer">BMW SUV</button>
+      <button type="button" data-car-style="benz_suv" class="car-style-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-slate-200 hover:bg-white/10 cursor-pointer">Benz SUV</button>
+    </div>
+    <div class="hud-surface rounded-2xl p-1 grid grid-cols-2 gap-1">
       <button type="button" data-roam-mode="walk" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 transition cursor-pointer whitespace-nowrap">Walk</button>
       <button type="button" data-roam-mode="car" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Car</button>
       <button type="button" data-roam-mode="bike" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bike</button>
@@ -954,8 +958,8 @@
       {
         name: "sheru-vehicle-system",
         urls: [
-          "/assets/js/sheru-vehicle-system.js?v=13",
-          "/assets/js/sheru-vehicle-system.js?v=13&r=1"
+          "/assets/js/sheru-vehicle-system.js?v=14",
+          "/assets/js/sheru-vehicle-system.js?v=14&r=1"
         ]
       },
       {
@@ -14803,6 +14807,7 @@
         chatBubble: null,
         chatBubbleUntil: 0,
         carMesh: null,
+        carStyle: "bmw_suv",
         bikeMesh: null,
         cycleMesh: null,
         boatMesh: null,
@@ -16652,7 +16657,7 @@
           freeRoam.boatWake = vehs.boatWake;
           freeRoam.root.add(freeRoam.carMesh, freeRoam.bikeMesh, freeRoam.cycleMesh, freeRoam.busMesh, freeRoam.boatMesh);
           if (sheruVehicles) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626, freeRoam.carFrontSteers);
+            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0x064e3b, freeRoam.carFrontSteers, freeRoam.carStyle);
             sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
             sheruVehicles.upgradePlayerCycle(freeRoam.cycleMesh, freeRoam.cycleWheels);
             sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh);
@@ -16801,6 +16806,12 @@
           var isAct = modeBtns[i].getAttribute("data-roam-mode") === freeRoam.preferredMode;
           modeBtns[i].className = "roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap " +
             (isAct ? "bg-amber-400 text-slate-950" : "text-slate-200 hover:bg-white/10");
+        }
+        var carStyleBtns = document.querySelectorAll(".car-style-btn");
+        for (var cs = 0; cs < carStyleBtns.length; cs++) {
+          var activeStyle = carStyleBtns[cs].getAttribute("data-car-style") === freeRoam.carStyle;
+          carStyleBtns[cs].className = "car-style-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer " +
+            (activeStyle ? "bg-emerald-400 text-slate-950" : "text-slate-200 hover:bg-white/10");
         }
         if (typeof syncPlayerWeaponVisual === "function") syncPlayerWeaponVisual();
       }
@@ -21793,6 +21804,22 @@
         for (var i = 0; i < modeBtns.length; i++) {
           modeBtns[i].addEventListener("click", function () {
             setFreeRoamMode(this.getAttribute("data-roam-mode") || "walk");
+          });
+        }
+        var carStyleBtns = document.querySelectorAll(".car-style-btn");
+        for (var csb = 0; csb < carStyleBtns.length; csb++) {
+          carStyleBtns[csb].addEventListener("click", function () {
+            freeRoam.carStyle = this.getAttribute("data-car-style") || "bmw_suv";
+            if (sheruVehicles && freeRoam.carMesh) {
+              sheruVehicles.setPlayerCarStyle(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle, freeRoam.carFrontSteers);
+            }
+            if (freeRoam.mode !== "car") setFreeRoamMode("car");
+            var allStyleBtns = document.querySelectorAll(".car-style-btn");
+            for (var k = 0; k < allStyleBtns.length; k++) {
+              var active = allStyleBtns[k].getAttribute("data-car-style") === freeRoam.carStyle;
+              allStyleBtns[k].className = "car-style-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer " +
+                (active ? "bg-emerald-400 text-slate-950" : "text-slate-200 hover:bg-white/10");
+            }
           });
         }
 
