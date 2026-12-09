@@ -1840,10 +1840,14 @@
       var mesh = buildRealIndianCar({ style: style, color: color, plate: "TN 09 CX 4488" });
       if (carGroup && carGroup.userData) carGroup.userData.tnFleetApplied = false;
       swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
-      // Sheru drives the full-size luxury SUV; escort style switches to a distinct
-      // sporty sedan. If the authored model fails, the sculpted marque fallback stays.
-      replaceWithRealGltf(carGroup, style === "benz_suv" ? "sports_sedan" : "suv_luxury",
-        carWheelsRef, carFrontSteersRef, color);
+      // Keep the marque-specific sculpted PBR model for the player vehicle.
+      // Replacing it asynchronously with one generic GLB erased the BMW/Mercedes
+      // silhouette differences and could make the selected model appear unchanged.
+      if (carGroup) {
+        carGroup.userData = carGroup.userData || {};
+        carGroup.userData.vehicleKind = style;
+        carGroup.userData.realisticPlayerVehicle = true;
+      }
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
