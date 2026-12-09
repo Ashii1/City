@@ -1885,6 +1885,7 @@
       // "Material.004". Inspect both names and mesh placement so glass is
       // still finished correctly when the artist did not name the material.
       var glassCount = 0, paintCount = 0, trimCount = 0, wheelCount = 0;
+      var plateCount = 0, handleCount = 0, mirrorCount = 0;
       ready.updateMatrixWorld(true);
       ready.traverse(function (node) {
         if (!node.isMesh || !node.material) return;
@@ -1895,6 +1896,9 @@
         var center = box ? new THREE.Vector3() : null;
         if (box) { box.getSize(dims); box.getCenter(center); }
         var nodeName = String(node.name || "").toLowerCase();
+        if (/plate|registration|license/.test(nodeName)) plateCount++;
+        if (/door.?handle|handle/.test(nodeName)) handleCount++;
+        if (/mirror/.test(nodeName)) mirrorCount++;
         var wheelLike = /wheel|tire|tyre|rim/.test(nodeName) || (!!center && center.y < 0.52 && dims.x < 0.85 && dims.z < 0.85);
         if (wheelLike) wheelCount++;
         var mats = Array.isArray(node.material) ? node.material : [node.material];
@@ -1944,6 +1948,57 @@
           mat.needsUpdate = true;
         });
       });
+
+      // Fill common exterior details only when the imported asset has no named
+      // equivalent. This keeps the GLB's authored body intact while ensuring the
+      // player car always has readable TN plates, handles and wing mirrors.
+      var frontZ = 1;
+      var frontWheels = ready.userData && ready.userData.frontSteers ? ready.userData.frontSteers : [];
+      if (frontWheels.length) {
+        var frontWheelPoint = new THREE.Vector3();
+        frontWheels[0].getWorldPosition(frontWheelPoint);
+        frontZ = frontWheelPoint.z >= 0 ? 1 : -1;
+      }
+      var detailOverlay = new THREE.Group();
+      detailOverlay.name = "SheruPremiumExteriorDetails";
+      if (plateCount === 0) {
+        var plateMap = makePlateTex("TN 09 CX 4488", false);
+        var plateMat = new THREE.MeshBasicMaterial({ map: plateMap, side: THREE.DoubleSide });
+        var plateGeo = new THREE.PlaneGeometry(0.58, 0.145);
+        var frontPlate = new THREE.Mesh(plateGeo, plateMat);
+        frontPlate.position.set(0, 0.47, frontZ * 2.285);
+        frontPlate.rotation.y = frontZ < 0 ? Math.PI : 0;
+        var rearPlate = new THREE.Mesh(plateGeo, plateMat);
+        rearPlate.position.set(0, 0.50, -frontZ * 2.285);
+        rearPlate.rotation.y = frontZ > 0 ? Math.PI : 0;
+        detailOverlay.add(frontPlate, rearPlate);
+      }
+      if (handleCount === 0) {
+        var doorHandleMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.92, roughness: 0.18 });
+        var doorHandleGeo = new THREE.BoxGeometry(0.045, 0.035, 0.18);
+        [-1, 1].forEach(function (side) {
+          [0.30, -0.72].forEach(function (z) {
+            var doorHandle = new THREE.Mesh(doorHandleGeo, doorHandleMat);
+            doorHandle.position.set(side * 0.975, 0.91, z);
+            detailOverlay.add(doorHandle);
+          });
+        });
+      }
+      if (mirrorCount === 0) {
+        var mirrorMat = new THREE.MeshStandardMaterial({ color: 0x18212d, metalness: 0.58, roughness: 0.22 });
+        var mirrorGlassMat = new THREE.MeshPhysicalMaterial({ color: 0xb9e7f7, metalness: 0.02, roughness: 0.12, transparent: true, opacity: 0.42, clearcoat: 1 });
+        [-1, 1].forEach(function (side) {
+          var stem = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.06), mirrorMat);
+          stem.position.set(side * 0.94, 1.10, 0.63);
+          var cap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.18), mirrorMat);
+          cap.position.set(side * 1.06, 1.14, 0.67);
+          var glass = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.12), mirrorGlassMat);
+          glass.position.set(side * 1.174, 1.14, 0.67);
+          detailOverlay.add(stem, cap, glass);
+        });
+      }
+      if (detailOverlay.children.length) targetGroup.add(detailOverlay);
+
       targetGroup.userData = targetGroup.userData || {};
       var isBmw = styleName === "bmw_suv";
       targetGroup.userData.vehicleDisplayName = isBmw ? "BMW X5 M Sport" :
