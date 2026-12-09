@@ -2017,9 +2017,8 @@
         for (var i = targetGroup.children.length - 1; i >= 0; i--) targetGroup.remove(targetGroup.children[i]);
         targetGroup.add(ready);
         addPremiumVehicleFinish(targetGroup, ready, kind, styleName);
-        // Add the selected marque's correct front signature to the actual GLB,
-        // rather than relying on a procedural fallback that is removed on load.
-        addPremiumMarqueSignature(targetGroup, ready, styleName);
+        // Preserve the imported GLB's own grille, headlamps and brand details.
+        // Do not overlay fixed-position square marque blocks on the front fascia.
         targetGroup.userData = targetGroup.userData || {};
         targetGroup.userData.tnFleetApplied = true;
         targetGroup.userData.realGltfVehicle = true;
