@@ -1716,7 +1716,7 @@
       { route: "21G • TAMBARAM – BROADWAY", plate: "TN 01 N 6320" },
       { route: "70A • KOYAMBEDU – AVADI", plate: "TN 01 N 7715" }
     ];
-    var CAR_COLORS = [0xdc2626, 0x1d4ed8, 0xf8fafc, 0x0f172a, 0x059669, 0xd97706, 0x64748b];
+    var CAR_COLORS = [0xdc2626, 0x2563eb, 0xf8fafc, 0x111827, 0x059669, 0xf97316, 0x64748b, 0x7c3aed, 0x06b6d4, 0xeab308, 0xbe123c, 0x0f766e];
     var CAR_PLATES = ["TN 09 CX 4488", "TN 07 DL 9021", "TN 01 BH 3310", "TN 11 AK 7782", "TN 22 EF 1904", "TN 58 CD 6012"];
     var LORRY_CABS = [0xea580c, 0x0284c7, 0xb91c1c, 0x15803d];
     var LORRY_CARGO = ["#9a3412", "#1e3a8a", "#7f1d1d", "#14532d"];
@@ -2171,9 +2171,10 @@
       // Use the full textured CC0 motorcycle GLB for the player, not the
       // simplified procedural blockout. Preserve the procedural bike if GLB
       // loading fails so the vehicle never disappears.
-      var mesh = buildRealIndianBike(0x111827, "sport");
+      var playerBikeColor = 0x0759d6; // vivid metallic blue with contrasting gold hardware
+      var mesh = buildRealIndianBike(playerBikeColor, "sport");
       swapVehicleModel(bikeGroup, mesh, bikeWheelsRef);
-      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null);
+      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null, playerBikeColor, "sport");
     }
 
     function upgradePlayerCycle(cycleGroup, cycleWheelsRef) {
@@ -2209,7 +2210,7 @@
           built = buildRealTamilNaduAuto();
         } else if (v.kind === "bike" || v.kind === "motorcycle") {
           var bikeVariants = ["sport", "naked", "adventure"];
-          var bikeColors = [0x111827, 0xdc2626, 0x1d4ed8, 0x047857, 0xf8fafc];
+          var bikeColors = [0x111827, 0xdc2626, 0x2563eb, 0x047857, 0xf8fafc, 0xf97316, 0x7c3aed, 0x06b6d4, 0xeab308];
           built = buildRealIndianBike(bikeColors[i % bikeColors.length], bikeVariants[i % bikeVariants.length]);
         } else if (v.kind === "sedan") {
           var sedanStyle = (i % 2 === 0) ? "sport_sedan" : "sedan";
