@@ -1651,11 +1651,17 @@
       } catch (probeErr) {}
 
       var isMobileViewport = (window.innerWidth || 360) < 900;
+      // Adaptive quality profile: preserve sharp materials on capable phones while
+      // keeping low-memory / software-rendered devices on a safe GPU budget.
+      var deviceMemoryGb = Number(navigator.deviceMemory || 4);
+      var cpuCores = Number(navigator.hardwareConcurrency || 4);
+      var isLowEndDevice = isSoftwareGl || deviceMemoryGb <= 3 || cpuCores <= 4;
+      var isHighEndMobile = isMobileViewport && !isLowEndDevice && deviceMemoryGb >= 6 && cpuCores >= 8;
       var renderer = null;
       try {
         renderer = new THREE.WebGLRenderer({
           canvas: canvas,
-          antialias: !isSoftwareGl && !isMobileViewport,
+          antialias: !isLowEndDevice,
           alpha: false,
           powerPreference: "high-performance"
         });
@@ -1669,13 +1675,14 @@
         return;
       }
 
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 0.85 : 1.5));
+      var pixelRatioCap = isLowEndDevice ? 0.9 : (isMobileViewport ? 1.2 : 1.75);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
       renderer.setSize(Math.max(window.innerWidth || 360, 300), Math.max(window.innerHeight || 640, 300));
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = isMobileViewport ? 1.12 : 1.04;
-      // Mobile Anti-Hang: Disable shadow maps on mobile GPUs to eliminate double-pass rendering & freeze spikes!
-      renderer.shadowMap.enabled = !isSoftwareGl && !isMobileViewport;
+      // Keep dynamic shadows on capable phones; disable only on low-end/software GPUs.
+      renderer.shadowMap.enabled = !isLowEndDevice && (!isMobileViewport || isHighEndMobile);
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
@@ -1687,16 +1694,16 @@
         }
       }
 
-      var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, isMobileViewport ? 1 : 8);
+      var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, isLowEndDevice ? 2 : (isMobileViewport ? 4 : 8));
 
       var scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x0b162c, isMobileViewport ? 0.00195 : 0.00054);
+      scene.fog = new THREE.FogExp2(0x0b162c, isMobileViewport ? 0.00115 : 0.00054);
 
       var camera = new THREE.PerspectiveCamera(
         46,
         Math.max(window.innerWidth || 360, 300) / Math.max(window.innerHeight || 640, 300),
         0.6,
-        isMobileViewport ? 560 : 4800
+        isMobileViewport ? 1100 : 4800
       );
 
       // Procedural PMREM Studio/Sky Environment for Desktop PBR Reflections (Skipped on mobile to prevent GPU hangs!)
@@ -8625,8 +8632,8 @@
         _cullFrustum.setFromProjectionMatrix(_cullProjMat);
 
         // Mobile Anti-Hang: Tight sector visibility + parked-vehicle LOD cuts mobile GPU triangles by >80%!
-        var maxVisDist = isMobileViewport ? 320 : 1850;
-        var maxVehVisDist = isMobileViewport ? 140 : 380;
+        var maxVisDist = isMobileViewport ? 440 : 1850;
+        var maxVehVisDist = isMobileViewport ? 210 : 380;
 
         for (var i = 0; i < villaSectors.length; i++) {
           var sec = villaSectors[i];
