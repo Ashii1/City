@@ -27,7 +27,9 @@
 - A named Chennai–Kanyakumari route spine with approximate town-centre coordinates, region labels and POI seeds.
 - Haversine distance helpers and nearest-route-stop lookup.
 
-The route stop coordinates are planning anchors only. They are not road polylines and must not be used as drivable lane geometry. The route's summed straight-line stop-to-stop distance is not a road-distance claim.
+The route stop coordinates are planning anchors only. They are not road polylines and must not be used as drivable lane geometry. The route's summed straight-line stop-to-stop distance is not a road-distance claim. The browser module also exposes cached asynchronous tile loading with a safe missing-tile fallback.
+
+An offline GeoJSON tile builder is available at `scripts/build-world-tiles.mjs`. Run `npm run world:build -- --input ./data/tamil-nadu.osm.geojson --output ./public/world/tiles`. It projects WGS84 coordinates into the same Chennai-centred metre space, clips road line segments to 1km tiles, writes point features to place layers and emits a tile manifest. It deliberately does not fetch public OSM tile servers or silently invent road geometry.
 
 ## Target architecture
 
@@ -64,14 +66,16 @@ The route stop coordinates are planning anchors only. They are not road polyline
 
 ## Phased delivery and acceptance gates
 
-### Phase 0 — foundation (this commit)
+### Phase 0 — foundation (implemented)
 - Add the route/geography manifest and projection/tile helpers.
 - Load the new module additively without changing the existing map or gameplay.
+- Add cached asynchronous tile loading with a safe fallback.
 - Document source/licensing and migration constraints.
 
-### Phase 1 — Chennai data pipeline
-- Add OSM extraction/build scripts and a reproducible tile manifest.
-- Produce a first real road/POI tile for Chennai and validate alignment against the existing spawn.
+### Phase 1 — Chennai data pipeline (builder implemented; source extract and validation remain)
+- Add an offline OSM GeoJSON-to-1km-tile builder and `npm run world:build` command.
+- Obtain a properly attributed Chennai OSM extract and produce the first real road/POI tiles.
+- Validate tile alignment, road topology and POIs against the existing Chennai spawn.
 - Keep the procedural Chennai city as fallback; do not replace it until parity tests pass.
 
 ### Phase 2 — real Chennai region
