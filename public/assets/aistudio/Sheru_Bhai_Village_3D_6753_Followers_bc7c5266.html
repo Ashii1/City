@@ -8464,76 +8464,88 @@
       }
 
       function buildHouseParkedVehiclesGeos() {
-        // 1. Sleek 2026 Modern Personal SUV/Fastback parked cleanly in front-left carport (x = -5.4, z = 5.4, clear of 5.3m gate!)
+        // Build one shared, detailed parked car and motorcycle. Geometry is
+        // merged once and instanced across every house sector for low draw cost.
         function makeWheelGeo(x, y, z, r, w) {
-          var g = new THREE.CylinderGeometry(r, r, w, 10);
+          var g = new THREE.CylinderGeometry(r, r, w, 16);
           g.rotateZ(Math.PI / 2);
+          g.translate(x, y, z);
+          return g;
+        }
+        function makeEllipsoidGeo(rx, ry, rz, x, y, z, rotX, rotY, rotZ) {
+          var g = new THREE.SphereGeometry(1, 20, 14);
+          g.scale(rx, ry, rz);
+          if (rotX) g.rotateX(rotX);
+          if (rotY) g.rotateY(rotY);
+          if (rotZ) g.rotateZ(rotZ);
           g.translate(x, y, z);
           return g;
         }
         var cx = -5.4, cz = 5.4;
         var carPaint = mergeStaticGeometries([
-          makeBoxPart(1.90, 0.56, 3.55, cx, 0.62, cz - 0.05),          // Sculpted lower body hull
-          makeBoxPart(1.82, 0.34, 1.24, cx, 0.74, cz + 1.36, 0, 0.13), // Sloped modern aerodynamic hood
-          makeBoxPart(1.62, 0.08, 1.88, cx, 1.42, cz - 0.24),          // Sleek tapered roofline
-          makeBoxPart(1.82, 0.28, 0.62, cx, 0.76, cz - 1.72)           // Sculpted rear bumper/deck
+          makeEllipsoidGeo(0.98, 0.34, 2.02, cx, 0.66, cz - 0.04), // rounded lower body
+          makeEllipsoidGeo(0.86, 0.19, 0.76, cx, 0.78, cz + 1.24, 0, 0, 0.08), // sculpted hood
+          makeEllipsoidGeo(0.76, 0.29, 1.02, cx, 1.18, cz - 0.22, -0.04), // coupe greenhouse roof
+          makeEllipsoidGeo(0.82, 0.18, 0.50, cx, 0.77, cz - 1.55) // rear deck
         ]);
         var carTrim = mergeColoredStaticGeometries([
-          // 4 wide tires + dark wheel arches + gloss-black lower diffuser/sills
           { geo: mergeStaticGeometries([
-            makeWheelGeo(cx - 0.90, 0.38, cz + 1.28, 0.38, 0.25),
-            makeWheelGeo(cx + 0.90, 0.38, cz + 1.28, 0.38, 0.25),
-            makeWheelGeo(cx - 0.90, 0.38, cz - 1.26, 0.38, 0.25),
-            makeWheelGeo(cx + 0.90, 0.38, cz - 1.26, 0.38, 0.25),
-            makeBoxPart(1.96, 0.14, 3.96, cx, 0.38, cz),
-            makeBoxPart(0.96, 0.26, 0.10, cx, 0.58, cz + 2.02)
-          ]), color: 0x0f172a },
-          // Machined silver alloy wheel hubs
+            makeWheelGeo(cx - 0.91, 0.38, cz + 1.28, 0.38, 0.27),
+            makeWheelGeo(cx + 0.91, 0.38, cz + 1.28, 0.38, 0.27),
+            makeWheelGeo(cx - 0.91, 0.38, cz - 1.26, 0.38, 0.27),
+            makeWheelGeo(cx + 0.91, 0.38, cz - 1.26, 0.38, 0.27),
+            makeWheelGeo(cx - 0.92, 0.38, cz + 1.28, 0.22, 0.28),
+            makeWheelGeo(cx + 0.92, 0.38, cz + 1.28, 0.22, 0.28),
+            makeWheelGeo(cx - 0.92, 0.38, cz - 1.26, 0.22, 0.28),
+            makeWheelGeo(cx + 0.92, 0.38, cz - 1.26, 0.22, 0.28),
+            makeBoxPart(1.96, 0.13, 3.88, cx, 0.37, cz),
+            makeBoxPart(0.92, 0.18, 0.10, cx, 0.59, cz + 2.00)
+          ]), color: 0x111827 },
           { geo: mergeStaticGeometries([
-            makeWheelGeo(cx - 0.92, 0.38, cz + 1.28, 0.21, 0.26),
-            makeWheelGeo(cx + 0.92, 0.38, cz + 1.28, 0.21, 0.26),
-            makeWheelGeo(cx - 0.92, 0.38, cz - 1.26, 0.21, 0.26),
-            makeWheelGeo(cx + 0.92, 0.38, cz - 1.26, 0.21, 0.26)
-          ]), color: 0xe2e8f0 },
-          // Tinted greenhouse + raked front & fastback rear windshield + panoramic sunroof
+            makeEllipsoidGeo(0.70, 0.22, 0.82, cx, 1.12, cz - 0.20), // dark panoramic glazing
+            makeEllipsoidGeo(0.70, 0.055, 0.52, cx, 1.36, cz - 0.18), // roof glass
+            makeBoxPart(1.68, 0.075, 0.07, cx, 0.78, cz + 1.98), // front grille
+            makeBoxPart(0.42, 0.10, 0.06, cx - 0.62, 0.83, cz + 1.94), // left LED
+            makeBoxPart(0.42, 0.10, 0.06, cx + 0.62, 0.83, cz + 1.94), // right LED
+            makeBoxPart(0.86, 0.10, 0.07, cx, 0.81, cz - 1.98) // rear LED bar
+          ]), color: 0x172b3b },
           { geo: mergeStaticGeometries([
-            makeBoxPart(1.60, 0.48, 1.82, cx, 1.16, cz - 0.24),
-            makeBoxPart(1.56, 0.08, 0.98, cx, 1.14, cz + 0.86, 0, 0.58),
-            makeBoxPart(1.54, 0.08, 0.90, cx, 1.14, cz - 1.32, 0, -0.56)
-          ]), color: 0x1e293b },
-          // Full-width Signature White LED DRL Light Bar
-          { geo: makeBoxPart(1.74, 0.08, 0.08, cx, 0.78, cz + 2.01), color: 0xf8fafc },
-          // Full-width Connected Crimson LED Rear Tail Bar
-          { geo: makeBoxPart(1.76, 0.11, 0.08, cx, 0.80, cz - 2.02), color: 0xef4444 }
+            makeBoxPart(0.10, 0.12, 0.24, cx - 1.00, 1.02, cz + 0.56),
+            makeBoxPart(0.10, 0.12, 0.24, cx + 1.00, 1.02, cz + 0.56),
+            makeBoxPart(0.07, 0.06, 0.48, cx, 0.47, cz + 2.02)
+          ]), color: 0xcbd5e1 },
+          { geo: mergeStaticGeometries([
+            makeBoxPart(1.80, 0.055, 0.055, cx, 0.83, cz - 2.00)
+          ]), color: 0xef3340 }
         ]);
 
-        // 2. Modern Sport Motorcycle parked cleanly on front-right paved bay (x = 5.4, z = 5.4)
         var bx = 5.4, bz = 5.4;
         var bikePaint = mergeStaticGeometries([
-          makeBoxPart(0.40, 0.28, 0.70, bx, 0.90, bz + 0.12, -0.22),
-          makeBoxPart(0.34, 0.24, 0.56, bx, 0.92, bz + 0.64, -0.22, 0.18),
-          makeBoxPart(0.24, 0.14, 0.58, bx, 0.88, bz - 0.68, -0.22, -0.14)
+          makeEllipsoidGeo(0.24, 0.19, 0.38, bx, 0.88, bz + 0.12, -0.12), // rounded fuel tank
+          makeEllipsoidGeo(0.16, 0.21, 0.28, bx - 0.16, 0.80, bz + 0.48, 0.12),
+          makeEllipsoidGeo(0.16, 0.21, 0.28, bx + 0.16, 0.80, bz + 0.48, 0.12),
+          makeEllipsoidGeo(0.15, 0.11, 0.30, bx, 0.84, bz - 0.60, -0.18)
         ]);
         var bikeTrim = mergeColoredStaticGeometries([
           { geo: mergeStaticGeometries([
-            makeWheelGeo(bx - 0.16, 0.34, bz + 0.72, 0.34, 0.15),
-            makeWheelGeo(bx + 0.16, 0.34, bz - 0.70, 0.34, 0.17)
+            makeWheelGeo(bx, 0.34, bz + 0.72, 0.34, 0.16),
+            makeWheelGeo(bx, 0.34, bz - 0.70, 0.34, 0.18)
           ]), color: 0x111827 },
           { geo: mergeStaticGeometries([
-            makeBoxPart(0.32, 0.38, 0.62, bx, 0.54, bz, -0.22),
-            makeBoxPart(0.09, 0.68, 0.09, bx - 0.14, 0.72, bz + 0.58, -0.22, -0.26),
-            makeBoxPart(0.72, 0.06, 0.08, bx - 0.12, 1.08, bz + 0.48, -0.22)
+            makeWheelGeo(bx - 0.09, 0.34, bz + 0.72, 0.20, 0.17),
+            makeWheelGeo(bx + 0.09, 0.34, bz - 0.70, 0.20, 0.19),
+            makeEllipsoidGeo(0.17, 0.20, 0.25, bx, 0.55, bz + 0.02),
+            makeBoxPart(0.10, 0.62, 0.10, bx - 0.12, 0.72, bz + 0.58, -0.22, -0.24),
+            makeBoxPart(0.10, 0.62, 0.10, bx + 0.12, 0.72, bz + 0.58, -0.22, 0.24),
+            makeBoxPart(0.70, 0.055, 0.07, bx, 1.08, bz + 0.48),
+            makeBoxPart(0.28, 0.10, 0.08, bx, 0.96, bz + 0.83),
+            makeBoxPart(0.30, 0.13, 0.62, bx, 0.84, bz - 0.32, -0.20)
           ]), color: 0x94a3b8 },
-          { geo: makeBoxPart(0.30, 0.14, 0.64, bx + 0.06, 0.84, bz - 0.32, -0.22), color: 0x1e293b },
-          { geo: makeBoxPart(0.24, 0.14, 0.10, bx - 0.20, 0.94, bz + 0.86, -0.22), color: 0xfef08a }
+          { geo: makeBoxPart(0.22, 0.12, 0.08, bx, 0.94, bz + 0.88), color: 0xfef08a },
+          { geo: makeBoxPart(0.18, 0.07, 0.06, bx, 0.88, bz - 0.92), color: 0xef3340 }
         ]);
 
-        return {
-          carPaint: carPaint,
-          carTrim: carTrim,
-          bikePaint: bikePaint,
-          bikeTrim: bikeTrim
-        };
+        return { carPaint: carPaint, carTrim: carTrim, bikePaint: bikePaint, bikeTrim: bikeTrim };
       }
 
       function initRealisticFollowerHouses() {
