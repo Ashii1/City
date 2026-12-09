@@ -2057,7 +2057,7 @@
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
-      var palette = styleName === "benz_suv" ? 0x111827 : 0x064e3b;
+      var palette = styleName === "benz_suv" ? 0x263342 : 0x0b5d43;
       upgradePlayerCar(carGroup, carWheelsRef, palette, carFrontSteersRef, styleName);
     }
 
