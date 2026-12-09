@@ -1721,25 +1721,35 @@
     // with the app, not toy-like box-car substitutes or a single remote generic car.
     // The existing sculpted models remain as a fallback if a GLTF cannot be loaded.
     var REAL_VEHICLE_MODELS = {
-      car: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
-      sports_sedan: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
-      // Full textured 19k-triangle CC0 GLBs, not the old local low-poly toy-like meshes.
-      suv_bmw: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
-      suv_luxury: "https://cdn.mint.gg/owned-artifacts/38b3b149411ead610c080575f6fa452e3200ccd548353f73524442b7cd57876b",
+      // Use the app's own authored assets so vehicle loading is stable and does
+      // not depend on a third-party model CDN being reachable at runtime.
+      car: "/assets/models/vehicles/sports_sedan.gltf",
+      sports_sedan: "/assets/models/vehicles/ferrari_car.glb",
+      suv_bmw: "/assets/models/vehicles/suv_luxury.gltf",
+      suv_luxury: "/assets/models/vehicles/suv_luxury.gltf",
       city_taxi: "/assets/models/vehicles/city_taxi.gltf",
       city_van: "/assets/models/vehicles/city_van.gltf",
       police_car: "/assets/models/vehicles/police_car.gltf",
       delivery_truck: "/assets/models/vehicles/delivery_truck.gltf",
-      bike: "https://cdn.mint.gg/owned-artifacts/1a489ccf8bd4dc23a1dadc56c7fd313bb452816738e3024137ea7582ff85206e",
+      cycle: "/assets/models/vehicles/real_cycle.gltf",
       bus: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c",
-      setc_coach: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c"
+      setc_coach: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47b2950872775bb932b08aa0ba7915b820257b8c"
     };
     var gltfLoader = null;
+    var dracoLoader = null;
     var gltfPromises = {};
     function getGltfLoader() {
       if (gltfLoader) return gltfLoader;
       if (!THREE.GLTFLoader) return null;
       gltfLoader = new THREE.GLTFLoader();
+      // The locally bundled city fleet GLTFs use Draco mesh compression.
+      // Attach the matching local decoder before loading any model.
+      if (THREE.DRACOLoader && gltfLoader.setDRACOLoader) {
+        dracoLoader = new THREE.DRACOLoader();
+        dracoLoader.setDecoderPath("/assets/vendor/three-r128/draco/");
+        dracoLoader.preload();
+        gltfLoader.setDRACOLoader(dracoLoader);
+      }
       return gltfLoader;
     }
     function loadRealVehicle(kind) {
@@ -1817,7 +1827,8 @@
       var isTruckModel = kind === "delivery_truck";
       var target = isCarModel ? new THREE.Vector3(1.92, 1.72, 4.55)
         : (kind === "bike" ? new THREE.Vector3(0.88, 1.35, 2.18)
-          : (isTruckModel ? new THREE.Vector3(2.45, 3.1, 7.2) : new THREE.Vector3(2.55, 3.35, 11.4)));
+          : (kind === "cycle" ? new THREE.Vector3(0.72, 1.30, 2.10)
+            : (isTruckModel ? new THREE.Vector3(2.45, 3.1, 7.2) : new THREE.Vector3(2.55, 3.35, 11.4))));
       var scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
       model.scale.multiplyScalar(scale);
       model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
@@ -1834,7 +1845,7 @@
           if (/front|steer/i.test(node.name || "")) root.userData.frontSteers.push(node);
         }
       });
-      root.userData.wheelRadius = kind === "bike" ? 0.34 : (isCarModel ? 0.42 : 0.48);
+      root.userData.wheelRadius = kind === "bike" ? 0.34 : (kind === "cycle" ? 0.35 : (isCarModel ? 0.42 : 0.48));
       return root;
     }
     function addPremiumMarqueSignature(targetGroup, ready, styleName) {
@@ -2052,8 +2063,12 @@
       // BMW-style uses the black coupe crossover; Mercedes-style uses the
       // larger silver luxury SUV. Keep the selected model distinct.
       if (carGroup) carGroup.userData.vehicleKind = style;
-      var selectedModel = style === "benz_suv" ? "suv_luxury" : "suv_bmw";
-      replaceWithRealGltf(carGroup, selectedModel, carWheelsRef, carFrontSteersRef, color, style);
+      // Keep BMW and Mercedes player selections visually distinct: the
+      // Mercedes uses the local detailed SUV asset; BMW keeps its own sculpted
+      // grille/body package instead of being replaced by the same SUV mesh.
+      if (style === "benz_suv") {
+        replaceWithRealGltf(carGroup, "suv_luxury", carWheelsRef, carFrontSteersRef, color, style);
+      }
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
@@ -2074,17 +2089,16 @@
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
-      // Use the full textured CC0 motorcycle GLB for the player, not the
-      // simplified procedural blockout. Preserve the procedural bike if GLB
-      // loading fails so the vehicle never disappears.
+      // Keep the detailed locally authored motorcycle. Do not replace it with
+      // an unreliable remote GLB; the bike remains immediately visible offline.
       var mesh = buildRealIndianBike(0x111827, "sport");
       swapVehicleModel(bikeGroup, mesh, bikeWheelsRef);
-      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null);
     }
 
     function upgradePlayerCycle(cycleGroup, cycleWheelsRef) {
       var mesh = buildRealBicycle(0x10b981);
       swapVehicleModel(cycleGroup, mesh, cycleWheelsRef);
+      replaceWithRealGltf(cycleGroup, "cycle", cycleWheelsRef, null);
     }
 
     function upgradePlayerSetcBus(busGroup) {
