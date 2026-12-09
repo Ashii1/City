@@ -1226,25 +1226,29 @@
           var pedal = 0;
 
           if (mode === "car") {
-            // Bend both arms toward the steering wheel instead of leaving them
-            // in the raised/near-T-pose that clips through the roof.
-            armX = -0.48;
-            armZ = 0.62;
-            foreArmX = -0.92;
-            spineX = 0.02;
+            // Compact seated torso; both upper arms angle down/in to the wheel,
+            // with bent elbows so hands remain inside the cockpit.
+            armX = -0.34;
+            armZ = 1.02;
+            foreArmX = -1.02;
+            spineX = 0.04;
           } else if (mode === "bike") {
-            hipX = -0.88;
-            kneeX = 1.25;
-            armX = -0.58;
-            armZ = 0.58;
-            foreArmX = -0.78;
-            spineX = 0.26;
+            hipX = -0.92;
+            kneeX = 1.28;
+            // Bring shoulders forward/down to the clip-on grips.
+            armX = -0.42;
+            armZ = 0.98;
+            foreArmX = -0.92;
+            spineX = 0.18;
           } else if (mode === "cycle") {
             pedal = speed > 0.6 ? Math.sin(tSec * 9.5) * 0.42 : 0;
-            hipX = -0.78;
-            kneeX = 0.95;
-            armX = -0.92;
-            spineX = 0.18;
+            hipX = -0.82;
+            kneeX = 1.05;
+            // Both hands reach forward/down to the bicycle handlebar.
+            armX = -0.48;
+            armZ = 0.98;
+            foreArmX = -0.82;
+            spineX = 0.12;
           } else if (mode === "boat") {
             hipX = -1.10;
             kneeX = 1.15;
@@ -1665,21 +1669,25 @@
             }
 
             if (m === "car") {
-              // Match the actual driver's seat transform in buildPlayerVehicles():
-              // seat centre is x=-0.46, y=1.12, z=-0.58. Keep the avatar inside
-              // the cabin rather than over the windshield/roof.
-              this.root.scale.set(0.78, 0.78, 0.78);
-              this.root.position.set(-0.46, 0.06, -0.58);
+              // Car seat is at (-0.46, 1.12, -0.58). The GLB root is
+              // ground-origin, so lift it until the bent hip/pelvis sits on the
+              // cushion. Use a compact seated scale so head and hands stay below
+              // the coupe roof and behind the transparent glazing.
+              this.root.scale.set(0.58, 0.58, 0.58);
+              this.root.position.set(-0.46, 0.60, -0.58);
             } else if (m === "bus") {
               this.root.scale.set(0.84, 0.84, 0.84);
               this.root.position.set(0.72, 1.05, 3.85);
             } else if (m === "bike") {
-              // Align pelvis over the superbike saddle (y=0.98, z=-0.28).
-              this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.02, -0.28);
+              // Seat anchor: (0, 0.98, -0.28). Keep a natural rider scale
+              // and lift the ground-origin GLB rig so its pelvis meets the saddle.
+              this.root.scale.set(0.90, 0.90, 0.90);
+              this.root.position.set(0, 0.17, -0.28);
             } else if (m === "cycle") {
-              this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.18, -0.40);
+              // Bicycle saddle anchor: (0, 1.12, -0.40). Align pelvis to
+              // the saddle rather than leaving the rider hovering above it.
+              this.root.scale.set(0.90, 0.90, 0.90);
+              this.root.position.set(0, 0.31, -0.40);
             } else if (m === "boat") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
               this.root.position.set(0, 0.16, -0.52);
