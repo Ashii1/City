@@ -249,6 +249,8 @@ export default function AdminConsoleModal({
   const [batchItems, setBatchItems] = useState<BatchFollowerItem[]>([]);
   const [batchFilteredTotal, setBatchFilteredTotal] = useState(0);
   const [batchLoading, setBatchLoading] = useState(false);
+  const [allFollowersLoaded, setAllFollowersLoaded] = useState(false);
+  const [selectAllLoading, setSelectAllLoading] = useState(false);
   const [autoSendInbox, setAutoSendInbox] = useState(true);
   const [autoTemplate, setAutoTemplate] = useState(MESSAGE_TEMPLATES[0].message);
   const [autoTitle, setAutoTitle] = useState(MESSAGE_TEMPLATES[0].title);
@@ -304,6 +306,40 @@ export default function AdminConsoleModal({
     [],
   );
 
+  const handleSelectAllFollowers = async () => {
+    if (!adminToken || selectAllLoading) return;
+    setSelectAllLoading(true);
+    setAllFollowersLoaded(false);
+    try {
+      const all: BatchFollowerItem[] = [];
+      let offset = 0;
+      let total = 0;
+      const headers = {Authorization: `Bearer ${adminToken}`};
+      do {
+        const res = await fetch(
+          `/api/admin/followers/batch?offset=${offset}&limit=50&q=${encodeURIComponent(batchSearch)}`,
+          {cache: 'no-store', headers},
+        );
+        if (!res.ok) throw new Error('Unable to load the complete follower list.');
+        const data = (await res.json()) as {filteredTotal?: number; items?: BatchFollowerItem[]};
+        total = data.filteredTotal || 0;
+        const page = data.items || [];
+        all.push(...page);
+        offset += page.length;
+        if (page.length === 0) break;
+      } while (offset < total);
+      setBatchItems(all);
+      setBatchFilteredTotal(total);
+      setBatchStart(1);
+      setAllFollowersLoaded(true);
+      setAutoStatusNote(`Selected all ${all.length.toLocaleString()} matching followers. House photo cards and personalized links are ready to generate.`);
+    } catch (err) {
+      setAutoStatusNote(err instanceof Error ? err.message : 'Could not load all followers.');
+    } finally {
+      setSelectAllLoading(false);
+    }
+  };
+
   const loadFollowerBatch = useCallback(
     async (token: string, startIndex: number, limit: number, q: string) => {
       if (!token) return;
@@ -344,10 +380,10 @@ export default function AdminConsoleModal({
   }, [open, adminToken, adminStatus?.authenticated, followerQuery, loadAdminMessagesAndFollowers]);
 
   useEffect(() => {
-    if (open && adminToken && adminStatus?.authenticated && adminTab === 'auto') {
+    if (open && adminToken && adminStatus?.authenticated && adminTab === 'auto' && !allFollowersLoaded) {
       void loadFollowerBatch(adminToken, batchStart, batchSize, batchSearch);
     }
-  }, [open, adminToken, adminStatus?.authenticated, adminTab, batchStart, batchSize, batchSearch, loadFollowerBatch]);
+  }, [open, adminToken, adminStatus?.authenticated, adminTab, batchStart, batchSize, batchSearch, allFollowersLoaded, loadFollowerBatch]);
 
   if (!open) return null;
 
@@ -832,8 +868,7 @@ export default function AdminConsoleModal({
                       Automated Front-Side House Photo + Name Badge + Direct House Redirect Link
                     </div>
                     <p className="mt-1 text-[11px] leading-relaxed text-amber-100/90">
-                      Automatically steps through your real followers list ({totalFollowers.toLocaleString()} followers),
-                      shoots each house strictly from the <strong>Front Side</strong> with their stamped{' '}
+                      Load and select your complete followers list ({totalFollowers.toLocaleString()} followers) or work page by page. For each selected follower, Sheru City captures the house from the <strong>Front Side</strong> with their stamped{' '}
                       <strong>@username &amp; House ID Name Badge</strong>, generates their direct redirect link (
                       <code className="rounded bg-slate-950/60 px-1 py-0.5 text-sky-300">/?house=username</code> — spawns
                       them straight outside their gate), saves their default message to their in-game House Inbox, and
@@ -845,7 +880,7 @@ export default function AdminConsoleModal({
                   <div className="grid gap-4 lg:grid-cols-12">
                     <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/70 p-4 lg:col-span-5">
                       <div className="flex items-center justify-between text-xs font-extrabold text-amber-300">
-                        <span>1. Select Follower Batch</span>
+                        <span>1. Select Followers</span>
                         <span className="text-[10px] text-slate-400">
                           {batchFilteredTotal.toLocaleString()} matching
                         </span>
@@ -859,10 +894,34 @@ export default function AdminConsoleModal({
                           onChange={(ev) => {
                             setBatchSearch(ev.target.value);
                             setBatchStart(1);
+                            setAllFollowersLoaded(false);
                           }}
                           placeholder="Filter follower handle (optional)..."
                           className="w-full bg-transparent px-2 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
                         />
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={selectAllLoading || batchLoading || batchFilteredTotal === 0}
+                          onClick={() => void handleSelectAllFollowers()}
+                          className="flex-1 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] font-extrabold text-amber-200 hover:bg-amber-400/20 disabled:opacity-50"
+                        >
+                          {selectAllLoading ? 'Loading every follower…' : `Select All ${batchFilteredTotal.toLocaleString()} Followers`}
+                        </button>
+                        {allFollowersLoaded && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAllFollowersLoaded(false);
+                              setAutoStatusNote('Showing the current follower page.');
+                            }}
+                            className="rounded-lg bg-slate-800 px-3 py-2 text-[11px] font-bold text-slate-200 hover:bg-slate-700"
+                          >
+                            Clear All
+                          </button>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">
