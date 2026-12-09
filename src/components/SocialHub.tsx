@@ -3,10 +3,13 @@ import type {FormEvent, RefObject} from 'react';
 import {
   Check,
   Compass,
+  Crown,
   Home,
   LogOut,
+  Mail,
   MessageCircle,
   Send,
+  ShieldCheck,
   Sparkles,
   Trophy,
   UserCheck,
@@ -14,6 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import VillageHubModal, {type AdminHouseMsg, type VillageTab} from './VillageHubModal';
 
 export interface WorldPlayer {
   sessionId: string;
@@ -27,6 +31,7 @@ export interface WorldPlayer {
   avatarPants: string;
   avatarSkin: string;
   avatarHair: string;
+  avatarModelId?: string;
   x: number;
   y: number;
   z: number;
@@ -55,6 +60,7 @@ interface PlayerProfile {
   avatarPants: string;
   avatarSkin: string;
   avatarHair: string;
+  avatarModelId?: string;
   houseHandle: string;
   bio: string;
   coins: number;
@@ -94,12 +100,11 @@ interface MissionItem {
 
 interface SocialHubProps {
   iframeRef: RefObject<HTMLIFrameElement | null>;
+  onOpenAdmin?: () => void;
 }
 
 const SHIRT_SWATCHES = ['#f59e0b', '#ef4444', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899', '#0f172a', '#f8fafc'];
 const PANTS_SWATCHES = ['#1e293b', '#0f172a', '#1e3a8a', '#3f3f46', '#78350f', '#14532d'];
-const SKIN_SWATCHES = ['#f5d0b5', '#e6b18a', '#d69a6c', '#b6784e', '#8d5524', '#5c3818'];
-const HAIR_SWATCHES = ['#1a1412', '#3b2416', '#78350f', '#eab308', '#94a3b8', '#f8fafc'];
 
 const EMOTES = [
   {id: 'wave', label: '👋 Wave'},
@@ -111,9 +116,23 @@ const EMOTES = [
 
 const LAST_HANDLE_KEY = 'sheru_city_last_ig_handle';
 
-export default function SocialHub({iframeRef}: SocialHubProps) {
+export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [villageOpen, setVillageOpen] = useState(false);
+  const [villageTab, setVillageTab] = useState<VillageTab>('houses');
+  const [unreadInboxCount, setUnreadInboxCount] = useState(0);
+  const [liveAdminToast, setLiveAdminToast] = useState<AdminHouseMsg | null>(null);
+  const [liveVillageToast, setLiveVillageToast] = useState('');
+  const [latestScreenshot, setLatestScreenshot] = useState<{
+    handle: string;
+    purpose: string;
+    dataUrl: string;
+    villaNumber: number;
+    x: number;
+    z: number;
+    ts: number;
+  } | null>(null);
   const [activeTab, setActiveTab] = useState<'chat' | 'people' | 'missions' | 'profile'>('chat');
 
   const [instaInput, setInstaInput] = useState('');
@@ -124,6 +143,15 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
   const [signedInHandle, setSignedInHandle] = useState('');
 
   const [profile, setProfile] = useState<PlayerProfile | null>(null);
+  const [avatarModels, setAvatarModels] = useState<
+    Array<{id: string; name: string; gender: string; category: string; status: string}>
+  >([
+    {id: 'human_001', name: 'Arjun — Realistic Adult Male', gender: 'male', category: 'casual_male', status: 'installed'},
+    {id: 'human_006', name: 'Priya — Realistic Brunette Female', gender: 'female', category: 'casual_female', status: 'installed'},
+    {id: 'human_007', name: 'Ananya — Casual Adult Female', gender: 'female', category: 'casual_female', status: 'installed'},
+    {id: 'human_021', name: 'Vikram — Security & City Specialist', gender: 'male', category: 'worker', status: 'installed'},
+  ]);
+  const [avatarManifestCounts, setAvatarManifestCounts] = useState({installed: 4, total: 35});
   const [profileForm, setProfileForm] = useState({
     displayName: '',
     houseHandle: '',
@@ -132,6 +160,7 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
     avatarPants: '#1e293b',
     avatarSkin: '#d69a6c',
     avatarHair: '#1a1412',
+    avatarModelId: 'human_001',
   });
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileSavedMsg, setProfileSavedMsg] = useState('');
@@ -204,6 +233,7 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
             avatarPants: data.profile.avatarPants,
             avatarSkin: data.profile.avatarSkin,
             avatarHair: data.profile.avatarHair,
+            avatarModelId: data.profile.avatarModelId || 'human_001',
           });
           postToWorld({
             type: 'SHERU_LOCAL_AVATAR_CONFIG',
@@ -226,6 +256,16 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
         setMissions(md.missions || []);
         if (typeof md.coins === 'number') {
           setProfile((prev) => (prev ? {...prev, coins: md.coins!, xp: md.xp ?? prev.xp} : prev));
+        }
+      }
+      const inboxRes = await apiFetch('/api/messages/inbox');
+      if (inboxRes.ok) {
+        const idata = (await inboxRes.json()) as {messages?: AdminHouseMsg[]; unreadCount?: number};
+        const unread = idata.unreadCount || 0;
+        setUnreadInboxCount(unread);
+        if (unread > 0 && idata.messages) {
+          const firstUnread = idata.messages.find((m) => !m.isRead && m.targetHandle !== '__ALL__');
+          if (firstUnread) setLiveAdminToast(firstUnread);
         }
       }
     } catch {
@@ -286,6 +326,7 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
             avatarPants: data.profile.avatarPants,
             avatarSkin: data.profile.avatarSkin,
             avatarHair: data.profile.avatarHair,
+            avatarModelId: data.profile.avatarModelId || 'human_001',
           });
           postToWorld({type: 'SHERU_LOCAL_AVATAR_CONFIG', config: data.profile});
         }
@@ -296,6 +337,26 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
 
         setLoginModalOpen(false);
         await refreshProfileAndSocial();
+
+        // Auto-apply referral code from ?ref=SHERUXXXXXX invite link if present
+        try {
+          const refParam = new URLSearchParams(window.location.search).get('ref');
+          if (refParam && /^SHERU[A-F0-9]{6}$/i.test(refParam.trim())) {
+            const refRes = await apiFetch('/api/referrals/claim', {
+              method: 'POST',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({code: refParam.trim().toUpperCase()}),
+            });
+            if (refRes.ok) {
+              const rData = (await refRes.json()) as {bonusCoins?: number};
+              if (rData.bonusCoins) {
+                setLiveVillageToast(`Welcome referral bonus! +${rData.bonusCoins} Sheru Coins credited.`);
+              }
+            }
+          }
+        } catch {
+          // Ignore already-claimed or invalid ref
+        }
 
         if (spawnAtHouse) {
           postToWorld({
@@ -315,10 +376,48 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
     [postToWorld, refreshProfileAndSocial],
   );
 
-  // Restore Instagram handle seamlessly within the browser tab session
+  // Load approved realistic 3D human GLB manifest dynamically from server
+  useEffect(() => {
+    let active = true;
+    fetch('/api/avatars/manifest', {cache: 'no-store'})
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.models)) return;
+        const installed = data.models.filter(
+          (m: {status?: string; id?: string}) => m && m.status === 'installed' && m.id,
+        );
+        if (installed.length > 0) {
+          setAvatarModels(installed);
+          setAvatarManifestCounts({installed: installed.length, total: data.models.length});
+        }
+      })
+      .catch(() => {
+        // Keep built-in verified seed list
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Restore Instagram handle seamlessly OR handle direct ?house=<username> redirect link!
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const urlHouse = (params.get('house') || params.get('find') || '')
+        .trim()
+        .replace(/^@+/, '')
+        .toLowerCase();
       const prev = window.sessionStorage.getItem(LAST_HANDLE_KEY);
+
+      if (urlHouse && /^[a-z0-9._]{2,32}$/.test(urlHouse)) {
+        setInstaInput(urlHouse);
+        if (!prev || prev === urlHouse) {
+          void signInWithInstagramHandle(urlHouse, true);
+          setLiveVillageToast(`Welcome home, @${urlHouse}! You're standing right outside your permanent house.`);
+          return;
+        }
+      }
+
       if (prev) {
         setInstaInput(prev);
         void signInWithInstagramHandle(prev, false);
@@ -472,6 +571,36 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
 
         if (type === 'chat:error' && typeof msg.error === 'string') {
           setSocialBanner(msg.error);
+          return;
+        }
+
+        if (type === 'admin:house_message' && msg.message) {
+          const adminMsg = msg.message as AdminHouseMsg;
+          setLiveAdminToast(adminMsg);
+          setUnreadInboxCount((c) => c + 1);
+          return;
+        }
+
+        if (type === 'house:knock' && msg.knock) {
+          const knock = msg.knock as {visitorName?: string};
+          setLiveVillageToast(`Knock knock! ${knock.visitorName || 'A neighbor'} wants to visit your house. Open Village Hub to accept!`);
+          return;
+        }
+
+        if (type === 'house:knock_response') {
+          const status = String(msg.status || '');
+          const h = String(msg.houseHandle || '');
+          setLiveVillageToast(
+            status === 'accepted'
+              ? `@${h} accepted your knock! You are welcome to enter their house.`
+              : `@${h} is busy right now.`,
+          );
+          return;
+        }
+
+        if (type === 'house:visit') {
+          const vName = String(msg.visitorName || 'A neighbor');
+          setLiveVillageToast(`${vName} is visiting your house! Total visits: ${String(msg.visitCount || 1)}`);
         }
       };
 
@@ -519,11 +648,97 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
       } else if (data.type === 'SHERU_MISSION_EVENT' && typeof data.missionId === 'string') {
         const mid = data.missionId;
         setUnlockedMissions((prev) => ({...prev, [mid]: true}));
+      } else if (data.type === 'SHERU_HOUSE_SCREENSHOT_READY' && typeof data.dataUrl === 'string') {
+        setLatestScreenshot({
+          handle: String(data.handle || ''),
+          purpose: String(data.purpose || 'poster'),
+          dataUrl: data.dataUrl,
+          villaNumber: Number(data.villaNumber || 0),
+          x: Number(data.x || 0),
+          z: Number(data.z || 0),
+          ts: Date.now(),
+        });
+      } else if (data.type === 'SHERU_HOUSE_ENTERED' && typeof data.handle === 'string') {
+        const h = data.handle;
+        void apiFetch(`/api/houses/${encodeURIComponent(h)}/visit`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({}),
+        });
+        void apiFetch(`/api/houses/${encodeURIComponent(h)}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: {config?: Record<string, unknown>; adminMessages?: AdminHouseMsg[]} | null) => {
+            if (d?.config) {
+              const note = d.adminMessages?.[0]?.houseNote || d.adminMessages?.[0]?.title || '';
+              postToWorld({
+                type: 'SHERU_APPLY_HOUSE_CONFIG',
+                config: {...d.config, adminNote: note},
+              });
+            }
+          })
+          .catch(() => {});
+      } else if (data.type === 'SHERU_JOB_ARRIVED' && typeof data.jobId === 'string') {
+        const jId = data.jobId;
+        void apiFetch('/api/jobs/complete', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({jobId: jId}),
+        })
+          .then((r) => r.json())
+          .then((resData: {ok?: boolean; rewardCoins?: number; coins?: number; xp?: number; error?: string}) => {
+            if (resData?.ok) {
+              setLiveVillageToast(`Job Complete! +${resData.rewardCoins || 150} Sheru Coins credited to your wallet!`);
+              if (typeof resData.coins === 'number') {
+                setProfile((prev) => (prev ? {...prev, coins: resData.coins!, xp: resData.xp ?? prev.xp} : prev));
+              }
+            } else if (resData?.error) {
+              setLiveVillageToast(resData.error);
+            }
+          })
+          .catch(() => {});
+      } else if (data.type === 'SHERU_AWARD_COINS' && typeof data.amount === 'number' && data.amount > 0) {
+        const bonus = Math.min(250, Math.round(data.amount));
+        setProfile((prev) => (prev ? {...prev, coins: (prev.coins || 0) + bonus, xp: (prev.xp || 0) + Math.round(bonus * 0.4)} : prev));
+      } else if (data.type === 'SHERU_ACTIVITY_REWARD' && typeof data.activityId === 'string') {
+        const actId = data.activityId;
+        const detail = typeof data.detail === 'string' ? data.detail : '';
+        if (!sessionTokenRef.current) {
+          setLiveVillageToast('Awesome activity! Enter your Instagram name to bank your Sheru Coins & XP.');
+          return;
+        }
+        void apiFetch('/api/activities/reward', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({activityId: actId, detail}),
+        })
+          .then((r) => r.json())
+          .then(
+            (resData: {
+              ok?: boolean;
+              alreadyRecent?: boolean;
+              title?: string;
+              coinsAwarded?: number;
+              xpAwarded?: number;
+              coins?: number;
+              xp?: number;
+              error?: string;
+            }) => {
+              if (resData?.ok && !resData.alreadyRecent && (resData.coinsAwarded || 0) > 0) {
+                setLiveVillageToast(
+                  `${resData.title || 'Activity Complete'}! +${resData.coinsAwarded} Sheru Coins & +${resData.xpAwarded || 0} XP!`,
+                );
+                if (typeof resData.coins === 'number') {
+                  setProfile((prev) => (prev ? {...prev, coins: resData.coins!, xp: resData.xp ?? prev.xp} : prev));
+                }
+              }
+            },
+          )
+          .catch(() => {});
       }
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, []);
+  }, [apiFetch, postToWorld]);
 
   useEffect(() => {
     if (drawerOpen && signedInHandle) {
@@ -709,8 +924,8 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
 
   return (
     <>
-      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Positioned beside Menu with zero bottom overlap!) */}
-      <div className="fixed top-3 right-[78px] z-40 flex items-center gap-1.5">
+      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Row 2 on mobile so Places/Menu NEVER overlap; beside Menu on desktop!) */}
+      <div className="fixed top-[56px] right-3 sm:top-3 sm:right-[82px] z-40 flex items-center gap-1.5">
         {signedInHandle && profile ? (
           <button
             type="button"
@@ -722,10 +937,13 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
               })
             }
             title="Go to your Instagram House"
-            className="flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/88 px-2.5 sm:px-3 py-2 text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
           >
             <Home className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-            <span className="max-w-[84px] sm:max-w-[116px] truncate">@{signedInHandle}</span>
+            <span className="max-w-[92px] sm:max-w-[116px] truncate">@{signedInHandle}</span>
+            {hasMatchedHouse && (
+              <span title="Verified House Owner" className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[9px] font-black text-white shrink-0">✓</span>
+            )}
           </button>
         ) : (
           <button
@@ -734,7 +952,7 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
               setAuthError('');
               setLoginModalOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
+            className="flex items-center gap-1.5 rounded-xl bg-amber-400 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
           >
             <Home className="h-3.5 w-3.5 shrink-0" />
             <span>Enter Name</span>
@@ -743,8 +961,26 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
 
         <button
           type="button"
+          onClick={() => {
+            setVillageTab(unreadInboxCount > 0 ? 'inbox' : 'houses');
+            setVillageOpen(true);
+          }}
+          title="Open Sheru Village Hub (Houses, Poster, Daily Rewards, Jobs, Inbox)"
+          className="relative flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+        >
+          <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+          <span className="hidden sm:inline">Village</span>
+          {unreadInboxCount > 0 && (
+            <span className="flex h-4 min-w-[16px] items-center justify-center rounded-md bg-rose-500 px-1 text-[10px] font-black text-white">
+              {unreadInboxCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
           onClick={() => setDrawerOpen((o) => !o)}
-          className="relative flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/88 px-2.5 sm:px-3 py-2 text-xs font-bold text-slate-100 shadow-lg hover:border-amber-400/50 hover:text-white transition whitespace-nowrap"
+          className="relative flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-100 shadow-lg hover:border-amber-400/50 hover:text-white transition whitespace-nowrap"
         >
           <Users className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
           <span className="tabular-nums">{Math.max(1, onlinePlayers.length)}</span>
@@ -756,6 +992,50 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
           )}
         </button>
       </div>
+
+      {/* Live Personalized House Message Notification from Sheru Admin */}
+      {liveAdminToast && (
+        <div className="fixed top-[102px] sm:top-14 left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 rounded-2xl border border-amber-400/60 bg-slate-950/95 p-3.5 text-slate-100 shadow-2xl">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
+              <Mail className="h-4 w-4 text-amber-400 shrink-0" />
+              <span>{liveAdminToast.title}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLiveAdminToast(null)}
+              className="rounded p-0.5 text-slate-400 hover:text-white"
+              aria-label="Dismiss notification"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs text-slate-200">{liveAdminToast.message}</p>
+          <div className="mt-2.5 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLiveAdminToast(null);
+                setVillageTab('inbox');
+                setVillageOpen(true);
+              }}
+              className="rounded-lg bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-300"
+            >
+              Open House Inbox
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Live Village Toast (Job Complete / House Visits / Knocks) */}
+      {liveVillageToast && !liveAdminToast && (
+        <div className="fixed top-[102px] sm:top-14 left-1/2 z-40 flex max-w-md -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-400/45 bg-slate-950/92 px-3.5 py-2 text-xs font-bold text-emerald-200 shadow-xl">
+          <span>{liveVillageToast}</span>
+          <button type="button" onClick={() => setLiveVillageToast('')} className="text-slate-400 hover:text-white">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Instant Instagram Username Entry & House Match Modal */}
       {loginModalOpen && (
@@ -814,7 +1094,7 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
 
       {/* Sheru City Multiplayer Social Hub Drawer */}
       {drawerOpen && (
-        <aside className="fixed top-14 right-3 z-50 flex h-[74vh] max-h-[580px] w-[92vw] max-w-sm flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-slate-950/95 text-slate-100 shadow-2xl">
+        <aside className="fixed top-[102px] sm:top-14 right-3 z-50 flex h-[70vh] sm:h-[74vh] max-h-[580px] w-[92vw] max-w-sm flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-slate-950/95 text-slate-100 shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div className="min-w-0">
@@ -832,14 +1112,30 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:bg-slate-700 hover:text-white"
-              aria-label="Close social drawer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {onOpenAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    onOpenAdmin();
+                  }}
+                  title="Open Admin Console (Custom Follower House Messages & Upload)"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2 py-1 text-[10px] font-extrabold text-amber-300 hover:bg-amber-500/25"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Admin
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="rounded-lg bg-slate-800 p-1.5 text-slate-300 hover:bg-slate-700 hover:text-white"
+                aria-label="Close social drawer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Tabs */}
@@ -1368,11 +1664,49 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
                     />
                   </div>
 
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">
+                        Realistic 3D Human Model (GLB)
+                      </div>
+                      <span className="text-[10px] font-semibold text-emerald-300">
+                        {avatarManifestCounts.installed}/{avatarManifestCounts.total} installed
+                      </span>
+                    </div>
+                    <div className="mt-1.5 grid grid-cols-1 gap-1.5">
+                      {avatarModels.map((m) => {
+                        const selected = (profileForm.avatarModelId || 'human_001') === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => {
+                              const nextForm = {...profileForm, avatarModelId: m.id};
+                              setProfileForm(nextForm);
+                              postToWorld({
+                                type: 'SHERU_LOCAL_AVATAR_CONFIG',
+                                config: nextForm,
+                              });
+                            }}
+                            className={`flex items-center justify-between rounded-xl border px-2.5 py-2 text-left text-xs transition ${
+                              selected
+                                ? 'border-amber-400 bg-amber-400/15 text-amber-200 font-bold'
+                                : 'border-white/10 bg-slate-900/80 text-slate-200 hover:border-white/25'
+                            }`}
+                          >
+                            <span className="truncate">{m.name}</span>
+                            <span className="ml-2 shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-300">
+                              {m.gender}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {[
-                    {label: 'Shirt / Jacket', key: 'avatarShirt' as const, list: SHIRT_SWATCHES},
-                    {label: 'Pants', key: 'avatarPants' as const, list: PANTS_SWATCHES},
-                    {label: 'Skin Tone', key: 'avatarSkin' as const, list: SKIN_SWATCHES},
-                    {label: 'Hair Color', key: 'avatarHair' as const, list: HAIR_SWATCHES},
+                    {label: 'Shirt / Outfit Tint', key: 'avatarShirt' as const, list: SHIRT_SWATCHES},
+                    {label: 'Pants Tint', key: 'avatarPants' as const, list: PANTS_SWATCHES},
                   ].map((group) => (
                     <div key={group.key}>
                       <div className="text-[10px] font-bold uppercase text-slate-400">{group.label}</div>
@@ -1381,7 +1715,14 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
                           <button
                             key={hex}
                             type="button"
-                            onClick={() => setProfileForm((f) => ({...f, [group.key]: hex}))}
+                            onClick={() => {
+                              const nextForm = {...profileForm, [group.key]: hex};
+                              setProfileForm(nextForm);
+                              postToWorld({
+                                type: 'SHERU_LOCAL_AVATAR_CONFIG',
+                                config: nextForm,
+                              });
+                            }}
                             className={`h-6 w-6 rounded-full border-2 transition ${
                               profileForm[group.key] === hex
                                 ? 'scale-110 border-amber-400'
@@ -1424,6 +1765,26 @@ export default function SocialHub({iframeRef}: SocialHubProps) {
           )}
         </aside>
       )}
+
+      <VillageHubModal
+        open={villageOpen}
+        initialTab={villageTab}
+        signedInHandle={signedInHandle}
+        apiFetch={apiFetch}
+        postToWorld={postToWorld}
+        onClose={() => setVillageOpen(false)}
+        onRequireSignIn={() => {
+          setVillageOpen(false);
+          setLoginModalOpen(true);
+        }}
+        onWalletUpdated={(coins, xp) => {
+          if (typeof coins === 'number') {
+            setProfile((prev) => (prev ? {...prev, coins, xp: xp ?? prev.xp} : prev));
+          }
+        }}
+        onUnreadInboxChange={(count) => setUnreadInboxCount(count)}
+        latestScreenshot={latestScreenshot}
+      />
     </>
   );
 }

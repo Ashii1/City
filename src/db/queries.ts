@@ -72,6 +72,18 @@ export const DAILY_MISSIONS: DailyMissionDef[] = [
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
+const AVATAR_MODEL_ID_RE = /^human_(0[0-2][0-9]|03[0-5])$/;
+
+function sanitizeAvatarModelId(value: unknown, fallback = 'human_001'): string {
+  if (typeof value === 'string') {
+    const clean = value.trim().toLowerCase();
+    if (AVATAR_MODEL_ID_RE.test(clean) && clean !== 'human_000') {
+      return clean;
+    }
+  }
+  return fallback;
+}
+
 function sanitizeColor(value: unknown, fallback: string): string {
   if (typeof value === 'string' && HEX_COLOR_RE.test(value.trim())) {
     return value.trim().toLowerCase();
@@ -157,6 +169,7 @@ export async function updateUserProfile(
     avatarPants?: unknown;
     avatarSkin?: unknown;
     avatarHair?: unknown;
+    avatarModelId?: unknown;
     houseHandle?: unknown;
     bio?: unknown;
   },
@@ -196,6 +209,10 @@ export async function updateUserProfile(
           patch.avatarHair !== undefined
             ? sanitizeColor(patch.avatarHair, cur.avatarHair)
             : cur.avatarHair,
+        avatarModelId:
+          patch.avatarModelId !== undefined
+            ? sanitizeAvatarModelId(patch.avatarModelId, cur.avatarModelId || 'human_001')
+            : cur.avatarModelId || 'human_001',
         houseHandle: nextHouse,
         bio: patch.bio !== undefined ? sanitizeText(patch.bio, 120, cur.bio) : cur.bio,
         lastSeenAt: new Date(),

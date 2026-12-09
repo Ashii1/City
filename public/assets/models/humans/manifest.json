@@ -1,0 +1,502 @@
+{
+  "schemaVersion": "1.0.0",
+  "targetModelCount": 35,
+  "threeVersion": "0.128.0",
+  "notes": "Approved realistic rigged 3D human GLB registry for Sheru City. Slots marked 'installed' point to verified local GLB files in /public/assets/models/humans/. Slots marked 'pending_asset' automatically activate the moment a matching approved GLB file is added to /public/assets/models/humans/ and resolve to an approved installed realistic GLB fallback (never a cartoon fallback) until then.",
+  "animations": {
+    "masculine": {
+      "idle": {
+        "url": "/assets/models/animations/m_idle.glb",
+        "source": "readyplayerme/animation-library (M_Standing_Idle_001.glb)",
+        "license": "Ready Player Me Free Animation Library License (for RPM/compatible humanoid rigs)"
+      },
+      "walk": {
+        "url": "/assets/models/animations/m_walk.glb",
+        "source": "readyplayerme/animation-library (M_Walk_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "run": {
+        "url": "/assets/models/animations/m_run.glb",
+        "source": "readyplayerme/animation-library (M_Run_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "talk": {
+        "url": "/assets/models/animations/m_talk.glb",
+        "source": "readyplayerme/animation-library (M_Talking_Variations_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "wave": {
+        "url": "/assets/models/animations/m_wave.glb",
+        "source": "readyplayerme/animation-library (M_Standing_Expressions_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      }
+    },
+    "feminine": {
+      "idle": {
+        "url": "/assets/models/animations/f_idle.glb",
+        "source": "readyplayerme/animation-library (F_Standing_Idle_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "walk": {
+        "url": "/assets/models/animations/f_walk.glb",
+        "source": "readyplayerme/animation-library (F_Walk_002.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "run": {
+        "url": "/assets/models/animations/f_run.glb",
+        "source": "readyplayerme/animation-library (F_Run_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "talk": {
+        "url": "/assets/models/animations/f_talk.glb",
+        "source": "readyplayerme/animation-library (F_Talking_Variations_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      },
+      "wave": {
+        "url": "/assets/models/animations/m_wave.glb",
+        "source": "readyplayerme/animation-library (M_Standing_Expressions_001.glb)",
+        "license": "Ready Player Me Free Animation Library License"
+      }
+    }
+  },
+  "models": [
+    {
+      "id": "human_001",
+      "slot": 1,
+      "name": "Arjun — Realistic Adult Male",
+      "category": "casual_male",
+      "gender": "male",
+      "status": "installed",
+      "url": "/assets/models/humans/human_001_rpm_male.glb",
+      "rigType": "rpm",
+      "animProfile": "masculine",
+      "targetHeight": 1.84,
+      "fixedNormScale": 0.98,
+      "fixedGroundOffset": 0,
+      "facingYOffset": 0,
+      "outfitMeshes": {
+        "top": ["Wolf3D_Outfit_Top"],
+        "bottom": ["Wolf3D_Outfit_Bottom"],
+        "shoes": ["Wolf3D_Outfit_Footwear"],
+        "hair": ["Wolf3D_Beard"],
+        "skin": ["Wolf3D_Head", "Wolf3D_Body"]
+      },
+      "source": "mrdoob/three.js (examples/models/gltf/readyplayer.me.glb)",
+      "license": "MIT (Three.js official repository example asset)"
+    },
+    {
+      "id": "human_002",
+      "slot": 2,
+      "name": "Casual Male Adult #002",
+      "category": "casual_male",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_002.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_003",
+      "slot": 3,
+      "name": "Casual Male Adult #003",
+      "category": "casual_male",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_003.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_004",
+      "slot": 4,
+      "name": "Casual Male Adult #004",
+      "category": "casual_male",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_004.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_005",
+      "slot": 5,
+      "name": "Casual Male Adult #005",
+      "category": "casual_male",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_005.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_006",
+      "slot": 6,
+      "name": "Priya — Realistic Brunette Female",
+      "category": "casual_female",
+      "gender": "female",
+      "status": "installed",
+      "url": "/assets/models/humans/human_006_rpm_female.glb",
+      "rigType": "rpm",
+      "animProfile": "feminine",
+      "targetHeight": 1.72,
+      "fixedNormScale": 0.96,
+      "fixedGroundOffset": 0,
+      "facingYOffset": 0,
+      "outfitMeshes": {
+        "top": ["Wolf3D_Outfit_Top"],
+        "bottom": ["Wolf3D_Outfit_Bottom"],
+        "shoes": ["Wolf3D_Outfit_Footwear"],
+        "hair": ["Wolf3D_Hair"],
+        "skin": ["Wolf3D_Head", "Wolf3D_Body"]
+      },
+      "source": "met4citizen/TalkingHead (avatars/brunette-t.glb)",
+      "license": "MIT (TalkingHead repository)"
+    },
+    {
+      "id": "human_007",
+      "slot": 7,
+      "name": "Ananya — Casual Adult Female",
+      "category": "casual_female",
+      "gender": "female",
+      "status": "installed",
+      "url": "/assets/models/humans/human_007_mixamo_female.glb",
+      "rigType": "mixamo",
+      "animProfile": "feminine",
+      "targetHeight": 1.70,
+      "fixedNormScale": 1.04,
+      "fixedGroundOffset": 0,
+      "facingYOffset": 0,
+      "outfitMeshes": {
+        "top": [],
+        "bottom": [],
+        "shoes": [],
+        "hair": [],
+        "skin": []
+      },
+      "source": "mrdoob/three.js (examples/models/gltf/Michelle.glb)",
+      "license": "MIT (Three.js official repository example asset)"
+    },
+    {
+      "id": "human_008",
+      "slot": 8,
+      "name": "Casual Female Adult #008",
+      "category": "casual_female",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_008.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_009",
+      "slot": 9,
+      "name": "Casual Female Adult #009",
+      "category": "casual_female",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_009.glb",
+      "fallbackInstalledId": "human_007",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_010",
+      "slot": 10,
+      "name": "Casual Female Adult #010",
+      "category": "casual_female",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_010.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_011",
+      "slot": 11,
+      "name": "Business / Formal Adult #011",
+      "category": "formal",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_011.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_012",
+      "slot": 12,
+      "name": "Business / Formal Adult #012",
+      "category": "formal",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_012.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_013",
+      "slot": 13,
+      "name": "Business / Formal Adult #013",
+      "category": "formal",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_013.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_014",
+      "slot": 14,
+      "name": "Business / Formal Adult #014",
+      "category": "formal",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_014.glb",
+      "fallbackInstalledId": "human_007",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_015",
+      "slot": 15,
+      "name": "Business / Formal Adult #015",
+      "category": "formal",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_015.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_016",
+      "slot": 16,
+      "name": "Shopkeeper / Service Staff #016",
+      "category": "shopkeeper",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_016.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_017",
+      "slot": 17,
+      "name": "Shopkeeper / Service Staff #017",
+      "category": "shopkeeper",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_017.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_018",
+      "slot": 18,
+      "name": "Shopkeeper / Service Staff #018",
+      "category": "shopkeeper",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_018.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_019",
+      "slot": 19,
+      "name": "Shopkeeper / Service Staff #019",
+      "category": "shopkeeper",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_019.glb",
+      "fallbackInstalledId": "human_007",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_020",
+      "slot": 20,
+      "name": "Shopkeeper / Service Staff #020",
+      "category": "shopkeeper",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_020.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_021",
+      "slot": 21,
+      "name": "Vikram — Security & City Specialist",
+      "category": "worker",
+      "gender": "male",
+      "status": "installed",
+      "url": "/assets/models/humans/human_021_mixamo_guard.glb",
+      "rigType": "mixamo",
+      "animProfile": "masculine",
+      "hasEmbeddedClips": true,
+      "targetHeight": 1.86,
+      "fixedNormScale": 1.01,
+      "fixedGroundOffset": 0,
+      "facingYOffset": 3.141592653589793,
+      "outfitMeshes": {
+        "top": [],
+        "bottom": [],
+        "shoes": [],
+        "hair": [],
+        "skin": []
+      },
+      "source": "mrdoob/three.js (examples/models/gltf/Soldier.glb)",
+      "license": "MIT (Three.js official repository example asset)"
+    },
+    {
+      "id": "human_022",
+      "slot": 22,
+      "name": "City Worker / Community #022",
+      "category": "worker",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_022.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_023",
+      "slot": 23,
+      "name": "City Worker / Community #023",
+      "category": "worker",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_023.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_024",
+      "slot": 24,
+      "name": "City Worker / Community #024",
+      "category": "worker",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_024.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_025",
+      "slot": 25,
+      "name": "City Worker / Community #025",
+      "category": "worker",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_025.glb",
+      "fallbackInstalledId": "human_007",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_026",
+      "slot": 26,
+      "name": "Diverse Adult #026",
+      "category": "diverse",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_026.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_027",
+      "slot": 27,
+      "name": "Diverse Adult #027",
+      "category": "diverse",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_027.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_028",
+      "slot": 28,
+      "name": "Diverse Adult #028",
+      "category": "diverse",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_028.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_029",
+      "slot": 29,
+      "name": "Diverse Adult #029",
+      "category": "diverse",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_029.glb",
+      "fallbackInstalledId": "human_007",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_030",
+      "slot": 30,
+      "name": "Diverse Adult #030",
+      "category": "diverse",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_030.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_031",
+      "slot": 31,
+      "name": "Visitor / Premium Character #031",
+      "category": "visitor",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_031.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_032",
+      "slot": 32,
+      "name": "Visitor / Premium Character #032",
+      "category": "visitor",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_032.glb",
+      "fallbackInstalledId": "human_006",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_033",
+      "slot": 33,
+      "name": "Visitor / Premium Character #033",
+      "category": "visitor",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_033.glb",
+      "fallbackInstalledId": "human_001",
+      "animProfile": "masculine"
+    },
+    {
+      "id": "human_034",
+      "slot": 34,
+      "name": "Visitor / Premium Character #034",
+      "category": "visitor",
+      "gender": "female",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_034.glb",
+      "fallbackInstalledId": "human_007",
+      "animProfile": "feminine"
+    },
+    {
+      "id": "human_035",
+      "slot": 35,
+      "name": "Visitor / Premium Character #035",
+      "category": "visitor",
+      "gender": "male",
+      "status": "pending_asset",
+      "expectedUrl": "/assets/models/humans/human_035.glb",
+      "fallbackInstalledId": "human_021",
+      "animProfile": "masculine"
+    }
+  ]
+}
