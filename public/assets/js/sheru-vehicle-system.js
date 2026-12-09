@@ -999,8 +999,12 @@
       var o = opts || {};
       var M = getSharedMaterials();
       var style = o.style || "sedan"; // "sedan" | "suv" | "taxi" | "race"
-      var isSuv = style === "suv";
-      var isRace = style === "race";
+      var isSuv = style === "suv" || style === "bmw_suv" || style === "benz_suv" || style === "guard_suv" || style === "luxury_suv";
+      var isRace = style === "race" || style === "sport_sedan";
+      var isBmw = style === "bmw_suv";
+      var isBenz = style === "benz_suv";
+      var isGuard = style === "guard_suv";
+      var isLuxury = style === "luxury_suv";
       var profileStyle = isSuv ? "suv" : "sedan";
       var bodyColor = o.color || (style === "taxi" ? 0xf8fafc : (isSuv ? 0x1e293b : (isRace ? 0xef4444 : 0xdc2626)));
       var bodyMat = paintMat(bodyColor, style !== "taxi");
@@ -1080,6 +1084,39 @@
       );
       tailBar.position.set(0, isSuv ? 1.06 : 0.88, -carL * 0.5 - 0.02);
       root.add(grille, grilleBar, drlBar, tailBar);
+
+      // Distinct premium front-end identities: twin-kidney inspired BMW-style,
+      // three-point-star inspired Benz-style, and discreet black/gold guard fleet.
+      if (isBmw) {
+        for (var kg = -1; kg <= 1; kg += 2) {
+          var kidneyFrame = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.12), M.chrome);
+          kidneyFrame.position.set(kg * 0.29, 0.73, carL * 0.5 + 0.10);
+          var kidneyCore = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.26, 0.10), M.darkTrim);
+          kidneyCore.position.set(kg * 0.29, 0.73, carL * 0.5 + 0.17);
+          root.add(kidneyFrame, kidneyCore);
+        }
+      } else if (isBenz) {
+        var starHub = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 8), M.chrome);
+        starHub.position.set(0, 0.76, carL * 0.5 + 0.20);
+        root.add(starHub);
+        for (var ray = 0; ray < 3; ray++) {
+          var starRay = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.29, 0.035), M.chrome);
+          starRay.position.set(0, 0.76, carL * 0.5 + 0.20);
+          starRay.rotation.z = ray * (Math.PI * 2 / 3);
+          root.add(starRay);
+        }
+      } else if (isGuard) {
+        var guardGoldLine = new THREE.Mesh(new THREE.BoxGeometry(carW + 0.02, 0.035, carL * 0.86), M.setcGold);
+        guardGoldLine.position.set(0, 0.88, 0);
+        root.add(guardGoldLine);
+        var guardLightBar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.075, 0.20), M.darkTrim);
+        guardLightBar.position.set(0, 1.91, -0.45);
+        root.add(guardLightBar);
+      } else if (isLuxury) {
+        var luxuryGoldBar = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.045, 0.10), M.setcGold);
+        luxuryGoldBar.position.set(0, 0.75, carL * 0.5 + 0.14);
+        root.add(luxuryGoldBar);
+      }
 
       // 5. Twin Matrix LED Headlamps, Sculpted Wing Mirrors & Quad Chrome Sport Exhausts
       var hlGeo = getGeo("car_hl_v3", function () { return new THREE.BoxGeometry(0.42, 0.12, 0.10); });
@@ -1270,8 +1307,11 @@
     // =========================================================================
     // 4. CURRENT MODERN TAMIL NADU SPORTS MOTORCYCLE (YAMAHA R15 / PULSAR NS)
     // =========================================================================
-    function buildRealIndianBike(bodyColor) {
+    function buildRealIndianBike(bodyColor, variant) {
       var M = getSharedMaterials();
+      var bikeStyle = variant || "sport";
+      var isAdventure = bikeStyle === "adventure";
+      var isNaked = bikeStyle === "naked";
       var bikePaint = paintMat(bodyColor || 0x1d4ed8, true);
       var root = new THREE.Group();
       var wheels = [];
@@ -1301,14 +1341,14 @@
 
       // Muscular Sculpted Fuel Tank & Aerodynamic Side Fairings
       var tank = new THREE.Mesh(
-        getGeo("bike_tank", function () { return new THREE.BoxGeometry(0.42, 0.30, 0.68); }),
+        getGeo("bike_tank_" + bikeStyle, function () { return new THREE.BoxGeometry(isAdventure ? 0.50 : (isNaked ? 0.46 : 0.42), isAdventure ? 0.36 : 0.30, isAdventure ? 0.78 : 0.68); }),
         bikePaint
       );
       tank.position.set(0, 0.88, 0.16);
       tank.rotation.x = -0.10;
 
       var fairing = new THREE.Mesh(
-        getGeo("bike_fair", function () { return new THREE.BoxGeometry(0.46, 0.42, 0.52); }),
+        getGeo("bike_fair_" + bikeStyle, function () { return new THREE.BoxGeometry(isNaked ? 0.34 : (isAdventure ? 0.52 : 0.46), isNaked ? 0.28 : (isAdventure ? 0.50 : 0.42), isAdventure ? 0.64 : 0.52); }),
         bikePaint
       );
       fairing.position.set(0, 0.84, 0.56);
@@ -1368,6 +1408,15 @@
       bPlate.position.set(0, 0.66, -0.96);
       bPlate.rotation.y = Math.PI;
 
+      if (isNaked) visor.visible = false;
+      if (isAdventure) {
+        var adventureScreen = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.40, 0.07), M.glassBlue);
+        adventureScreen.position.set(0, 1.30, 0.70);
+        adventureScreen.rotation.x = -0.42;
+        var rearBox = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.46), M.darkTrim);
+        rearBox.position.set(0, 1.12, -0.68);
+        root.add(adventureScreen, rearBox);
+      }
       root.add(engine, exhaust, tank, fairing, visor, hl, hbar, seat, tail, tl, bPlate);
 
       // Motorcycle realism pass: dual ventilated brake rotors, chain drive, rear sprocket,
@@ -1764,18 +1813,24 @@
       });
     }
 
-    function upgradePlayerCar(carGroup, carWheelsRef, colorHex, carFrontSteersRef) {
-      // Spawn a premium modern SUV-style fallback immediately, then replace it with
-      // the textured real-world GLB once the asset has loaded successfully.
-      var mesh = buildRealIndianCar({ style: "suv", color: colorHex || 0x0f766e, plate: "TN 09 CX 4488" });
+    function upgradePlayerCar(carGroup, carWheelsRef, colorHex, carFrontSteersRef, styleName) {
+      // Keep the individually sculpted PBR model; do not overwrite it with one
+      // generic downloaded sedan. Each selected premium marque has its own front.
+      var style = styleName || "luxury_suv";
+      var color = colorHex || (style === "benz_suv" ? 0x101820 : 0x064e3b);
+      var mesh = buildRealIndianCar({ style: style, color: color, plate: "TN 09 CX 4488" });
+      if (carGroup && carGroup.userData) carGroup.userData.tnFleetApplied = false;
       swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
-      replaceWithRealGltf(carGroup, "car", carWheelsRef, carFrontSteersRef);
+    }
+
+    function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
+      var palette = styleName === "benz_suv" ? 0x111827 : 0x064e3b;
+      upgradePlayerCar(carGroup, carWheelsRef, palette, carFrontSteersRef, styleName);
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
-      var mesh = buildRealIndianBike(0x111827);
+      var mesh = buildRealIndianBike(0x111827, "sport");
       swapVehicleModel(bikeGroup, mesh, bikeWheelsRef);
-      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null);
     }
 
     function upgradePlayerCycle(cycleGroup, cycleWheelsRef) {
@@ -1805,18 +1860,25 @@
           built = buildRealIndianLorry(LORRY_CABS[i % LORRY_CABS.length], LORRY_CARGO[i % LORRY_CARGO.length]);
         } else if (v.kind === "auto") {
           built = buildRealTamilNaduAuto();
+        } else if (v.kind === "bike" || v.kind === "motorcycle") {
+          var bikeVariants = ["sport", "naked", "adventure"];
+          var bikeColors = [0x111827, 0xdc2626, 0x1d4ed8, 0x047857, 0xf8fafc];
+          built = buildRealIndianBike(bikeColors[i % bikeColors.length], bikeVariants[i % bikeVariants.length]);
         } else if (v.kind === "sedan") {
-          built = buildRealIndianCar({ style: "taxi", color: 0xf8fafc, plate: "TN 01 T " + (4120 + i * 17) });
+          var sedanStyle = (i % 2 === 0) ? "sport_sedan" : "sedan";
+          built = buildRealIndianCar({ style: sedanStyle, color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
         } else if (v.kind === "suv") {
-          built = buildRealIndianCar({ style: "suv", color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
+          var suvStyle = (i % 2 === 0) ? "bmw_suv" : "benz_suv";
+          built = buildRealIndianCar({ style: suvStyle, color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
         } else {
-          var st = (i % 3 === 0) ? "suv" : ((i % 3 === 1) ? "sedan" : "taxi");
+          var trafficStyles = ["bmw_suv", "benz_suv", "sport_sedan", "guard_suv", "suv", "sedan"];
+          var st = trafficStyles[i % trafficStyles.length];
           built = buildRealIndianCar({ style: st, color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
         }
         swapVehicleModel(v.mesh, built, null);
+        // Preserve authentic SETC/TNSTC GLB bus replacement only; cars and bikes
+        // remain unique sculpted variants with independent wheel assemblies.
         if (v.kind === "setc" || v.kind === "bus") replaceWithRealGltf(v.mesh, "bus", null, null);
-        else if (v.kind === "suv" || v.kind === "sedan") replaceWithRealGltf(v.mesh, "car", null, null);
-        else if (v.kind === "bike" || v.kind === "motorcycle") replaceWithRealGltf(v.mesh, "bike", null, null);
       }
     }
 
@@ -1829,6 +1891,7 @@
       buildRealTamilNaduAuto: buildRealTamilNaduAuto,
       buildRealIndianLorry: buildRealIndianLorry,
       upgradePlayerCar: upgradePlayerCar,
+      setPlayerCarStyle: setPlayerCarStyle,
       upgradePlayerBike: upgradePlayerBike,
       upgradePlayerCycle: upgradePlayerCycle,
       upgradePlayerSetcBus: upgradePlayerSetcBus,
