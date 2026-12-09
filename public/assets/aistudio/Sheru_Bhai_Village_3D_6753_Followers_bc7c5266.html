@@ -958,7 +958,7 @@
       {
         name: "sheru-vehicle-system",
         urls: [
-          "/assets/js/sheru-vehicle-system.js?v=22",
+          "/assets/js/sheru-vehicle-system.js?v=23",
           "/assets/js/sheru-vehicle-system.js?v=20&r=1"
         ]
       },
@@ -1675,7 +1675,9 @@
         return;
       }
 
-      var pixelRatioCap = isLowEndDevice ? 0.9 : (isMobileViewport ? 1.2 : 1.75);
+      // Resolution tiers: protect entry-level phones, while allowing modern
+      // high-memory/high-core phones to render sharper vehicle glass and trim.
+      var pixelRatioCap = isLowEndDevice ? 0.9 : (isHighEndMobile ? 1.5 : (isMobileViewport ? 1.05 : 1.75));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
       renderer.setSize(Math.max(window.innerWidth || 360, 300), Math.max(window.innerHeight || 640, 300));
       renderer.outputEncoding = THREE.sRGBEncoding;
@@ -1697,7 +1699,8 @@
       var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, isLowEndDevice ? 2 : (isMobileViewport ? 4 : 8));
 
       var scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x0b162c, isMobileViewport ? 0.00115 : 0.00054);
+      // Keep distant roads and vehicles readable on phones without removing atmospheric depth.
+      scene.fog = new THREE.FogExp2(0x0b162c, isMobileViewport ? 0.00082 : 0.00054);
 
       var camera = new THREE.PerspectiveCamera(
         46,
