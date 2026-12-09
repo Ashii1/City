@@ -725,8 +725,65 @@
         }
       }
 
+      // Full coach cabin detail: aisle, passenger seats, headrests, grab rails and driver station.
+      var cabinFloorMat = getMat("setc_cabin_floor", function () {
+        return new THREE.MeshStandardMaterial({ color: 0x263241, roughness: 0.88, metalness: 0.02 });
+      });
+      var cabinSeatMat = getMat("setc_cabin_seat", function () {
+        return new THREE.MeshStandardMaterial({ color: 0x183b62, roughness: 0.78, metalness: 0.02 });
+      });
+      var aisle = new THREE.Mesh(getGeo("setc_cabin_aisle", function () {
+        return new THREE.BoxGeometry(0.52, 0.06, 8.60);
+      }), cabinFloorMat);
+      aisle.position.set(0, baseY + 0.56, -0.05);
+      root.add(aisle);
+      var seatBaseGeo = getGeo("setc_passenger_seat_base", function () { return new THREE.BoxGeometry(0.72, 0.12, 0.72); });
+      var seatBackGeo = getGeo("setc_passenger_seat_back", function () { return new THREE.BoxGeometry(0.72, 0.72, 0.14); });
+      var headRestGeo = getGeo("setc_passenger_headrest", function () { return new THREE.BoxGeometry(0.38, 0.20, 0.12); });
+      for (var row = 0; row < 9; row++) {
+        var seatZ = 3.50 - row * 0.88;
+        for (var sideSeat = -1; sideSeat <= 1; sideSeat += 2) {
+          var seatX = sideSeat * 0.72;
+          var seatBase = new THREE.Mesh(seatBaseGeo, cabinSeatMat);
+          seatBase.position.set(seatX, baseY + 0.72, seatZ);
+          var seatBack = new THREE.Mesh(seatBackGeo, cabinSeatMat);
+          seatBack.position.set(seatX, baseY + 1.12, seatZ - 0.24);
+          var headRest = new THREE.Mesh(headRestGeo, cabinSeatMat);
+          headRest.position.set(seatX, baseY + 1.54, seatZ - 0.27);
+          root.add(seatBase, seatBack, headRest);
+        }
+      }
+      var driverSeat = new THREE.Mesh(seatBaseGeo, cabinSeatMat);
+      driverSeat.position.set(-0.72, baseY + 0.72, 4.45);
+      var driverBack = new THREE.Mesh(seatBackGeo, cabinSeatMat);
+      driverBack.position.set(-0.72, baseY + 1.12, 4.20);
+      var driverDash = new THREE.Mesh(getGeo("setc_driver_dash", function () { return new THREE.BoxGeometry(1.10, 0.30, 0.38); }), cabinFloorMat);
+      driverDash.position.set(0, baseY + 1.22, 5.35);
+      var driverWheel = new THREE.Mesh(getGeo("setc_driver_steering", function () { return new THREE.TorusGeometry(0.22, 0.025, 8, 20); }), M.darkTrim);
+      driverWheel.position.set(-0.72, baseY + 1.42, 5.06);
+      driverWheel.rotation.x = Math.PI / 2;
+      root.add(driverSeat, driverBack, driverDash, driverWheel);
+
+      // Stainless overhead grab rails and vertical stanchions along the passenger aisle.
+      var railMat = M.chrome;
+      var railGeo = getGeo("setc_grab_rail", function () { return new THREE.CylinderGeometry(0.025, 0.025, 8.40, 7); });
+      var railL = new THREE.Mesh(railGeo, railMat);
+      railL.position.set(-0.45, baseY + 2.30, -0.10);
+      railL.rotation.x = Math.PI / 2;
+      var railR = railL.clone();
+      railR.position.x = 0.45;
+      root.add(railL, railR);
+      var stanchionGeo = getGeo("setc_stanchion", function () { return new THREE.CylinderGeometry(0.022, 0.022, 1.30, 7); });
+      for (var st = -3; st <= 3; st++) {
+        var pole = new THREE.Mesh(stanchionGeo, railMat);
+        pole.position.set(0, baseY + 1.65, st * 1.10);
+        root.add(pole);
+      }
+
       root.userData.wheels = wheels;
       root.userData.wheelRadius = 0.58;
+      root.userData.vehicleClass = "setc-coach";
+      root.userData.dimensions = { width: busW, height: busH + 0.5, length: busL };
       return root;
     }
 
@@ -1121,8 +1178,78 @@
         }
       }
 
+      // 9. Visible premium cabin: four sculpted seats, dashboard, centre console and steering wheel.
+      // These are kept inside the glazing so the car reads as a complete vehicle from close camera views.
+      var cabinMat = getMat("car_cabin_charcoal", function () {
+        return new THREE.MeshStandardMaterial({ color: 0x171c26, roughness: 0.78, metalness: 0.04 });
+      });
+      var seatMat = getMat("car_cabin_leather", function () {
+        return new THREE.MeshStandardMaterial({ color: 0x292f3b, roughness: 0.72, metalness: 0.02 });
+      });
+      var seatBaseGeo = getGeo("car_seat_base_v2", function () { return new THREE.BoxGeometry(0.52, 0.14, 0.62); });
+      var seatBackGeo = getGeo("car_seat_back_v2", function () { return new THREE.BoxGeometry(0.52, 0.72, 0.16); });
+      for (var row = 0; row < 2; row++) {
+        for (var side = -1; side <= 1; side += 2) {
+          var seatZ = row === 0 ? 0.58 : -0.78;
+          var seatX = side * 0.48;
+          var cushion = new THREE.Mesh(seatBaseGeo, seatMat);
+          cushion.position.set(seatX, 0.68, seatZ);
+          var backrest = new THREE.Mesh(seatBackGeo, seatMat);
+          backrest.position.set(seatX, 1.04, seatZ - 0.20);
+          root.add(cushion, backrest);
+        }
+      }
+      var dash = new THREE.Mesh(getGeo("car_dashboard_v2", function () {
+        return new THREE.BoxGeometry(carW - 0.28, 0.18, 0.34);
+      }), cabinMat);
+      dash.position.set(0, 0.92, 1.38);
+      var centreConsole = new THREE.Mesh(getGeo("car_console_v2", function () {
+        return new THREE.BoxGeometry(0.28, 0.16, 0.74);
+      }), cabinMat);
+      centreConsole.position.set(0, 0.73, 0.12);
+      var steeringColumn = new THREE.Mesh(getGeo("car_steering_column", function () {
+        var g = new THREE.CylinderGeometry(0.035, 0.035, 0.34, 10);
+        g.rotateX(Math.PI / 2);
+        return g;
+      }), M.darkTrim);
+      steeringColumn.position.set(-0.48, 0.98, 1.16);
+      steeringColumn.rotation.x = -0.34;
+      var steeringWheel = new THREE.Mesh(getGeo("car_steering_ring", function () {
+        var g = new THREE.TorusGeometry(0.19, 0.025, 8, 24);
+        return g;
+      }), M.darkTrim);
+      steeringWheel.position.set(-0.48, 1.04, 1.04);
+      steeringWheel.rotation.x = Math.PI / 2;
+      var screen = new THREE.Mesh(getGeo("car_dash_screen", function () {
+        return new THREE.BoxGeometry(0.34, 0.16, 0.025);
+      }), M.drl);
+      screen.position.set(0.12, 1.02, 1.18);
+      root.add(dash, centreConsole, steeringColumn, steeringWheel, screen);
+
+      // Door mirrors, side indicators and front/rear glass wiper blades.
+      var mirrorStemGeo = getGeo("car_mirror_stem_v2", function () { return new THREE.BoxGeometry(0.20, 0.035, 0.045); });
+      var mirrorCapGeo = getGeo("car_mirror_cap_v2", function () { return new THREE.BoxGeometry(0.22, 0.12, 0.18); });
+      var indicatorGeo = getGeo("car_side_indicator_v2", function () { return new THREE.BoxGeometry(0.08, 0.045, 0.20); });
+      for (var mirrorSide = -1; mirrorSide <= 1; mirrorSide += 2) {
+        var stem = new THREE.Mesh(mirrorStemGeo, M.darkTrim);
+        stem.position.set(mirrorSide * (carW * 0.5 + 0.06), 1.08, 0.70);
+        var cap = new THREE.Mesh(mirrorCapGeo, M.darkTrim);
+        cap.position.set(mirrorSide * (carW * 0.5 + 0.15), 1.12, 0.72);
+        var sideIndicator = new THREE.Mesh(indicatorGeo, M.amberLight);
+        sideIndicator.position.set(mirrorSide * (carW * 0.5 + 0.01), 0.84, 0.98);
+        root.add(stem, cap, sideIndicator);
+      }
+      var wiperGeo = getGeo("car_wiper_v2", function () { return new THREE.BoxGeometry(0.82, 0.025, 0.035); });
+      for (var wi2 = -1; wi2 <= 1; wi2 += 2) {
+        var wiper = new THREE.Mesh(wiperGeo, M.darkTrim);
+        wiper.position.set(wi2 * 0.34, 1.02, carL * 0.5 - 0.08);
+        wiper.rotation.y = wi2 * 0.16;
+        root.add(wiper);
+      }
+
       root.userData.wheels = wheels;
       root.userData.wheelRadius = wRad;
+      root.userData.vehicleClass = isSuv ? "suv" : "car";
       return root;
     }
 
@@ -1228,8 +1355,57 @@
       bPlate.rotation.y = Math.PI;
 
       root.add(engine, exhaust, tank, fairing, visor, hl, hbar, seat, tail, tl, bPlate);
+
+      // Motorcycle realism pass: dual ventilated brake rotors, chain drive, rear sprocket,
+      // mirrors, turn indicators, foot pegs and front suspension guards.
+      var rotorMat = getMat("bike_brake_rotor", function () {
+        return new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.30, metalness: 0.88 });
+      });
+      var rotorGeo = getGeo("bike_brake_rotor_geo", function () {
+        var g = new THREE.CylinderGeometry(0.22, 0.22, 0.025, 24);
+        g.rotateZ(Math.PI / 2);
+        return g;
+      });
+      var sprocketGeo = getGeo("bike_sprocket_geo", function () {
+        var g = new THREE.CylinderGeometry(0.14, 0.14, 0.035, 18);
+        g.rotateZ(Math.PI / 2);
+        return g;
+      });
+      var chainGeo = getGeo("bike_chain_geo", function () { return new THREE.BoxGeometry(0.035, 0.035, 0.86); });
+      var chainMat = M.darkTrim;
+      var pegGeo = getGeo("bike_footpeg_geo", function () { return new THREE.CylinderGeometry(0.045, 0.045, 0.22, 8); });
+      var mirrorStemGeo = getGeo("bike_mirror_stem_geo", function () { return new THREE.CylinderGeometry(0.012, 0.016, 0.30, 6); });
+      var mirrorGlassGeo = getGeo("bike_mirror_glass_geo", function () { return new THREE.SphereGeometry(0.085, 12, 8); });
+      for (var bSide = -1; bSide <= 1; bSide += 2) {
+        var frontRotor = new THREE.Mesh(rotorGeo, rotorMat);
+        frontRotor.position.set(bSide * 0.085, 0.33, 0.74);
+        var rearRotor = new THREE.Mesh(rotorGeo, rotorMat);
+        rearRotor.position.set(bSide * 0.085, 0.33, -0.72);
+        var peg = new THREE.Mesh(pegGeo, M.chrome);
+        peg.rotation.z = Math.PI / 2;
+        peg.position.set(bSide * 0.22, 0.48, -0.02);
+        var mirrorStem = new THREE.Mesh(mirrorStemGeo, M.darkTrim);
+        mirrorStem.position.set(bSide * 0.27, 1.17, 0.46);
+        mirrorStem.rotation.z = bSide * -0.46;
+        var mirrorGlass = new THREE.Mesh(mirrorGlassGeo, M.glassBlue);
+        mirrorGlass.position.set(bSide * 0.34, 1.30, 0.44);
+        var frontIndicator = new THREE.Mesh(getGeo("bike_indicator_geo", function () { return new THREE.SphereGeometry(0.055, 10, 8); }), M.amberLight);
+        frontIndicator.position.set(bSide * 0.24, 0.86, 0.82);
+        root.add(frontRotor, rearRotor, peg, mirrorStem, mirrorGlass, frontIndicator);
+      }
+      var sprocket = new THREE.Mesh(sprocketGeo, M.rimDark);
+      sprocket.position.set(0.16, 0.34, -0.72);
+      var chain = new THREE.Mesh(chainGeo, chainMat);
+      chain.position.set(0.17, 0.48, -0.30);
+      chain.rotation.x = -0.08;
+      var rearShock = new THREE.Mesh(getGeo("bike_rear_shock_geo", function () { return new THREE.CylinderGeometry(0.035, 0.035, 0.48, 8); }), M.setcGold);
+      rearShock.position.set(0.13, 0.64, -0.44);
+      rearShock.rotation.x = -0.50;
+      root.add(sprocket, chain, rearShock);
+
       root.userData.wheels = wheels;
       root.userData.wheelRadius = 0.33;
+      root.userData.vehicleClass = "motorcycle";
       return root;
     }
 
