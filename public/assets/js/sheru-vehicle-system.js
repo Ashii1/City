@@ -1777,6 +1777,34 @@
         }
       });
       model.updateMatrixWorld(true);
+      // Imported GLBs do not always name their exterior paint materials.
+      // Recolour large lower body panels by their measured bounds as a fallback,
+      // while explicitly excluding glazing, wheels, roof and trim.
+      if (paintColor != null) {
+        model.traverse(function (node) {
+          if (!node.isMesh || !node.material) return;
+          if (node.geometry && !node.geometry.boundingBox && node.geometry.computeBoundingBox) node.geometry.computeBoundingBox();
+          var box = node.geometry && node.geometry.boundingBox ? node.geometry.boundingBox.clone() : null;
+          if (!box) return;
+          box.applyMatrix4(node.matrixWorld);
+          var dims = new THREE.Vector3();
+          var center = new THREE.Vector3();
+          box.getSize(dims);
+          box.getCenter(center);
+          var label = String(node.name || "").toLowerCase();
+          var looksLikeBody = dims.x > 0.90 && dims.z > 1.15 &&
+            center.y > 0.20 && center.y < 1.28 &&
+            !/glass|window|windshield|wheel|tire|tyre|roof|grille|bumper|trim|shadow/.test(label);
+          if (!looksLikeBody && !/paint|body|exterior|car.?shell/.test(label)) return;
+          var mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach(function (mat) {
+            if (mat && mat.color && mat.color.setHex) {
+              mat.color.setHex(paintColor);
+              mat.needsUpdate = true;
+            }
+          });
+        });
+      }
       var bounds = new THREE.Box3().setFromObject(model);
       var size = new THREE.Vector3();
       var center = new THREE.Vector3();
@@ -1924,6 +1952,9 @@
         for (var i = targetGroup.children.length - 1; i >= 0; i--) targetGroup.remove(targetGroup.children[i]);
         targetGroup.add(ready);
         addPremiumVehicleFinish(targetGroup, ready, kind, styleName);
+        // Add the selected marque's correct front signature to the actual GLB,
+        // rather than relying on a procedural fallback that is removed on load.
+        addPremiumMarqueSignature(targetGroup, ready, styleName);
         targetGroup.userData = targetGroup.userData || {};
         targetGroup.userData.tnFleetApplied = true;
         targetGroup.userData.realGltfVehicle = true;
