@@ -1904,6 +1904,9 @@
           var textureName = mat.map && mat.map.name ? String(mat.map.name).toLowerCase() : "";
           var label = nodeName + " " + matName + " " + textureName;
           var namedGlass = /glass|window|windshield|windscreen|visor|glazing/.test(label);
+          var isHeadlamp = /head.?lamp|headlight|front.?light|drl/.test(label);
+          var isTailLamp = /tail.?lamp|taillight|rear.?light|brake.?light/.test(label);
+          var isIndicator = /indicator|turn.?signal|blinker/.test(label);
           var darkUpperPanel = !!center && center.y > 0.78 && center.y < 1.62 &&
             dims.x > 0.28 && dims.z > 0.12 && dims.y > 0.025 &&
             mat.color && ((mat.color.r + mat.color.g + mat.color.b) / 3) < 0.48 &&
@@ -1926,7 +1929,14 @@
             if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.26);
             if ("clearcoat" in mat) { mat.clearcoat = 0.96; mat.clearcoatRoughness = 0.075; }
             paintCount++;
-          } else if (/chrome|alloy|metal|trim|grille|rim|badge|emblem/.test(label)) {
+          } else if (isHeadlamp || isTailLamp || isIndicator) {
+            // Make the factory light clusters read clearly in daylight and at night.
+            if (mat.emissive && mat.emissive.set) {
+              mat.emissive.set(isTailLamp ? 0xff263f : (isIndicator ? 0xffa51f : 0xdff5ff));
+              mat.emissiveIntensity = isTailLamp ? 0.48 : (isIndicator ? 0.30 : 0.38);
+            }
+            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.4, 0.22);
+          } else if (/chrome|alloy|metal|trim|grille|rim|badge|emblem|handle/.test(label)) {
             if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.82);
             if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.22);
             trimCount++;
