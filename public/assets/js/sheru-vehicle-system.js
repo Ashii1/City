@@ -1853,41 +1853,67 @@
       if (!targetGroup || !ready) return;
       var isCar = /^(car|sports_sedan|suv_bmw|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
       if (!isCar) return;
-      // Finish the imported vehicle in-place. Never bolt generic boxes onto
-      // the bumper: the old overlay created detached-looking grille blocks,
-      // oversized lamps and misplaced plates in the driving camera.
-      var glassCount = 0, paintCount = 0, trimCount = 0;
+      // Imported GLBs often ship with generic material names such as
+      // "Material.004". Inspect both names and mesh placement so glass is
+      // still finished correctly when the artist did not name the material.
+      var glassCount = 0, paintCount = 0, trimCount = 0, wheelCount = 0;
+      ready.updateMatrixWorld(true);
       ready.traverse(function (node) {
         if (!node.isMesh || !node.material) return;
+        if (node.geometry && !node.geometry.boundingBox && node.geometry.computeBoundingBox) node.geometry.computeBoundingBox();
+        var box = node.geometry && node.geometry.boundingBox ? node.geometry.boundingBox.clone() : null;
+        if (box) box.applyMatrix4(node.matrixWorld);
+        var dims = box ? new THREE.Vector3() : null;
+        var center = box ? new THREE.Vector3() : null;
+        if (box) { box.getSize(dims); box.getCenter(center); }
+        var nodeName = String(node.name || "").toLowerCase();
+        var wheelLike = /wheel|tire|tyre|rim/.test(nodeName) || (!!center && center.y < 0.52 && dims.x < 0.85 && dims.z < 0.85);
+        if (wheelLike) wheelCount++;
         var mats = Array.isArray(node.material) ? node.material : [node.material];
         mats.forEach(function (mat) {
           if (!mat) return;
-          var name = String(mat.name || node.name || "").toLowerCase();
-          if (/glass|window|windshield|windscreen|visor/.test(name)) {
+          var matName = String(mat.name || "").toLowerCase();
+          var textureName = mat.map && mat.map.name ? String(mat.map.name).toLowerCase() : "";
+          var label = nodeName + " " + matName + " " + textureName;
+          var namedGlass = /glass|window|windshield|windscreen|visor|glazing/.test(label);
+          var darkUpperPanel = !!center && center.y > 0.78 && center.y < 1.62 &&
+            dims.x > 0.28 && dims.z > 0.12 && dims.y > 0.025 &&
+            mat.color && ((mat.color.r + mat.color.g + mat.color.b) / 3) < 0.48 &&
+            !wheelLike && !/roof|tyre|tire|rubber|grille|shadow/.test(label);
+          if (namedGlass || darkUpperPanel) {
             mat.transparent = true;
-            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.72, 0.78);
-            if ("metalness" in mat) mat.metalness = 0.12;
-            if ("roughness" in mat) mat.roughness = 0.12;
-            if ("clearcoat" in mat) { mat.clearcoat = 1; mat.clearcoatRoughness = 0.06; }
+            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.68, 0.68);
+            mat.depthWrite = false;
+            if (mat.color && !mat.map) mat.color.set(0x91b6cb);
+            if ("metalness" in mat) mat.metalness = 0.16;
+            if ("roughness" in mat) mat.roughness = 0.13;
+            if ("envMapIntensity" in mat) mat.envMapIntensity = 1.35;
+            if ("clearcoat" in mat) { mat.clearcoat = 1; mat.clearcoatRoughness = 0.045; }
             glassCount++;
-          } else if (/paint|body|exterior|car.?shell/.test(name)) {
-            if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.38);
-            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.30);
-            if ("clearcoat" in mat) { mat.clearcoat = 0.92; mat.clearcoatRoughness = 0.10; }
+          } else if (/paint|body|exterior|car.?shell/.test(label) ||
+            (!!center && dims.x > 0.9 && dims.z > 1.2 && center.y > 0.22 && center.y < 1.15 && !wheelLike)) {
+            if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.42);
+            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.26);
+            if ("clearcoat" in mat) { mat.clearcoat = 0.96; mat.clearcoatRoughness = 0.075; }
             paintCount++;
-          } else if (/chrome|alloy|metal|trim|grille|rim/.test(name)) {
-            if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.78);
-            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.25);
+          } else if (/chrome|alloy|metal|trim|grille|rim|badge|emblem/.test(label)) {
+            if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.82);
+            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.22);
             trimCount++;
           }
           mat.needsUpdate = true;
         });
       });
       targetGroup.userData = targetGroup.userData || {};
-      targetGroup.userData.finishPackage = "source-mesh-glass-paint-metal-materials";
-      targetGroup.userData.finishMaterialCounts = { glass: glassCount, paint: paintCount, trim: trimCount };
+      var isBmw = styleName === "bmw_suv";
+      targetGroup.userData.vehicleDisplayName = isBmw ? "BMW X5 M Sport" :
+        (styleName === "benz_suv" ? "Mercedes-Benz GLE AMG Line" : "Premium SUV");
+      targetGroup.userData.manufacturer = isBmw ? "BMW" : (styleName === "benz_suv" ? "Mercedes-Benz" : "Sheru City");
+      targetGroup.userData.trim = isBmw ? "M Sport" : (styleName === "benz_suv" ? "AMG Line" : "Premium");
+      targetGroup.userData.finishPackage = "adaptive-glass-clearcoat-chrome-trim-v2";
+      targetGroup.userData.finishMaterialCounts = { glass: glassCount, paint: paintCount, trim: trimCount, wheels: wheelCount };
+      ready.userData.finishMaterialCounts = targetGroup.userData.finishMaterialCounts;
     }
-
     function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef, paintColor, styleName) {
       if (!targetGroup) return;
       loadRealVehicle(kind).then(function (source) {
