@@ -1220,14 +1220,24 @@
           var hipX = -1.32;
           var kneeX = 1.28;
           var armX = -0.82;
+          var armZ = 0.22;
           var foreArmX = -0.35;
           var spineX = 0.05;
           var pedal = 0;
 
-          if (mode === "bike") {
+          if (mode === "car") {
+            // Bend both arms toward the steering wheel instead of leaving them
+            // in the raised/near-T-pose that clips through the roof.
+            armX = -0.48;
+            armZ = 0.62;
+            foreArmX = -0.92;
+            spineX = 0.02;
+          } else if (mode === "bike") {
             hipX = -0.88;
             kneeX = 1.25;
-            armX = -1.05;
+            armX = -0.58;
+            armZ = 0.58;
+            foreArmX = -0.78;
             spineX = 0.26;
           } else if (mode === "cycle") {
             pedal = speed > 0.6 ? Math.sin(tSec * 9.5) * 0.42 : 0;
@@ -1254,11 +1264,11 @@
           if (b.Spine) b.Spine.rotation.x = spineX;
           if (b.LeftArm) {
             b.LeftArm.rotation.x = armX;
-            b.LeftArm.rotation.z = 0.22 - (steer || 0) * 0.18;
+            b.LeftArm.rotation.z = armZ - (steer || 0) * 0.18;
           }
           if (b.RightArm) {
             b.RightArm.rotation.x = armX;
-            b.RightArm.rotation.z = -0.22 - (steer || 0) * 0.18;
+            b.RightArm.rotation.z = -armZ - (steer || 0) * 0.18;
           }
           if (b.LeftForeArm) b.LeftForeArm.rotation.x = foreArmX;
           if (b.RightForeArm) b.RightForeArm.rotation.x = foreArmX;
