@@ -1646,7 +1646,7 @@
         if (probeGl) {
           var dbgInfo = probeGl.getExtension("WEBGL_debug_renderer_info");
           var renStr = dbgInfo ? String(probeGl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) || "") : "";
-          isSoftwareGl = /SwiftShader|llvmpipe|Software|ANGLE \(Google/i.test(renStr);
+          isSoftwareGl = /SwiftShader|llvmpipe|software rasterizer|Microsoft Basic Render Driver/i.test(renStr);
         }
       } catch (probeErr) {}
 
