@@ -35,8 +35,8 @@
         rimDark: getMat("rimDark", function () { return new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.72 }); }),
         chrome: getMat("chrome", function () { return new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.92 }); }),
         darkTrim: getMat("darkTrim", function () { return new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.65, metalness: 0.18 }); }),
-        glass: getMat("glass", function () { return new THREE.MeshStandardMaterial({ color: 0x0b1628, roughness: 0.08, metalness: 0.88, envMapIntensity: 1.2 }); }),
-        glassBlue: getMat("glassBlue", function () { return new THREE.MeshStandardMaterial({ color: 0x0c223c, roughness: 0.10, metalness: 0.82 }); }),
+        glass: getMat("glass", function () { return new THREE.MeshPhysicalMaterial({ color: 0xb9e7f7, roughness: 0.08, metalness: 0.025, clearcoat: 1, clearcoatRoughness: 0.045, transmission: 0.24, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.15 }); }),
+        glassBlue: getMat("glassBlue", function () { return new THREE.MeshPhysicalMaterial({ color: 0x9fd8ef, roughness: 0.10, metalness: 0.025, clearcoat: 1, transmission: 0.20, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide }); }),
         headlight: getMat("headlight", function () { return new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef9c3, emissiveIntensity: 1.65, roughness: 0.1 }); }),
         drl: getMat("drl", function () { return new THREE.MeshBasicMaterial({ color: 0xf0f9ff }); }),
         taillight: getMat("taillight", function () { return new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.5, roughness: 0.18 }); }),
@@ -1882,11 +1882,13 @@
             !wheelLike && !/roof|tyre|tire|rubber|grille|shadow/.test(label);
           if (namedGlass || darkUpperPanel) {
             mat.transparent = true;
-            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.68, 0.68);
+            // Clear, light-blue automotive glazing; retain texture while
+            // reducing tint so the cabin and driver are visible through it.
+            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.24, 0.24);
             mat.depthWrite = false;
-            if (mat.color && !mat.map) mat.color.set(0x91b6cb);
-            if ("metalness" in mat) mat.metalness = 0.16;
-            if ("roughness" in mat) mat.roughness = 0.13;
+            if (mat.color) mat.color.set(0xb9e7f7);
+            if ("metalness" in mat) mat.metalness = 0.025;
+            if ("roughness" in mat) mat.roughness = 0.085;
             if ("envMapIntensity" in mat) mat.envMapIntensity = 1.35;
             if ("clearcoat" in mat) { mat.clearcoat = 1; mat.clearcoatRoughness = 0.045; }
             glassCount++;
