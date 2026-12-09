@@ -23827,5 +23827,67 @@
     loadThreeSequentially(0, startSheruVillageApp);
   })();
   </script>
+
+  <!-- SHERU MOBILE CHROME VIEWPORT SAFE-AREA FIX -->
+  <style id="sheru-mobile-chrome-safe-ui">
+    /* Chrome's mobile bottom toolbar can cover fixed controls. Keep interactive HUDs
+       in a clear zone above it, with extra room for Android safe-area insets. */
+    @media (max-width: 768px), (pointer: coarse) {
+      #nearby-vehicle-prompt,
+      #world-activity-btn,
+      #mobile-touch-pad,
+      #vehicle-drive-hud,
+      #interior-action-bar,
+      #interior-hud,
+      #nearby-house-prompt,
+      #combat-action-hud,
+      #ow-activity-prompt,
+      #games-hub-panel,
+      #cricket-game-hud,
+      #coin-hunt-hud,
+      #drone-return-bar,
+      #inspector-card,
+      #tour-caption-bar {
+        bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* Joystick and driving controls need a little more room above Chrome. */
+      #mobile-touch-pad,
+      #vehicle-drive-hud {
+        bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* Put runtime/WebGL diagnostics in the visual centre, never under browser UI. */
+      #errorBar {
+        top: 50% !important;
+        bottom: auto !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translate(-50%, -50%) !important;
+        width: min(92vw, 32rem) !important;
+        max-height: min(52vh, 24rem);
+        overflow-y: auto;
+        z-index: 100 !important;
+        text-align: left;
+      }
+
+      #status-banner {
+        top: max(5.5rem, calc(env(safe-area-inset-top, 0px) + 4.25rem)) !important;
+        bottom: auto !important;
+        max-height: 28vh;
+        overflow-y: auto;
+      }
+    }
+
+    @media (max-height: 560px) and (orientation: landscape) {
+      #mobile-touch-pad,
+      #vehicle-drive-hud {
+        bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #errorBar {
+        max-height: 70vh;
+      }
+    }
+  </style>
 </body>
 </html>
