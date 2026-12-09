@@ -1341,18 +1341,22 @@
 
       // Muscular Sculpted Fuel Tank & Aerodynamic Side Fairings
       var tank = new THREE.Mesh(
-        getGeo("bike_tank_" + bikeStyle, function () { return new THREE.BoxGeometry(isAdventure ? 0.50 : (isNaked ? 0.46 : 0.42), isAdventure ? 0.36 : 0.30, isAdventure ? 0.78 : 0.68); }),
+        getGeo("bike_tank_" + bikeStyle, function () { return new THREE.SphereGeometry(1, 24, 16); }),
         bikePaint
       );
+      tank.scale.set(isAdventure ? 0.27 : 0.235, isAdventure ? 0.205 : 0.18, isAdventure ? 0.39 : 0.34);
       tank.position.set(0, 0.88, 0.16);
       tank.rotation.x = -0.10;
 
-      var fairing = new THREE.Mesh(
-        getGeo("bike_fair_" + bikeStyle, function () { return new THREE.BoxGeometry(isNaked ? 0.34 : (isAdventure ? 0.52 : 0.46), isNaked ? 0.28 : (isAdventure ? 0.50 : 0.42), isAdventure ? 0.64 : 0.52); }),
-        bikePaint
-      );
-      fairing.position.set(0, 0.84, 0.56);
-      fairing.rotation.x = 0.22;
+      // Twin sculpted side fairings replace the old rectangular body block.
+      var fairing = new THREE.Group();
+      var fairingGeo = getGeo("bike_fair_" + bikeStyle, function () { return new THREE.SphereGeometry(1, 20, 14); });
+      for (var fairSide = -1; fairSide <= 1; fairSide += 2) {
+        var fairPanel = new THREE.Mesh(fairingGeo, bikePaint);
+        fairPanel.scale.set(isNaked ? 0.105 : (isAdventure ? 0.17 : 0.145), isNaked ? 0.15 : (isAdventure ? 0.24 : 0.205), isAdventure ? 0.28 : 0.235);
+        fairPanel.position.set(fairSide * (isAdventure ? 0.19 : 0.16), 0.80, 0.54);
+        fairing.add(fairPanel);
+      }
 
       // Tinted Aerodynamic Visor Windscreen + Twin LED Projector Eyes
       var visor = new THREE.Mesh(
@@ -1733,7 +1737,7 @@
       delivery_truck: "/assets/models/vehicles/delivery_truck.gltf",
       cycle: "/assets/models/vehicles/real_cycle.gltf",
       bus: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c",
-      setc_coach: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47b2950872775bb932b08aa0ba7915b820257b8c"
+      setc_coach: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c"
     };
     var gltfLoader = null;
     var dracoLoader = null;
