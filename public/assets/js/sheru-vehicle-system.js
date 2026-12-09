@@ -1668,14 +1668,114 @@
     var LORRY_CABS = [0xea580c, 0x0284c7, 0xb91c1c, 0x15803d];
     var LORRY_CARGO = ["#9a3412", "#1e3a8a", "#7f1d1d", "#14532d"];
 
+    // Real GLB fleet: loaded asynchronously so the existing procedural fleet remains
+    // available as a safe fallback if the model CDN is unavailable.
+    var REAL_VEHICLE_MODELS = {
+      car: "https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922",
+      bike: "https://cdn.mint.gg/owned-artifacts/1a489ccf8bd4dc23a1dadc56c7fd313bb452816738e3024137ea7582ff85206e",
+      bus: "https://cdn.mint.gg/owned-artifacts/64c177409379e7a023ba763df1a573b080611bf23c92e25462ec7cf5bd88bb4a"
+    };
+    var gltfLoader = null;
+    var gltfPromises = {};
+    function getGltfLoader() {
+      if (gltfLoader) return gltfLoader;
+      if (!THREE.GLTFLoader) return null;
+      gltfLoader = new THREE.GLTFLoader();
+      return gltfLoader;
+    }
+    function loadRealVehicle(kind) {
+      if (gltfPromises[kind]) return gltfPromises[kind];
+      var loader = getGltfLoader();
+      if (!loader || !REAL_VEHICLE_MODELS[kind]) return Promise.reject(new Error("GLTFLoader or model URL unavailable"));
+      gltfPromises[kind] = new Promise(function (resolve, reject) {
+        loader.load(REAL_VEHICLE_MODELS[kind], function (gltf) {
+          if (!gltf || !gltf.scene) { reject(new Error("Empty GLB model: " + kind)); return; }
+          resolve(gltf.scene);
+        }, undefined, reject);
+      });
+      return gltfPromises[kind];
+    }
+    function prepareRealVehicle(source, kind) {
+      var model = source.clone(true);
+      model.traverse(function (node) {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        if (node.material) {
+          var mats = Array.isArray(node.material) ? node.material : [node.material];
+          mats.forEach(function (mat) {
+            if (mat) { mat.side = THREE.DoubleSide; mat.needsUpdate = true; }
+          });
+        }
+      });
+      model.updateMatrixWorld(true);
+      var bounds = new THREE.Box3().setFromObject(model);
+      var size = new THREE.Vector3();
+      var center = new THREE.Vector3();
+      bounds.getSize(size);
+      bounds.getCenter(center);
+      if (!isFinite(size.x) || !isFinite(size.y) || !isFinite(size.z) || Math.max(size.x, size.y, size.z) <= 0) {
+        throw new Error("Invalid GLB dimensions: " + kind);
+      }
+      var target = kind === "car" ? new THREE.Vector3(1.92, 1.72, 4.55)
+        : (kind === "bike" ? new THREE.Vector3(0.88, 1.35, 2.18) : new THREE.Vector3(2.55, 3.35, 11.4));
+      var scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
+      model.scale.multiplyScalar(scale);
+      model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      var root = new THREE.Group();
+      root.add(model);
+      root.userData.realGltfVehicle = true;
+      root.userData.vehicleKind = kind;
+      root.userData.wheels = [];
+      root.userData.frontSteers = [];
+      // Preserve animation hooks when the source GLB exposes separately named wheel meshes.
+      model.traverse(function (node) {
+        if (node.isMesh && /wheel|tire|tyre/i.test(node.name || "")) {
+          root.userData.wheels.push(node);
+          if (/front|steer/i.test(node.name || "")) root.userData.frontSteers.push(node);
+        }
+      });
+      root.userData.wheelRadius = kind === "bike" ? 0.34 : 0.42;
+      return root;
+    }
+    function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef) {
+      if (!targetGroup) return;
+      loadRealVehicle(kind).then(function (source) {
+        // Clone per vehicle; never share a mutable scene graph between traffic instances.
+        var ready = prepareRealVehicle(source, kind);
+        for (var i = targetGroup.children.length - 1; i >= 0; i--) targetGroup.remove(targetGroup.children[i]);
+        targetGroup.add(ready);
+        targetGroup.userData = targetGroup.userData || {};
+        targetGroup.userData.tnFleetApplied = true;
+        targetGroup.userData.realGltfVehicle = true;
+        targetGroup.userData.wheels = ready.userData.wheels;
+        targetGroup.userData.frontSteers = ready.userData.frontSteers;
+        targetGroup.userData.wheelRadius = ready.userData.wheelRadius;
+        if (Array.isArray(keepWheelsRef)) {
+          keepWheelsRef.length = 0;
+          ready.userData.wheels.forEach(function (wheel) { keepWheelsRef.push(wheel); });
+        }
+        if (Array.isArray(keepFrontSteersRef)) {
+          keepFrontSteersRef.length = 0;
+          ready.userData.frontSteers.forEach(function (wheel) { keepFrontSteersRef.push(wheel); });
+        }
+      }).catch(function (error) {
+        if (global.console && console.warn) console.warn("[Sheru City] Real " + kind + " GLB unavailable; keeping procedural fallback.", error);
+      });
+    }
+
     function upgradePlayerCar(carGroup, carWheelsRef, colorHex, carFrontSteersRef) {
-      var mesh = buildRealIndianCar({ style: "sedan", color: colorHex || 0xdc2626, plate: "TN 09 CX 4488" });
+      // Spawn a premium modern SUV-style fallback immediately, then replace it with
+      // the textured real-world GLB once the asset has loaded successfully.
+      var mesh = buildRealIndianCar({ style: "suv", color: colorHex || 0x0f766e, plate: "TN 09 CX 4488" });
       swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
+      replaceWithRealGltf(carGroup, "car", carWheelsRef, carFrontSteersRef);
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
-      var mesh = buildRealIndianBike(0x1d4ed8);
+      var mesh = buildRealIndianBike(0x111827);
       swapVehicleModel(bikeGroup, mesh, bikeWheelsRef);
+      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null);
     }
 
     function upgradePlayerCycle(cycleGroup, cycleWheelsRef) {
@@ -1686,6 +1786,7 @@
     function upgradePlayerSetcBus(busGroup) {
       var mesh = buildRealSetcBus("CHENNAI ↔ NAGERCOIL", "TN 01 AN 7420");
       swapVehicleModel(busGroup, mesh, null);
+      replaceWithRealGltf(busGroup, "bus", null, null);
     }
 
     function upgradeTrafficVehicles(vehiclesArr) {
@@ -1713,6 +1814,9 @@
           built = buildRealIndianCar({ style: st, color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
         }
         swapVehicleModel(v.mesh, built, null);
+        if (v.kind === "setc" || v.kind === "bus") replaceWithRealGltf(v.mesh, "bus", null, null);
+        else if (v.kind === "suv" || v.kind === "sedan") replaceWithRealGltf(v.mesh, "car", null, null);
+        else if (v.kind === "bike" || v.kind === "motorcycle") replaceWithRealGltf(v.mesh, "bike", null, null);
       }
     }
 
