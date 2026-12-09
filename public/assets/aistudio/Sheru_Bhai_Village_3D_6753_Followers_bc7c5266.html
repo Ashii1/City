@@ -16790,23 +16790,14 @@
         if (freeRoam.boatMesh) freeRoam.boatMesh.visible = (m === "boat");
         if (freeRoam.avatarObj && freeRoam.avatarObj.root) {
           var playerRiderRoot = freeRoam.avatarObj.root;
-          // Parent the player to the actual active vehicle mesh, not a sibling
-          // transform. Seat anchors in applyPose() are now vehicle-local, so the
-          // rider cannot drift over the roof or away from the saddle while driving.
-          var riderVehicle = m === "car" ? freeRoam.carMesh :
-            (m === "bike" ? freeRoam.bikeMesh :
-              (m === "cycle" ? freeRoam.cycleMesh : null));
-          if (riderVehicle) {
-            if (playerRiderRoot.parent !== riderVehicle) {
-              riderVehicle.attach(playerRiderRoot);
-            }
-            playerRiderRoot.visible = true;
-          } else {
-            if (playerRiderRoot.parent !== freeRoam.root) {
-              freeRoam.root.attach(playerRiderRoot);
-            }
-            playerRiderRoot.visible = (m !== "bus");
+          // Keep the avatar as a sibling of the vehicle meshes under freeRoam.root.
+          // Vehicle GLBs are replaced asynchronously by removing their children;
+          // parenting the avatar inside a car/bike mesh detached it when that swap
+          // completed. Both avatar and active vehicle share the same local origin.
+          if (playerRiderRoot.parent !== freeRoam.root) {
+            freeRoam.root.add(playerRiderRoot);
           }
+          playerRiderRoot.visible = (m !== "bus");
         }
         var speedBadge = document.getElementById("roam-speed-badge");
         if (speedBadge) {
