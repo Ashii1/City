@@ -1170,10 +1170,24 @@
           var well = new THREE.Mesh(wellGeo, M.darkTrim);
           well.position.set(ws * (carW * 0.5 - 0.06), wRad + 0.04, wZ[wi]);
           var wh = makeWheel(wRad, 0.26, false);
-          wh.position.set(ws * (carW * 0.5 - 0.02), wRad, wZ[wi]);
+          var wheelX = ws * (carW * 0.5 - 0.02);
+          var wheelY = wRad;
+          var wheelZ = wZ[wi];
           var caliper = new THREE.Mesh(calGeo, M.redCaliper);
-          caliper.position.set(ws * (carW * 0.5 - 0.01), wRad + 0.04, wZ[wi] - 0.11);
-          root.add(well, wh, caliper);
+          caliper.position.set(wheelX, wheelY + 0.04, wheelZ - 0.11);
+          if (wi === 0) {
+            // Front wheels sit inside steering pivots; the existing driving loop rotates these pivots.
+            var steerPivot = new THREE.Group();
+            steerPivot.position.set(wheelX, wheelY, wheelZ);
+            wh.position.set(0, 0, 0);
+            steerPivot.add(wh);
+            root.add(well, steerPivot, caliper);
+            root.userData.frontSteers = root.userData.frontSteers || [];
+            root.userData.frontSteers.push(steerPivot);
+          } else {
+            wh.position.set(wheelX, wheelY, wheelZ);
+            root.add(well, wh, caliper);
+          }
           wheels.push(wh);
         }
       }
@@ -1606,7 +1620,7 @@
     // -------------------------------------------------------------------------
     // SWAP PLACEHOLDER GROUP WITH REAL CURRENT TAMIL NADU 3D VEHICLE (INSTANT!)
     // -------------------------------------------------------------------------
-    function swapVehicleModel(targetGroup, builtMesh, keepWheelsRef) {
+    function swapVehicleModel(targetGroup, builtMesh, keepWheelsRef, keepFrontSteersRef) {
       if (!targetGroup || !builtMesh) return;
       if (targetGroup.userData && targetGroup.userData.tnFleetApplied) return;
       targetGroup.userData = targetGroup.userData || {};
@@ -1624,6 +1638,15 @@
           for (var w = 0; w < builtMesh.userData.wheels.length; w++) {
             keepWheelsRef.push(builtMesh.userData.wheels[w]);
           }
+        }
+      }
+      targetGroup.userData.frontSteers = builtMesh.userData && builtMesh.userData.frontSteers
+        ? builtMesh.userData.frontSteers
+        : [];
+      if (Array.isArray(keepFrontSteersRef)) {
+        keepFrontSteersRef.length = 0;
+        for (var fs = 0; fs < targetGroup.userData.frontSteers.length; fs++) {
+          keepFrontSteersRef.push(targetGroup.userData.frontSteers[fs]);
         }
       }
     }
@@ -1645,9 +1668,9 @@
     var LORRY_CABS = [0xea580c, 0x0284c7, 0xb91c1c, 0x15803d];
     var LORRY_CARGO = ["#9a3412", "#1e3a8a", "#7f1d1d", "#14532d"];
 
-    function upgradePlayerCar(carGroup, carWheelsRef, colorHex) {
+    function upgradePlayerCar(carGroup, carWheelsRef, colorHex, carFrontSteersRef) {
       var mesh = buildRealIndianCar({ style: "sedan", color: colorHex || 0xdc2626, plate: "TN 09 CX 4488" });
-      swapVehicleModel(carGroup, mesh, carWheelsRef);
+      swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
