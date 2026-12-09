@@ -1783,8 +1783,10 @@
         throw new Error("Invalid vehicle model dimensions: " + kind);
       }
       var isCarModel = /^(car|sports_sedan|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
+      var isTruckModel = kind === "delivery_truck";
       var target = isCarModel ? new THREE.Vector3(1.92, 1.72, 4.55)
-        : (kind === "bike" ? new THREE.Vector3(0.88, 1.35, 2.18) : new THREE.Vector3(2.55, 3.35, 11.4));
+        : (kind === "bike" ? new THREE.Vector3(0.88, 1.35, 2.18)
+          : (isTruckModel ? new THREE.Vector3(2.45, 3.1, 7.2) : new THREE.Vector3(2.55, 3.35, 11.4)));
       var scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
       model.scale.multiplyScalar(scale);
       model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
@@ -1847,6 +1849,14 @@
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
       var palette = styleName === "benz_suv" ? 0x111827 : 0x064e3b;
       upgradePlayerCar(carGroup, carWheelsRef, palette, carFrontSteersRef, styleName);
+    }
+
+    function upgradeAuthoredVehicle(targetGroup, styleName, colorHex) {
+      var style = styleName || "sedan";
+      var modelKind = /suv|luxury|guard|bmw|benz/i.test(style)
+        ? (style === "benz_suv" ? "sports_sedan" : "suv_luxury")
+        : "sports_sedan";
+      replaceWithRealGltf(targetGroup, modelKind, null, null, colorHex);
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
@@ -1912,8 +1922,6 @@
           replaceWithRealGltf(v.mesh, "city_van", null, null, trafficPaint);
         } else if (v.kind === "police") {
           replaceWithRealGltf(v.mesh, "police_car", null, null, trafficPaint);
-        } else if (v.kind === "lorry" || v.kind === "truck") {
-          replaceWithRealGltf(v.mesh, "delivery_truck", null, null, trafficPaint);
         }
       }
     }
@@ -1928,6 +1936,7 @@
       buildRealIndianLorry: buildRealIndianLorry,
       upgradePlayerCar: upgradePlayerCar,
       setPlayerCarStyle: setPlayerCarStyle,
+      upgradeAuthoredVehicle: upgradeAuthoredVehicle,
       upgradePlayerBike: upgradePlayerBike,
       upgradePlayerCycle: upgradePlayerCycle,
       upgradePlayerSetcBus: upgradePlayerSetcBus,
