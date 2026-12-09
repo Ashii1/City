@@ -3678,7 +3678,20 @@
           autoCanopy: autoCanopyGeo,
           busSignTex: createBusSignTexture(),
           plateTex: createLicensePlateTexture(),
-          glassMat: new THREE.MeshStandardMaterial({ color: 0x0f1d2e, roughness: 0.07, metalness: 0.88 }),
+          // Real automotive glass: transparent cool-blue tint, low metalness,
+          // subtle reflections, and no opaque depth-writing over the cabin.
+          glassMat: new THREE.MeshPhysicalMaterial({
+            color: 0xb9e7f7,
+            roughness: 0.08,
+            metalness: 0.02,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.04,
+            transmission: 0.32,
+            transparent: true,
+            opacity: 0.20,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          }),
           busNightGlassMat: new THREE.MeshStandardMaterial({
             color: 0x16263b,
             roughness: 0.12,
