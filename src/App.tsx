@@ -98,6 +98,34 @@ export default function App() {
     setAdminOpen(false);
   }, []);
 
+  // Keep the outer game iframe inside Chrome's actually visible viewport.
+  // 100vh can include the area behind Android Chrome's expanding/collapsing bars.
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    const root = document.documentElement;
+
+    const syncVisibleViewport = () => {
+      const height = visualViewport?.height ?? window.innerHeight;
+      const top = visualViewport?.offsetTop ?? 0;
+      root.style.setProperty('--sheru-visible-viewport-height', Math.round(height) + 'px');
+      root.style.setProperty('--sheru-visible-viewport-top', Math.round(top) + 'px');
+    };
+
+    syncVisibleViewport();
+    visualViewport?.addEventListener('resize', syncVisibleViewport);
+    visualViewport?.addEventListener('scroll', syncVisibleViewport);
+    window.addEventListener('resize', syncVisibleViewport);
+    window.addEventListener('orientationchange', syncVisibleViewport);
+
+    return () => {
+      visualViewport?.removeEventListener('resize', syncVisibleViewport);
+      visualViewport?.removeEventListener('scroll', syncVisibleViewport);
+      window.removeEventListener('resize', syncVisibleViewport);
+      window.removeEventListener('orientationchange', syncVisibleViewport);
+      root.style.removeProperty('--sheru-visible-viewport-height');
+      root.style.removeProperty('--sheru-visible-viewport-top');
+    };
+  }, []);
   useEffect(() => {
     let cancelled = false;
 
@@ -168,7 +196,13 @@ export default function App() {
   };
 
   return (
-    <main className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#081226]">
+    <main
+      className="fixed inset-x-0 top-0 w-screen overflow-hidden bg-[#081226]"
+      style={{
+        top: 'var(--sheru-visible-viewport-top, 0px)',
+        height: 'var(--sheru-visible-viewport-height, 100dvh)',
+      }}
+    >
       <iframe
         ref={iframeRef}
         title="Sheru Village 3D"
