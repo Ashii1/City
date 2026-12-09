@@ -16685,7 +16685,7 @@
           freeRoam.boatWake = vehs.boatWake;
           freeRoam.root.add(freeRoam.carMesh, freeRoam.bikeMesh, freeRoam.cycleMesh, freeRoam.busMesh, freeRoam.boatMesh);
           if (sheruVehicles) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0x064e3b, freeRoam.carFrontSteers, freeRoam.carStyle);
+            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle === "benz_suv" ? 0x263342 : 0x0b5d43, freeRoam.carFrontSteers, freeRoam.carStyle);
             sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
             sheruVehicles.upgradePlayerCycle(freeRoam.cycleMesh, freeRoam.cycleWheels);
             sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh);
@@ -17144,7 +17144,7 @@
         }
         if (sheruVehicles) {
           if (newMode === "car" && freeRoam.carMesh) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626, freeRoam.carFrontSteers, freeRoam.carStyle);
+            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle === "benz_suv" ? 0x263342 : 0x0b5d43, freeRoam.carFrontSteers, freeRoam.carStyle);
           } else if (newMode === "bike" && freeRoam.bikeMesh) {
             sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
           } else if (newMode === "cycle" && freeRoam.cycleMesh) {
