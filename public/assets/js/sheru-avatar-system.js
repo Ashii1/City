@@ -1664,13 +1664,13 @@
               this.root.position.set(0.72, 1.05, 3.85);
             } else if (m === "bike") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.42, -0.22);
+              this.root.position.set(0, 0.14, -0.28);
             } else if (m === "cycle") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.46, -0.14);
+              this.root.position.set(0, 0.18, -0.40);
             } else if (m === "boat") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.46, -0.50);
+              this.root.position.set(0, 0.16, -0.52);
             } else {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
               if (this.isPlayer || this.isMultiplayer) {
