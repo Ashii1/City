@@ -1717,10 +1717,17 @@
     var LORRY_CABS = [0xea580c, 0x0284c7, 0xb91c1c, 0x15803d];
     var LORRY_CARGO = ["#9a3412", "#1e3a8a", "#7f1d1d", "#14532d"];
 
-    // Real GLB fleet: loaded asynchronously so the existing procedural fleet remains
-    // available as a safe fallback if the model CDN is unavailable.
+    // Local production GLTF fleet. These are real authored vehicle meshes stored
+    // with the app, not toy-like box-car substitutes or a single remote generic car.
+    // The existing sculpted models remain as a fallback if a GLTF cannot be loaded.
     var REAL_VEHICLE_MODELS = {
-      car: "https://cdn.mint.gg/owned-artifacts/a60a5a2cef62fb81063937cdadca51d8dce06bd6f2336c466f22bbfd9282a922",
+      car: "/assets/models/vehicles/sports_sedan.gltf",
+      sports_sedan: "/assets/models/vehicles/sports_sedan.gltf",
+      suv_luxury: "/assets/models/vehicles/suv_luxury.gltf",
+      city_taxi: "/assets/models/vehicles/city_taxi.gltf",
+      city_van: "/assets/models/vehicles/city_van.gltf",
+      police_car: "/assets/models/vehicles/police_car.gltf",
+      delivery_truck: "/assets/models/vehicles/delivery_truck.gltf",
       bike: "https://cdn.mint.gg/owned-artifacts/1a489ccf8bd4dc23a1dadc56c7fd313bb452816738e3024137ea7582ff85206e",
       bus: "https://cdn.mint.gg/owned-artifacts/64c177409379e7a023ba763df1a573b080611bf23c92e25462ec7cf5bd88bb4a"
     };
@@ -1744,17 +1751,26 @@
       });
       return gltfPromises[kind];
     }
-    function prepareRealVehicle(source, kind) {
+    function prepareRealVehicle(source, kind, paintColor) {
       var model = source.clone(true);
       model.traverse(function (node) {
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
         if (node.material) {
-          var mats = Array.isArray(node.material) ? node.material : [node.material];
-          mats.forEach(function (mat) {
-            if (mat) { mat.side = THREE.DoubleSide; mat.needsUpdate = true; }
+          var sourceMats = Array.isArray(node.material) ? node.material : [node.material];
+          var clonedMats = sourceMats.map(function (sourceMat) {
+            if (!sourceMat) return sourceMat;
+            var mat = sourceMat.clone();
+            mat.side = THREE.DoubleSide;
+            // Clone per vehicle so paint changes never leak into other traffic cars.
+            if (paintColor != null && /paint|body/i.test(mat.name || "")) {
+              if (mat.color && mat.color.setHex) mat.color.setHex(paintColor);
+            }
+            mat.needsUpdate = true;
+            return mat;
           });
+          node.material = Array.isArray(node.material) ? clonedMats : clonedMats[0];
         }
       });
       model.updateMatrixWorld(true);
@@ -1764,9 +1780,10 @@
       bounds.getSize(size);
       bounds.getCenter(center);
       if (!isFinite(size.x) || !isFinite(size.y) || !isFinite(size.z) || Math.max(size.x, size.y, size.z) <= 0) {
-        throw new Error("Invalid GLB dimensions: " + kind);
+        throw new Error("Invalid vehicle model dimensions: " + kind);
       }
-      var target = kind === "car" ? new THREE.Vector3(1.92, 1.72, 4.55)
+      var isCarModel = /^(car|sports_sedan|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
+      var target = isCarModel ? new THREE.Vector3(1.92, 1.72, 4.55)
         : (kind === "bike" ? new THREE.Vector3(0.88, 1.35, 2.18) : new THREE.Vector3(2.55, 3.35, 11.4));
       var scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
       model.scale.multiplyScalar(scale);
@@ -1784,14 +1801,14 @@
           if (/front|steer/i.test(node.name || "")) root.userData.frontSteers.push(node);
         }
       });
-      root.userData.wheelRadius = kind === "bike" ? 0.34 : 0.42;
+      root.userData.wheelRadius = kind === "bike" ? 0.34 : (isCarModel ? 0.42 : 0.48);
       return root;
     }
-    function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef) {
+    function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef, paintColor) {
       if (!targetGroup) return;
       loadRealVehicle(kind).then(function (source) {
-        // Clone per vehicle; never share a mutable scene graph between traffic instances.
-        var ready = prepareRealVehicle(source, kind);
+        // Clone per vehicle; never share a mutable scene graph or paint material.
+        var ready = prepareRealVehicle(source, kind, paintColor);
         for (var i = targetGroup.children.length - 1; i >= 0; i--) targetGroup.remove(targetGroup.children[i]);
         targetGroup.add(ready);
         targetGroup.userData = targetGroup.userData || {};
@@ -1821,6 +1838,10 @@
       var mesh = buildRealIndianCar({ style: style, color: color, plate: "TN 09 CX 4488" });
       if (carGroup && carGroup.userData) carGroup.userData.tnFleetApplied = false;
       swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
+      // Sheru drives the full-size luxury SUV; escort style switches to a distinct
+      // sporty sedan. If the authored model fails, the sculpted marque fallback stays.
+      replaceWithRealGltf(carGroup, style === "benz_suv" ? "sports_sedan" : "suv_luxury",
+        carWheelsRef, carFrontSteersRef, color);
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
@@ -1876,9 +1897,24 @@
           built = buildRealIndianCar({ style: st, color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
         }
         swapVehicleModel(v.mesh, built, null);
-        // Preserve authentic SETC/TNSTC GLB bus replacement only; cars and bikes
-        // remain unique sculpted variants with independent wheel assemblies.
-        if (v.kind === "setc" || v.kind === "bus") replaceWithRealGltf(v.mesh, "bus", null, null);
+        // Use the authored local models for everyday traffic, with varied body
+        // silhouettes and paint. The hand-built model remains the safe fallback.
+        var trafficPaint = v.color != null ? v.color : CAR_COLORS[i % CAR_COLORS.length];
+        if (v.kind === "setc" || v.kind === "bus") {
+          replaceWithRealGltf(v.mesh, "bus", null, null);
+        } else if (v.kind === "suv") {
+          replaceWithRealGltf(v.mesh, "suv_luxury", null, null, trafficPaint);
+        } else if (v.kind === "sedan" || v.kind === "car") {
+          replaceWithRealGltf(v.mesh, i % 3 === 0 ? "sports_sedan" : (i % 3 === 1 ? "city_taxi" : "city_van"), null, null, trafficPaint);
+        } else if (v.kind === "taxi") {
+          replaceWithRealGltf(v.mesh, "city_taxi", null, null, trafficPaint);
+        } else if (v.kind === "van") {
+          replaceWithRealGltf(v.mesh, "city_van", null, null, trafficPaint);
+        } else if (v.kind === "police") {
+          replaceWithRealGltf(v.mesh, "police_car", null, null, trafficPaint);
+        } else if (v.kind === "lorry" || v.kind === "truck") {
+          replaceWithRealGltf(v.mesh, "delivery_truck", null, null, trafficPaint);
+        }
       }
     }
 
