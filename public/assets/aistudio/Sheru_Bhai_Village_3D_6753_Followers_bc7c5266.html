@@ -3429,16 +3429,18 @@
         palaceGroup.add(sheruVipCarObj.root);
 
         var fleetSpecs = [
-          { x: 22, z: 33, color: 0x111827, suv: true, rot: -0.15 },
-          { x: 30, z: 33, color: 0xf8fafc, suv: false, rot: -0.15 },
-          { x: 38, z: 33, color: 0x991b1b, suv: false, rot: -0.15 },
-          { x: 22, z: 48, color: 0x0f172a, suv: true, rot: -0.15 },
-          { x: 30, z: 48, color: 0xc27803, suv: false, rot: -0.15 },
-          { x: -45, z: 48, color: 0x1e293b, suv: true, rot: 0.2 }
+          { x: 22, z: 33, color: 0x080d16, style: "guard_suv", rot: -0.15 },
+          { x: 30, z: 33, color: 0xf8fafc, style: "bmw_suv", rot: -0.15 },
+          { x: 38, z: 33, color: 0x991b1b, style: "benz_suv", rot: -0.15 },
+          { x: 22, z: 48, color: 0x0f172a, style: "sport_sedan", rot: -0.15 },
+          { x: 30, z: 48, color: 0xc27803, style: "sedan", rot: -0.15 },
+          { x: -45, z: 48, color: 0x1e293b, style: "luxury_suv", rot: 0.2 }
         ];
         for (var f = 0; f < fleetSpecs.length; f++) {
           var spec = fleetSpecs[f];
-          var carMesh = buildDetailedVehicleMesh(spec.color, spec.suv ? "suv" : "sedan");
+          var carMesh = (sheruVehicles && sheruVehicles.buildRealIndianCar)
+            ? sheruVehicles.buildRealIndianCar({ style: spec.style, color: spec.color, plate: "TN 09 GF " + (4100 + f * 17) })
+            : buildDetailedVehicleMesh(spec.color, spec.style.indexOf("suv") >= 0 ? "suv" : "sedan");
           carMesh.position.set(spec.x, 0.42, spec.z);
           carMesh.rotation.y = spec.rot || 0;
           palaceGroup.add(carMesh);
