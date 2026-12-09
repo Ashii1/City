@@ -1673,7 +1673,8 @@
               // (-0.48, 0.68, +0.58). Vehicle nose is +Z; the prior -Z value
               // put the avatar in the rear row and too high above the cushion.
               this.root.scale.set(0.58, 0.58, 0.58);
-              this.root.position.set(-0.48, 0.16, 0.58);
+              // Right-hand-drive layout: driver occupies the +X front seat.
+              this.root.position.set(0.48, 0.16, 0.58);
             } else if (m === "bus") {
               this.root.scale.set(0.84, 0.84, 0.84);
               this.root.position.set(0.72, 1.05, 3.85);
