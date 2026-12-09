@@ -17128,7 +17128,7 @@
         }
         if (sheruVehicles) {
           if (newMode === "car" && freeRoam.carMesh) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626);
+            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626, freeRoam.carFrontSteers, freeRoam.carStyle);
           } else if (newMode === "bike" && freeRoam.bikeMesh) {
             sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
           } else if (newMode === "cycle" && freeRoam.cycleMesh) {
@@ -18563,7 +18563,7 @@
           freeRoam.preferredMode = "car";
           freeRoam.mode = "car";
           if (sheruVehicles && freeRoam.carMesh) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626);
+            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626, freeRoam.carFrontSteers, freeRoam.carStyle);
           }
           syncLocalVehicleVisuals();
 
@@ -23148,8 +23148,9 @@
             var wrongWayEl = document.getElementById("race-wrongway-banner");
 
             function getRacePlayerIdentity() {
-              var pName = (localPlayerProfile && (localPlayerProfile.displayName || localPlayerProfile.handle)) || "Sheru Racer";
-              var pUid = (localPlayerProfile && localPlayerProfile.uid) || ("guest_" + String(localSessionId || "player"));
+              var profile = (typeof window !== "undefined" && window.localPlayerProfile) ? window.localPlayerProfile : null;
+              var pName = (profile && (profile.displayName || profile.handle)) || "Sheru Racer";
+              var pUid = (profile && profile.uid) || ("guest_" + String(localSessionId || "player"));
               return { uid: pUid, displayName: pName };
             }
 
