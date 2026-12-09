@@ -98,6 +98,31 @@
     return tiles;
   }
 
+  var tileCache = new Map();
+
+  function loadTile(tileId, options) {
+    var opts = options || {};
+    var baseUrl = opts.baseUrl || "/world/tiles/";
+    var fetcher = opts.fetch || global.fetch;
+    if (typeof fetcher !== "function") return Promise.resolve(null);
+    if (tileCache.has(tileId)) return tileCache.get(tileId);
+    var request = fetcher(baseUrl + encodeURIComponent(tileId) + ".json", {
+      cache: "force-cache",
+      credentials: "same-origin"
+    }).then(function (response) {
+      if (!response || !response.ok) return null;
+      return response.json();
+    }).catch(function () {
+      return null;
+    });
+    tileCache.set(tileId, request);
+    return request;
+  }
+
+  function clearTileCache() {
+    tileCache.clear();
+  }
+
   function findNearestStop(lat, lon) {
     var point = { lat: lat, lon: lon };
     var best = null;
@@ -136,6 +161,8 @@
     getTileId: getTileId,
     getTileBounds: getTileBounds,
     getNearbyTiles: getNearbyTiles,
+    loadTile: loadTile,
+    clearTileCache: clearTileCache,
     findNearestStop: findNearestStop,
     getRouteSummary: getRouteSummary,
     attribution: "Geographic place coordinates are approximate planning anchors. Road and map geometry must be attributed to OpenStreetMap contributors when used."
