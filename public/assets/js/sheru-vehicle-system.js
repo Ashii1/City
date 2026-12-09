@@ -1918,6 +1918,7 @@
           var metal = /chrome|metal|alloy|fork|frame|exhaust|disc|brake|chain|sprocket|rim|handlebar/.test(label);
           var paint = /paint|tank|fairing|cowl|fender|body|fuel/.test(label);
           if (glass) {
+            mat.side = THREE.DoubleSide;
             mat.transparent = true;
             mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.48, 0.52);
             mat.depthWrite = false;
@@ -2008,6 +2009,7 @@
             if ("metalness" in mat) mat.metalness = Math.max(typeof mat.metalness === "number" ? mat.metalness : 0, 0.82);
           }
           if (namedGlass || darkUpperPanel) {
+            mat.side = THREE.DoubleSide;
             mat.transparent = true;
             // Clear, light-blue automotive glazing; retain texture while
             // reducing tint so the cabin and driver are visible through it.
