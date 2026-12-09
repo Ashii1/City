@@ -23783,5 +23783,24 @@
     loadThreeSequentially(0, startSheruVillageApp);
   })();
   </script>
+  <!-- SHERU DIAGNOSTIC CENTER FIX: keep errors in the visible game viewport -->
+  <style id="sheru-diagnostic-center-fix">
+    #errorBar {
+      position: fixed !important;
+      top: 50% !important;
+      bottom: auto !important;
+      left: 50% !important;
+      right: auto !important;
+      transform: translate(-50%, -50%) !important;
+      width: min(92vw, 32rem) !important;
+      max-height: min(70dvh, 28rem);
+      overflow-y: auto;
+      z-index: 100 !important;
+      box-sizing: border-box;
+    }
+    @supports not (height: 100dvh) {
+      #errorBar { max-height: 70vh; }
+    }
+  </style>
 </body>
 </html>
