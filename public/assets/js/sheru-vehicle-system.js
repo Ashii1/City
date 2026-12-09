@@ -1853,90 +1853,39 @@
       if (!targetGroup || !ready) return;
       var isCar = /^(car|sports_sedan|suv_bmw|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
       if (!isCar) return;
-      var finish = new THREE.Group();
-      var chrome = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.94, roughness: 0.19 });
-      var dark = new THREE.MeshStandardMaterial({ color: 0x080d16, metalness: 0.42, roughness: 0.34 });
-      var rubber = new THREE.MeshStandardMaterial({ color: 0x10151d, metalness: 0.05, roughness: 0.88 });
-      var glass = new THREE.MeshPhysicalMaterial({
-        color: 0x142b40, metalness: 0.18, roughness: 0.10,
-        transparent: true, opacity: 0.48, transmission: 0.18,
-        thickness: 0.035, clearcoat: 1, clearcoatRoughness: 0.06
-      });
-      // Enhance existing named glass/paint/chrome materials without flattening
-      // the source model's texture maps or changing its original UV layout.
+      // Finish the imported vehicle in-place. Never bolt generic boxes onto
+      // the bumper: the old overlay created detached-looking grille blocks,
+      // oversized lamps and misplaced plates in the driving camera.
+      var glassCount = 0, paintCount = 0, trimCount = 0;
       ready.traverse(function (node) {
         if (!node.isMesh || !node.material) return;
         var mats = Array.isArray(node.material) ? node.material : [node.material];
         mats.forEach(function (mat) {
-          var name = String(mat && mat.name || "").toLowerCase();
           if (!mat) return;
+          var name = String(mat.name || node.name || "").toLowerCase();
           if (/glass|window|windshield|windscreen|visor/.test(name)) {
             mat.transparent = true;
-            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.62, 0.72);
-            mat.metalness = 0.22;
-            mat.roughness = 0.10;
-            if ("clearcoat" in mat) { mat.clearcoat = 1; mat.clearcoatRoughness = 0.05; }
-            mat.needsUpdate = true;
-          } else if (/paint|body|exterior/.test(name)) {
-            mat.metalness = Math.max(mat.metalness || 0, 0.42);
-            mat.roughness = Math.min(mat.roughness || 0.5, 0.28);
-            if ("clearcoat" in mat) { mat.clearcoat = 0.9; mat.clearcoatRoughness = 0.12; }
-            mat.needsUpdate = true;
-          } else if (/chrome|alloy|metal|trim/.test(name)) {
-            mat.metalness = Math.max(mat.metalness || 0, 0.78);
-            mat.roughness = Math.min(mat.roughness || 0.5, 0.26);
-            mat.needsUpdate = true;
+            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.72, 0.78);
+            if ("metalness" in mat) mat.metalness = 0.12;
+            if ("roughness" in mat) mat.roughness = 0.12;
+            if ("clearcoat" in mat) { mat.clearcoat = 1; mat.clearcoatRoughness = 0.06; }
+            glassCount++;
+          } else if (/paint|body|exterior|car.?shell/.test(name)) {
+            if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.38);
+            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.30);
+            if ("clearcoat" in mat) { mat.clearcoat = 0.92; mat.clearcoatRoughness = 0.10; }
+            paintCount++;
+          } else if (/chrome|alloy|metal|trim|grille|rim/.test(name)) {
+            if ("metalness" in mat) mat.metalness = Math.max(mat.metalness || 0, 0.78);
+            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness || 0.5, 0.25);
+            trimCount++;
           }
+          mat.needsUpdate = true;
         });
       });
-      // Vehicle proportions are normalized to 1.92w x 1.72h x 4.55l.
-      // Add restrained OEM-style exterior hardware: roof rails, mirror caps,
-      // flush handles, side steps, front/rear lamps and registration plates.
-      var railGeo = new THREE.BoxGeometry(0.055, 0.055, 1.72);
-      for (var side = -1; side <= 1; side += 2) {
-        var rail = new THREE.Mesh(railGeo, dark);
-        rail.position.set(side * 0.70, 1.66, -0.24);
-        finish.add(rail);
-        var mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, 0.22), dark);
-        mirrorStem.position.set(side * 0.96, 1.22, 0.93);
-        var mirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.13, 0.27), chrome);
-        mirrorCap.position.set(side * 1.01, 1.28, 0.93);
-        finish.add(mirrorStem, mirrorCap);
-        for (var door = 0; door < 3; door++) {
-          var handle = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.045, 0.22), chrome);
-          handle.position.set(side * 0.965, 1.00, 0.62 - door * 0.76);
-          finish.add(handle);
-        }
-        var step = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.09, 2.42), rubber);
-        step.position.set(side * 0.91, 0.43, -0.10);
-        finish.add(step);
-        var frontLamp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.035),
-          new THREE.MeshStandardMaterial({ color: 0xeaf6ff, emissive: 0x9bcfff, emissiveIntensity: 0.45, roughness: 0.16 }));
-        frontLamp.position.set(side * 0.62, 0.91, 2.255);
-        var rearLamp = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.36, 0.04),
-          new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.5, roughness: 0.22 }));
-        rearLamp.position.set(side * 0.69, 0.86, -2.255);
-        finish.add(frontLamp, rearLamp);
-      }
-      var frontPlate = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.025), chrome);
-      frontPlate.position.set(0, 0.57, 2.285);
-      var rearPlate = frontPlate.clone();
-      rearPlate.position.set(0, 0.57, -2.285);
-      rearPlate.rotation.y = Math.PI;
-      finish.add(frontPlate, rearPlate);
-      // A subtle glass reflection strip on the upper windshield edge; it reads
-      // as reflected sky rather than a large floating replacement windshield.
-      var reflection = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.018, 0.025),
-        new THREE.MeshBasicMaterial({ color: 0x9bd7f5, transparent: true, opacity: 0.34 }));
-      reflection.position.set(0, 1.56, 1.44);
-      reflection.rotation.x = -0.20;
-      finish.add(reflection);
-      finish.name = "OEM Exterior Finish Details";
-      finish.userData.finishPackage = "glass-trim-lights-mirrors-roofrails-doorhandles-side_steps";
-      targetGroup.add(finish);
       targetGroup.userData = targetGroup.userData || {};
-      targetGroup.userData.finishPackage = finish.userData.finishPackage;
-      targetGroup.userData.finishDetails = finish;
+      targetGroup.userData.finishPackage = "source-mesh-glass-paint-metal-materials";
+      targetGroup.userData.finishMaterialCounts = { glass: glassCount, paint: paintCount, trim: trimCount };
     }
 
     function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef, paintColor, styleName) {
@@ -1953,7 +1902,8 @@
         targetGroup.userData.wheels = ready.userData.wheels;
         targetGroup.userData.frontSteers = ready.userData.frontSteers;
         targetGroup.userData.wheelRadius = ready.userData.wheelRadius;
-        if (styleName) addPremiumMarqueSignature(targetGroup, ready, styleName);
+        // Preserve the imported model's own grille and badges; no floating
+        // synthetic BMW/Mercedes blocks are added over the real front fascia.
         if (Array.isArray(keepWheelsRef)) {
           keepWheelsRef.length = 0;
           ready.userData.wheels.forEach(function (wheel) { keepWheelsRef.push(wheel); });
