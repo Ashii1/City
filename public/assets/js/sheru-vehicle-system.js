@@ -1806,7 +1806,47 @@
       root.userData.wheelRadius = kind === "bike" ? 0.34 : (isCarModel ? 0.42 : 0.48);
       return root;
     }
-    function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef, paintColor) {
+    function addPremiumMarqueSignature(targetGroup, ready, styleName) {
+      if (styleName !== "bmw_suv" && styleName !== "benz_suv") return;
+      ready.updateMatrixWorld(true);
+      var frontZ = 1;
+      var frontWheels = ready.userData.frontSteers || [];
+      if (frontWheels.length) {
+        var wheelPoint = new THREE.Vector3();
+        frontWheels[0].getWorldPosition(wheelPoint);
+        frontZ = wheelPoint.z >= 0 ? 1 : -1;
+      }
+      var z = frontZ * 2.27;
+      var y = 0.76;
+      var chrome = new THREE.MeshStandardMaterial({ color: 0xd7dde5, metalness: 0.9, roughness: 0.2 });
+      var dark = new THREE.MeshStandardMaterial({ color: 0x10151d, metalness: 0.35, roughness: 0.5 });
+      var signature = new THREE.Group();
+      if (styleName === "bmw_suv") {
+        for (var side = -1; side <= 1; side += 2) {
+          var frame = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.34, 0.045), chrome);
+          frame.position.set(side * 0.19, y, z);
+          var core = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.29, 0.05), dark);
+          core.position.set(side * 0.19, y, z + frontZ * 0.026);
+          signature.add(frame, core);
+        }
+      } else {
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 8, 24), chrome);
+        ring.position.set(0, y, z);
+        var hub = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), chrome);
+        hub.position.set(0, y, z + frontZ * 0.025);
+        signature.add(ring, hub);
+        for (var ray = 0; ray < 3; ray++) {
+          var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.20, 0.025), chrome);
+          spoke.position.set(0, y, z + frontZ * 0.03);
+          spoke.rotation.z = ray * (Math.PI * 2 / 3);
+          signature.add(spoke);
+        }
+      }
+      targetGroup.add(signature);
+      targetGroup.userData.marqueSignature = signature;
+    }
+
+    function replaceWithRealGltf(targetGroup, kind, keepWheelsRef, keepFrontSteersRef, paintColor, styleName) {
       if (!targetGroup) return;
       loadRealVehicle(kind).then(function (source) {
         // Clone per vehicle; never share a mutable scene graph or paint material.
@@ -1819,6 +1859,7 @@
         targetGroup.userData.wheels = ready.userData.wheels;
         targetGroup.userData.frontSteers = ready.userData.frontSteers;
         targetGroup.userData.wheelRadius = ready.userData.wheelRadius;
+        if (styleName) addPremiumMarqueSignature(targetGroup, ready, styleName);
         if (Array.isArray(keepWheelsRef)) {
           keepWheelsRef.length = 0;
           ready.userData.wheels.forEach(function (wheel) { keepWheelsRef.push(wheel); });
@@ -1828,7 +1869,7 @@
           ready.userData.frontSteers.forEach(function (wheel) { keepFrontSteersRef.push(wheel); });
         }
       }).catch(function (error) {
-        if (global.console && console.warn) console.warn("[Sheru City] Real " + kind + " GLB unavailable; keeping procedural fallback.", error);
+        if (global.console && console.warn) console.warn("[Sheru City] Real " + kind + " GLB unavailable; keeping marque-specific PBR fallback.", error);
       });
     }
 
@@ -1840,14 +1881,10 @@
       var mesh = buildRealIndianCar({ style: style, color: color, plate: "TN 09 CX 4488" });
       if (carGroup && carGroup.userData) carGroup.userData.tnFleetApplied = false;
       swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
-      // Keep the marque-specific sculpted PBR model for the player vehicle.
-      // Replacing it asynchronously with one generic GLB erased the BMW/Mercedes
-      // silhouette differences and could make the selected model appear unchanged.
-      if (carGroup) {
-        carGroup.userData = carGroup.userData || {};
-        carGroup.userData.vehicleKind = style;
-        carGroup.userData.realisticPlayerVehicle = true;
-      }
+      // Upgrade to the authored full-mesh SUV model; add a marque-specific
+      // BMW kidney grille or Mercedes star after the GLTF has loaded.
+      if (carGroup) carGroup.userData.vehicleKind = style;
+      replaceWithRealGltf(carGroup, "suv_luxury", carWheelsRef, carFrontSteersRef, color, style);
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
