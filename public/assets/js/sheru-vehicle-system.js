@@ -1721,9 +1721,11 @@
     // with the app, not toy-like box-car substitutes or a single remote generic car.
     // The existing sculpted models remain as a fallback if a GLTF cannot be loaded.
     var REAL_VEHICLE_MODELS = {
-      car: "/assets/models/vehicles/sports_sedan.gltf",
-      sports_sedan: "/assets/models/vehicles/sports_sedan.gltf",
-      suv_luxury: "/assets/models/vehicles/suv_luxury.gltf",
+      car: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
+      sports_sedan: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
+      // Full textured 19k-triangle CC0 GLBs, not the old local low-poly toy-like meshes.
+      suv_bmw: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
+      suv_luxury: "https://cdn.mint.gg/owned-artifacts/38b3b149411ead610c080575f6fa452e3200ccd548353f73524442b7cd57876b",
       city_taxi: "/assets/models/vehicles/city_taxi.gltf",
       city_van: "/assets/models/vehicles/city_van.gltf",
       police_car: "/assets/models/vehicles/police_car.gltf",
@@ -1782,7 +1784,7 @@
       if (!isFinite(size.x) || !isFinite(size.y) || !isFinite(size.z) || Math.max(size.x, size.y, size.z) <= 0) {
         throw new Error("Invalid vehicle model dimensions: " + kind);
       }
-      var isCarModel = /^(car|sports_sedan|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
+      var isCarModel = /^(car|sports_sedan|suv_bmw|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
       var isTruckModel = kind === "delivery_truck";
       var target = isCarModel ? new THREE.Vector3(1.92, 1.72, 4.55)
         : (kind === "bike" ? new THREE.Vector3(0.88, 1.35, 2.18)
@@ -1881,10 +1883,12 @@
       var mesh = buildRealIndianCar({ style: style, color: color, plate: "TN 09 CX 4488" });
       if (carGroup && carGroup.userData) carGroup.userData.tnFleetApplied = false;
       swapVehicleModel(carGroup, mesh, carWheelsRef, carFrontSteersRef);
-      // Upgrade to the authored full-mesh SUV model; add a marque-specific
-      // BMW kidney grille or Mercedes star after the GLTF has loaded.
+      // Replace the toy-like local mesh with a textured realistic GLB.
+      // BMW-style uses the black coupe crossover; Mercedes-style uses the
+      // larger silver luxury SUV. Keep the selected model distinct.
       if (carGroup) carGroup.userData.vehicleKind = style;
-      replaceWithRealGltf(carGroup, "suv_luxury", carWheelsRef, carFrontSteersRef, color, style);
+      var selectedModel = style === "benz_suv" ? "suv_luxury" : "suv_bmw";
+      replaceWithRealGltf(carGroup, selectedModel, carWheelsRef, carFrontSteersRef, color, style);
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
