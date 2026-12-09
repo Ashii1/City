@@ -1669,25 +1669,25 @@
             }
 
             if (m === "car") {
-              // Front driver seat in buildRealIndianCar(): cushion centre
-              // (-0.48, 0.68, +0.58). Vehicle nose is +Z; the prior -Z value
-              // put the avatar in the rear row and too high above the cushion.
+              // Match the actual cockpit geometry in buildPlayerVehicles():
+              // driver seat (-0.46, 1.12, -0.58), steering wheel on this side.
+              // Avatar root stays a sibling of the replaceable vehicle model.
               this.root.scale.set(0.58, 0.58, 0.58);
-              // Right-hand-drive layout: driver occupies the +X front seat.
-              this.root.position.set(0.48, 0.16, 0.58);
+              this.root.position.set(-0.46, 0.57, -0.58);
             } else if (m === "bus") {
               this.root.scale.set(0.84, 0.84, 0.84);
               this.root.position.set(0.72, 1.05, 3.85);
             } else if (m === "bike") {
-              // Sport-bike saddle in buildRealIndianBike(): (0, 0.80, -0.34).
-              // Lower the avatar root to the saddle and keep it centred over the seat.
+              // Sport-bike saddle in buildPlayerVehicles(): (0, 0.98, -0.28).
+              // Keep the rider root outside the replaceable GLB mesh and align
+              // the pelvis to the saddle height, not below the motorcycle.
               this.root.scale.set(0.80, 0.80, 0.80);
-              this.root.position.set(0, 0.08, -0.34);
+              this.root.position.set(0, 0.22, -0.28);
             } else if (m === "cycle") {
-              // Real bicycle saddle in buildRealBicycle(): (0, 0.96, -0.26).
-              // Align the pelvis to the actual saddle instead of the old high/rear offset.
+              // Bicycle saddle in buildPlayerVehicles(): (0, 1.12, -0.40).
+              // Keep pelvis aligned to the real saddle and reach the handlebar.
               this.root.scale.set(0.84, 0.84, 0.84);
-              this.root.position.set(0, 0.20, -0.26);
+              this.root.position.set(0, 0.32, -0.40);
             } else if (m === "boat") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
               this.root.position.set(0, 0.16, -0.52);
