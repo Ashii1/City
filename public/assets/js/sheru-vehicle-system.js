@@ -1725,16 +1725,18 @@
     // with the app, not toy-like box-car substitutes or a single remote generic car.
     // The existing sculpted models remain as a fallback if a GLTF cannot be loaded.
     var REAL_VEHICLE_MODELS = {
-      // Use the app's own authored assets so vehicle loading is stable and does
-      // not depend on a third-party model CDN being reachable at runtime.
-      car: "/assets/models/vehicles/sports_sedan.gltf",
-      sports_sedan: "/assets/models/vehicles/ferrari_car.glb",
-      suv_bmw: "/assets/models/vehicles/suv_luxury.gltf",
-      suv_luxury: "/assets/models/vehicles/suv_luxury.gltf",
+      // Restore the detailed modern vehicle models that were used before the
+      // local low-poly fallback regression. These are loaded asynchronously;
+      // the authored PBR models remain visible if the network model is unavailable.
+      car: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
+      sports_sedan: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
+      suv_bmw: "https://cdn.mint.gg/owned-artifacts/5a6547c9c1a21ec549545c3a577fa782acc6e908a39859fa0bea84382361804f",
+      suv_luxury: "https://cdn.mint.gg/owned-artifacts/38b3b149411ead610c080575f6fa452e3200ccd548353f73524442b7cd57876b",
       city_taxi: "/assets/models/vehicles/city_taxi.gltf",
       city_van: "/assets/models/vehicles/city_van.gltf",
       police_car: "/assets/models/vehicles/police_car.gltf",
       delivery_truck: "/assets/models/vehicles/delivery_truck.gltf",
+      bike: "https://cdn.mint.gg/owned-artifacts/1a489ccf8bd4dc23a1dadc56c7fd313bb452816738e3024137ea7582ff85206e",
       cycle: "/assets/models/vehicles/real_cycle.gltf",
       bus: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c",
       setc_coach: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c"
@@ -2067,12 +2069,8 @@
       // BMW-style uses the black coupe crossover; Mercedes-style uses the
       // larger silver luxury SUV. Keep the selected model distinct.
       if (carGroup) carGroup.userData.vehicleKind = style;
-      // Keep BMW and Mercedes player selections visually distinct: the
-      // Mercedes uses the local detailed SUV asset; BMW keeps its own sculpted
-      // grille/body package instead of being replaced by the same SUV mesh.
-      if (style === "benz_suv") {
-        replaceWithRealGltf(carGroup, "suv_luxury", carWheelsRef, carFrontSteersRef, color, style);
-      }
+      var selectedModel = style === "benz_suv" ? "suv_luxury" : "suv_bmw";
+      replaceWithRealGltf(carGroup, selectedModel, carWheelsRef, carFrontSteersRef, color, style);
     }
 
     function setPlayerCarStyle(carGroup, carWheelsRef, styleName, carFrontSteersRef) {
@@ -2093,10 +2091,12 @@
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
-      // Keep the detailed locally authored motorcycle. Do not replace it with
-      // an unreliable remote GLB; the bike remains immediately visible offline.
+      // Use the full textured CC0 motorcycle GLB for the player, not the
+      // simplified procedural blockout. Preserve the procedural bike if GLB
+      // loading fails so the vehicle never disappears.
       var mesh = buildRealIndianBike(0x111827, "sport");
       swapVehicleModel(bikeGroup, mesh, bikeWheelsRef);
+      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null);
     }
 
     function upgradePlayerCycle(cycleGroup, cycleWheelsRef) {
