@@ -1731,7 +1731,8 @@
       police_car: "/assets/models/vehicles/police_car.gltf",
       delivery_truck: "/assets/models/vehicles/delivery_truck.gltf",
       bike: "https://cdn.mint.gg/owned-artifacts/1a489ccf8bd4dc23a1dadc56c7fd313bb452816738e3024137ea7582ff85206e",
-      bus: "https://cdn.mint.gg/owned-artifacts/64c177409379e7a023ba763df1a573b080611bf23c92e25462ec7cf5bd88bb4a"
+      bus: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c",
+      setc_coach: "https://cdn.mint.gg/owned-artifacts/55d1ba0ef93fd0d248ca94af47f2950872775bb932b08aa0ba7915b820257b8c"
     };
     var gltfLoader = null;
     var gltfPromises = {};
@@ -1909,8 +1910,12 @@
     }
 
     function upgradePlayerBike(bikeGroup, bikeWheelsRef) {
+      // Use the full textured CC0 motorcycle GLB for the player, not the
+      // simplified procedural blockout. Preserve the procedural bike if GLB
+      // loading fails so the vehicle never disappears.
       var mesh = buildRealIndianBike(0x111827, "sport");
       swapVehicleModel(bikeGroup, mesh, bikeWheelsRef);
+      replaceWithRealGltf(bikeGroup, "bike", bikeWheelsRef, null);
     }
 
     function upgradePlayerCycle(cycleGroup, cycleWheelsRef) {
@@ -1919,9 +1924,12 @@
     }
 
     function upgradePlayerSetcBus(busGroup) {
+      // Replace the boxy procedural bus with the detailed intercity coach GLB.
+      // Its blue coach body is retained as the SETC fleet base; keep the
+      // detailed Tamil Nadu livery fallback available if the model cannot load.
       var mesh = buildRealSetcBus("CHENNAI ↔ NAGERCOIL", "TN 01 AN 7420");
       swapVehicleModel(busGroup, mesh, null);
-      replaceWithRealGltf(busGroup, "bus", null, null);
+      replaceWithRealGltf(busGroup, "setc_coach", null, null);
     }
 
     function upgradeTrafficVehicles(vehiclesArr) {
@@ -1960,7 +1968,7 @@
         // silhouettes and paint. The hand-built model remains the safe fallback.
         var trafficPaint = v.color != null ? v.color : CAR_COLORS[i % CAR_COLORS.length];
         if (v.kind === "setc" || v.kind === "bus") {
-          replaceWithRealGltf(v.mesh, "bus", null, null);
+          replaceWithRealGltf(v.mesh, v.kind === "setc" ? "setc_coach" : "bus", null, null);
         } else if (v.kind === "suv") {
           replaceWithRealGltf(v.mesh, "suv_luxury", null, null, trafficPaint);
         } else if (v.kind === "sedan" || v.kind === "car") {
