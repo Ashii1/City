@@ -1655,8 +1655,10 @@
             }
 
             if (m === "car") {
-              this.root.scale.set(0.84, 0.84, 0.84);
-              this.root.position.set(-0.42, 0.16, -0.14);
+              // Place the rig inside the front driver's bucket seat. The previous
+              // negative-Z offset positioned the torso over the roofline on this car.
+              this.root.scale.set(0.78, 0.78, 0.78);
+              this.root.position.set(-0.42, -0.12, 0.48);
             } else if (m === "bus") {
               this.root.scale.set(0.84, 0.84, 0.84);
               this.root.position.set(0.72, 1.05, 3.85);
