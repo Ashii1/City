@@ -18579,7 +18579,7 @@
           freeRoam.preferredMode = "car";
           freeRoam.mode = "car";
           if (sheruVehicles && freeRoam.carMesh) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, 0xdc2626, freeRoam.carFrontSteers, freeRoam.carStyle);
+            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle === "benz_suv" ? 0x263342 : 0x0b5d43, freeRoam.carFrontSteers, freeRoam.carStyle);
           }
           syncLocalVehicleVisuals();
 
