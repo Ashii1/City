@@ -1767,6 +1767,10 @@
           if (!gltf || !gltf.scene) { reject(new Error("Empty GLB model: " + kind)); return; }
           resolve(gltf.scene);
         }, undefined, reject);
+      }).catch(function (error) {
+        // Do not cache a failed CDN request forever: a later vehicle spawn can retry.
+        delete gltfPromises[kind];
+        throw error;
       });
       return gltfPromises[kind];
     }
@@ -1781,7 +1785,8 @@
           var clonedMats = sourceMats.map(function (sourceMat) {
             if (!sourceMat) return sourceMat;
             var mat = sourceMat.clone();
-            mat.side = THREE.DoubleSide;
+            // Preserve authored single-sided surfaces; only glazing is made
+            // double-sided by the finish pass. This avoids unnecessary overdraw.
             // Clone per vehicle so paint changes never leak into other traffic cars.
             if (paintColor != null && /paint|body/i.test(mat.name || "")) {
               if (mat.color && mat.color.setHex) mat.color.setHex(paintColor);
@@ -1894,8 +1899,71 @@
       targetGroup.userData.marqueSignature = signature;
     }
 
+    function addPremiumBikeFinish(targetGroup, ready, styleName) {
+      if (!targetGroup || !ready) return;
+      var counts = { paint: 0, glass: 0, metal: 0, rubber: 0, lights: 0 };
+      ready.updateMatrixWorld(true);
+      ready.traverse(function (node) {
+        if (!node.isMesh || !node.material) return;
+        var nodeName = String(node.name || "").toLowerCase();
+        var mats = Array.isArray(node.material) ? node.material : [node.material];
+        mats.forEach(function (mat) {
+          if (!mat) return;
+          var matName = String(mat.name || "").toLowerCase();
+          var texName = mat.map && mat.map.name ? String(mat.map.name).toLowerCase() : "";
+          var label = nodeName + " " + matName + " " + texName;
+          var glass = /wind.?screen|windscreen|visor|glass|screen/.test(label);
+          var rubber = /tire|tyre|rubber|grip/.test(label);
+          var lamp = /head.?light|headlamp|tail.?light|brake.?light|indicator|turn.?signal/.test(label);
+          var metal = /chrome|metal|alloy|fork|frame|exhaust|disc|brake|chain|sprocket|rim|handlebar/.test(label);
+          var paint = /paint|tank|fairing|cowl|fender|body|fuel/.test(label);
+          if (glass) {
+            mat.transparent = true;
+            mat.opacity = Math.min(typeof mat.opacity === "number" ? mat.opacity : 0.48, 0.52);
+            mat.depthWrite = false;
+            if (!mat.map && mat.color) mat.color.set(0xb9e7f7);
+            if ("metalness" in mat) mat.metalness = 0.025;
+            if ("roughness" in mat) mat.roughness = 0.09;
+            if ("envMapIntensity" in mat) mat.envMapIntensity = 1.2;
+            if ("clearcoat" in mat) { mat.clearcoat = 1; mat.clearcoatRoughness = 0.045; }
+            counts.glass++;
+          } else if (rubber) {
+            if ("roughness" in mat) mat.roughness = 0.9;
+            if ("metalness" in mat) mat.metalness = 0.02;
+            counts.rubber++;
+          } else if (lamp) {
+            if (mat.emissive && mat.emissive.set) {
+              mat.emissive.set(/tail|brake/.test(label) ? 0xff263f : (/indicator|turn/.test(label) ? 0xffa51f : 0xe8f7ff));
+              mat.emissiveIntensity = /tail|brake/.test(label) ? 0.55 : 0.38;
+            }
+            if ("roughness" in mat) mat.roughness = Math.min(typeof mat.roughness === "number" ? mat.roughness : 0.4, 0.2);
+            counts.lights++;
+          } else if (metal) {
+            if ("metalness" in mat) mat.metalness = Math.max(typeof mat.metalness === "number" ? mat.metalness : 0, 0.78);
+            if ("roughness" in mat) mat.roughness = Math.min(typeof mat.roughness === "number" ? mat.roughness : 0.5, 0.24);
+            counts.metal++;
+          } else if (paint) {
+            if ("metalness" in mat) mat.metalness = Math.max(typeof mat.metalness === "number" ? mat.metalness : 0, 0.32);
+            if ("roughness" in mat) mat.roughness = Math.min(typeof mat.roughness === "number" ? mat.roughness : 0.5, 0.29);
+            if ("clearcoat" in mat) { mat.clearcoat = 0.92; mat.clearcoatRoughness = 0.07; }
+            counts.paint++;
+          }
+          mat.needsUpdate = true;
+        });
+      });
+      targetGroup.userData = targetGroup.userData || {};
+      targetGroup.userData.vehicleDisplayName = styleName === "adventure" ? "Premium Adventure Motorcycle" : "Premium Sport Motorcycle";
+      targetGroup.userData.finishPackage = "motorcycle-pbr-detail-v1";
+      targetGroup.userData.finishMaterialCounts = counts;
+      ready.userData.finishMaterialCounts = counts;
+    }
+
     function addPremiumVehicleFinish(targetGroup, ready, kind, styleName) {
       if (!targetGroup || !ready) return;
+      if (kind === "bike") {
+        addPremiumBikeFinish(targetGroup, ready, styleName);
+        return;
+      }
       var isCar = /^(car|sports_sedan|suv_bmw|suv_luxury|city_taxi|city_van|police_car)$/.test(kind);
       if (!isCar) return;
       // Imported GLBs often ship with generic material names such as
@@ -1932,6 +2000,13 @@
             dims.x > 0.28 && dims.z > 0.12 && dims.y > 0.025 &&
             mat.color && ((mat.color.r + mat.color.g + mat.color.b) / 3) < 0.48 &&
             !wheelLike && !/roof|tyre|tire|rubber|grille|shadow/.test(label);
+          if (wheelLike && !/rim|alloy|hub/.test(label)) {
+            if ("roughness" in mat) mat.roughness = 0.88;
+            if ("metalness" in mat) mat.metalness = 0.035;
+          } else if (/rim|alloy|hub/.test(label)) {
+            if ("roughness" in mat) mat.roughness = Math.min(typeof mat.roughness === "number" ? mat.roughness : 0.45, 0.24);
+            if ("metalness" in mat) mat.metalness = Math.max(typeof mat.metalness === "number" ? mat.metalness : 0, 0.82);
+          }
           if (namedGlass || darkUpperPanel) {
             mat.transparent = true;
             // Clear, light-blue automotive glazing; retain texture while
