@@ -16756,7 +16756,21 @@
         if (freeRoam.busMesh) freeRoam.busMesh.visible = (m === "bus");
         if (freeRoam.boatMesh) freeRoam.boatMesh.visible = (m === "boat");
         if (freeRoam.avatarObj && freeRoam.avatarObj.root) {
-          freeRoam.avatarObj.root.visible = (m !== "bus");
+          var playerRiderRoot = freeRoam.avatarObj.root;
+          // Keep the player avatar physically mounted to the bicycle. Parenting the
+          // rider to the cycle mesh prevents the bicycle moving away underneath a
+          // separately positioned avatar and keeps the seated/pedalling pose aligned.
+          if (m === "cycle" && freeRoam.cycleMesh) {
+            if (playerRiderRoot.parent !== freeRoam.cycleMesh) {
+              freeRoam.cycleMesh.add(playerRiderRoot);
+            }
+            playerRiderRoot.visible = true;
+          } else {
+            if (playerRiderRoot.parent !== freeRoam.root) {
+              freeRoam.root.add(playerRiderRoot);
+            }
+            playerRiderRoot.visible = (m !== "bus");
+          }
         }
         var speedBadge = document.getElementById("roam-speed-badge");
         if (speedBadge) {
