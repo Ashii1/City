@@ -1089,6 +1089,26 @@
     function createAnimatorController(clonedScene, entry, opts) {
       var mixer = new THREE.AnimationMixer(clonedScene);
       var bones = collectNamedBones(clonedScene);
+      // Capture each bone's clean bind-pose rest quaternion BEFORE any animation clips play,
+      // so seated driving poses multiply clean anatomical deltas onto the true rig rest axes!
+      var restQuats = {};
+      var boneKeys = Object.keys(bones);
+      for (var rbi = 0; rbi < boneKeys.length; rbi++) {
+        var bk = boneKeys[rbi];
+        if (bones[bk] && bones[bk].quaternion) {
+          restQuats[bk] = bones[bk].quaternion.clone();
+        }
+      }
+      var _tmpSeatEuler = new THREE.Euler(0, 0, 0, "XYZ");
+      var _tmpSeatQuat = new THREE.Quaternion();
+      function setBoneFromRest(name, rx, ry, rz) {
+        var bone = bones[name];
+        var rq = restQuats[name];
+        if (!bone || !rq) return;
+        _tmpSeatEuler.set(rx, ry, rz, "XYZ");
+        _tmpSeatQuat.setFromEuler(_tmpSeatEuler);
+        bone.quaternion.copy(rq).multiply(_tmpSeatQuat);
+      }
       var actions = {};
       var currentState = "";
       var activeAction = null;
@@ -1217,66 +1237,117 @@
             this.playState("idle", 0.15);
           }
 
-          var hipX = -1.32;
-          var kneeX = 1.28;
-          var armX = -0.82;
-          var armZ = 0.22;
-          var foreArmX = -0.35;
-          var spineX = 0.05;
+          var st = Math.max(-1, Math.min(1, steer || 0));
           var pedal = 0;
 
+          // Anatomical seated joint deltas multiplied onto each bone's verified bind-pose rest quaternion:
+          // LeftUpLeg / RightUpLeg have +Y pointing down in rest pose, so +X bends thighs HORIZONTALLY FORWARD,
+          // and LeftLeg / RightLeg -X bends shins STRAIGHT DOWN onto the cabin floor & pedals!
+          var hipFlex = 1.48;
+          var hipSplay = 0.06;
+          var kneeBend = -1.42;
+          var spineLean = 0.05;
+          var armPitch = -0.34;
+          var armYaw = 0.14;
+          var armRaise = 1.34;
+          var forePitch = 0.06;
+          var foreYaw = 0.14;
+          var foreBend = 0.22;
+
           if (mode === "car") {
-            // Compact seated torso; both upper arms angle down/in to the wheel,
-            // with bent elbows so hands remain inside the cockpit.
-            armX = -0.34;
-            armZ = 1.02;
-            foreArmX = -1.02;
-            spineX = 0.04;
+            // Reclined luxury SUV bucket-seat driving posture; knees under dash, hands gripping wheel at 9 & 3
+            hipFlex = 1.42;
+            hipSplay = 0.07;
+            kneeBend = -1.30;
+            spineLean = -0.08;
+            armPitch = -0.38;
+            armYaw = 0.16;
+            armRaise = 1.38;
+            forePitch = 0.08;
+            foreYaw = 0.16;
+            foreBend = 0.26;
+          } else if (mode === "bus") {
+            // Upright Volvo coach captain-seat driving posture; feet on bus pedals, hands on large coach wheel
+            hipFlex = 1.50;
+            hipSplay = 0.06;
+            kneeBend = -1.44;
+            spineLean = 0.03;
+            armPitch = -0.36;
+            armYaw = 0.15;
+            armRaise = 1.36;
+            forePitch = 0.05;
+            foreYaw = 0.15;
+            foreBend = 0.20;
           } else if (mode === "bike") {
-            hipX = -0.92;
-            kneeX = 1.28;
-            // Bring shoulders forward/down to the clip-on grips.
-            armX = -0.42;
-            armZ = 0.98;
-            foreArmX = -0.92;
-            spineX = 0.18;
+            // Forward-leaning sportbike posture; legs straddling tank, hands reaching clip-on handlebars
+            hipFlex = 1.08;
+            hipSplay = 0.20;
+            kneeBend = -1.32;
+            spineLean = 0.24;
+            armPitch = -0.44;
+            armYaw = 0.18;
+            armRaise = 1.44;
+            forePitch = 0.04;
+            foreYaw = 0.12;
+            foreBend = 0.16;
           } else if (mode === "cycle") {
             pedal = speed > 0.6 ? Math.sin(tSec * 9.5) * 0.42 : 0;
-            hipX = -0.82;
-            kneeX = 1.05;
-            // Both hands reach forward/down to the bicycle handlebar.
-            armX = -0.48;
-            armZ = 0.98;
-            foreArmX = -0.82;
-            spineX = 0.12;
+            hipFlex = 0.96;
+            hipSplay = 0.12;
+            kneeBend = -1.12;
+            spineLean = 0.16;
+            armPitch = -0.40;
+            armYaw = 0.16;
+            armRaise = 1.38;
+            forePitch = 0.05;
+            foreYaw = 0.12;
+            foreBend = 0.14;
           } else if (mode === "boat") {
-            hipX = -1.10;
-            kneeX = 1.15;
-            armX = -0.75;
+            hipFlex = 1.34;
+            hipSplay = 0.09;
+            kneeBend = -1.25;
+            spineLean = 0.04;
+            armPitch = -0.32;
+            armYaw = 0.14;
+            armRaise = 1.32;
           } else if (mode === "sit") {
-            hipX = -1.42;
-            kneeX = 1.38;
-            armX = -0.35;
-            foreArmX = -0.45;
-            spineX = 0.0;
+            hipFlex = 1.52;
+            hipSplay = 0.05;
+            kneeBend = -1.46;
+            spineLean = 0.02;
+            armPitch = -0.18;
+            armYaw = 0.10;
+            armRaise = 0.65;
+            forePitch = 0.08;
+            foreYaw = 0.12;
+            foreBend = 0.35;
           }
 
-          if (b.LeftUpLeg) b.LeftUpLeg.rotation.x = hipX + pedal;
-          if (b.RightUpLeg) b.RightUpLeg.rotation.x = hipX - pedal;
-          if (b.LeftLeg) b.LeftLeg.rotation.x = kneeX + Math.max(0, -pedal) * 0.45;
-          if (b.RightLeg) b.RightLeg.rotation.x = kneeX + Math.max(0, pedal) * 0.45;
-          if (b.Spine) b.Spine.rotation.x = spineX;
-          if (b.LeftArm) {
-            b.LeftArm.rotation.x = armX;
-            b.LeftArm.rotation.z = armZ - (steer || 0) * 0.18;
+          // Keep pelvis level & upright against seat backrest (prevents idle hip sway from twisting seated driver)
+          setBoneFromRest("Hips", 0, 0, 0);
+          setBoneFromRest("Spine", spineLean, 0, 0);
+          setBoneFromRest("Spine1", spineLean * 0.5, 0, 0);
+          setBoneFromRest("Spine2", 0.02, 0, 0);
+          setBoneFromRest("LeftUpLeg", hipFlex + pedal, 0, -hipSplay);
+          setBoneFromRest("RightUpLeg", hipFlex - pedal, 0, hipSplay);
+          setBoneFromRest("LeftLeg", kneeBend - Math.max(0, -pedal) * 0.42, 0, 0);
+          setBoneFromRest("RightLeg", kneeBend - Math.max(0, pedal) * 0.42, 0, 0);
+          // Subtle steering arm motion as driver turns the wheel left/right
+          var lSteerLift = -st * 0.18;
+          var rSteerLift = st * 0.18;
+          setBoneFromRest("LeftArm", armPitch + lSteerLift, armYaw, armRaise);
+          setBoneFromRest("RightArm", armPitch + rSteerLift, -armYaw, -armRaise);
+          setBoneFromRest("LeftForeArm", forePitch, foreYaw, foreBend);
+          setBoneFromRest("RightForeArm", forePitch, -foreYaw, -foreBend);
+          if (mode === "sit") {
+            var baseHeadYaw = typeof opts.headLookYaw === "number" ? opts.headLookYaw : 0;
+            var seedOff = (opts.passengerIndex || 0) * 1.37;
+            var gentleLook = Math.sin((now || 0) * 0.00055 + seedOff) * 0.16;
+            var gentleNod = Math.sin((now || 0) * 0.0011 + seedOff * 0.7) * 0.035;
+            setBoneFromRest("Head", gentleNod, baseHeadYaw + gentleLook, 0);
+          } else {
+            setBoneFromRest("Head", 0, -st * 0.28, 0);
           }
-          if (b.RightArm) {
-            b.RightArm.rotation.x = armX;
-            b.RightArm.rotation.z = -armZ - (steer || 0) * 0.18;
-          }
-          if (b.LeftForeArm) b.LeftForeArm.rotation.x = foreArmX;
-          if (b.RightForeArm) b.RightForeArm.rotation.x = foreArmX;
-          if (b.Head) b.Head.rotation.y = -(steer || 0) * 0.34;
           return true;
         },
 
@@ -1620,8 +1691,10 @@
           isPlayer: !!o.isPlayer,
           isMultiplayer: !!o.isMultiplayer,
           isCrowdNpc: !!o.isCrowdNpc,
+          isBusPassenger: !!o.isBusPassenger,
+          hideNameTag: !!o.hideNameTag,
           charSeed: charSeed,
-          tagDisplayName: String(o.displayName || o.handle || "").trim(),
+          tagDisplayName: o.hideNameTag ? "" : String(o.displayName || o.handle || "").trim(),
           tagVerified: !!o.isVerified,
           nameTagSprite: null,
           lastPosX: 0,
@@ -1669,28 +1742,26 @@
             }
 
             if (m === "car") {
-              // Match the actual cockpit geometry in buildPlayerVehicles():
-              // driver seat (-0.46, 1.12, -0.58), steering wheel on this side.
-              // Avatar root stays a sibling of the replaceable vehicle model.
-              this.root.scale.set(0.58, 0.58, 0.58);
-              this.root.position.set(-0.46, 0.57, -0.58);
+              // Seat realistic rigged GLB human squarely ON the Luxury SUV cognac leather bucket cushion
+              // (cushion top y=0.71 -> pelvis y=0.02 + 1.02*0.72 = 0.75m, head top 1.36m at headrest, ZERO roof clipping!)
+              this.root.scale.set(0.72, 0.72, 0.72);
+              this.root.position.set(-0.44, 0.02, 0.01);
             } else if (m === "bus") {
-              this.root.scale.set(0.84, 0.84, 0.84);
-              this.root.position.set(0.72, 1.05, 3.85);
+              // Seat realistic rigged GLB human squarely ON the Indian RHD Volvo captain seat cushion
+              // (cushion top y=1.53 -> pelvis y=0.72 + 1.02*0.82 = 1.56m, feet on 1.16m floor, head right at 2.26m headrest!)
+              this.root.scale.set(0.82, 0.82, 0.82);
+              this.root.position.set(-0.46, 0.72, 3.22);
             } else if (m === "bike") {
-              // Sport-bike saddle in buildPlayerVehicles(): (0, 0.98, -0.28).
-              // Keep the rider root outside the replaceable GLB mesh and align
-              // the pelvis to the saddle height, not below the motorcycle.
+              // Sport-bike saddle (0, 0.98, -0.28): pelvis planted cleanly on saddle with hands gripping handlebars
               this.root.scale.set(0.80, 0.80, 0.80);
-              this.root.position.set(0, 0.22, -0.28);
+              this.root.position.set(0, 0.16, -0.28);
             } else if (m === "cycle") {
-              // Bicycle saddle in buildPlayerVehicles(): (0, 1.12, -0.40).
-              // Keep pelvis aligned to the real saddle and reach the handlebar.
-              this.root.scale.set(0.84, 0.84, 0.84);
-              this.root.position.set(0, 0.32, -0.40);
+              // Bicycle saddle (0, 1.12, -0.40): pelvis aligned to real saddle
+              this.root.scale.set(0.82, 0.82, 0.82);
+              this.root.position.set(0, 0.28, -0.40);
             } else if (m === "boat") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
-              this.root.position.set(0, 0.16, -0.52);
+              this.root.position.set(0, 0.04, -0.52);
             } else {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
               if (this.isPlayer || this.isMultiplayer) {
@@ -1758,11 +1829,13 @@
         };
 
         activeInstances.push(handle);
-        if (handle.tagDisplayName) {
-          handle.setNameTag(handle.tagDisplayName, handle.tagVerified);
-        } else if (!handle.isPlayer && !handle.isMultiplayer) {
-          var fallbackGuest = GUEST_FALLBACK_NAMES[(charSeed || 0) % GUEST_FALLBACK_NAMES.length];
-          handle.setNameTag(fallbackGuest, false);
+        if (!handle.hideNameTag) {
+          if (handle.tagDisplayName) {
+            handle.setNameTag(handle.tagDisplayName, handle.tagVerified);
+          } else if (!handle.isPlayer && !handle.isMultiplayer) {
+            var fallbackGuest = GUEST_FALLBACK_NAMES[(charSeed || 0) % GUEST_FALLBACK_NAMES.length];
+            handle.setNameTag(fallbackGuest, false);
+          }
         }
 
         function mountEntry(entry) {
@@ -1798,7 +1871,7 @@
             placeholder = null;
           }
           body.add(modelWrap);
-          if (shadowDisc) shadowDisc.visible = true;
+          if (shadowDisc) shadowDisc.visible = (!o.isBusPassenger && !o.isSeated);
 
           handle.modelWrap = modelWrap;
           handle.modelId = entry.modelMeta.id;
@@ -1908,7 +1981,7 @@
           }
         }
 
-        if (o.isPlayer || o.isMultiplayer) {
+        if (o.isPlayer || o.isMultiplayer || o.isBusPassenger) {
           loadAndMountPriority(resolvedModel, false);
         } else {
           enqueueNpcLoad(resolvedModel);
@@ -1972,10 +2045,30 @@
 
         if (!inst.animator) continue;
 
-        // Player & multiplayer avatars are ALWAYS visible & updated at full 60fps
+        // Player, multiplayer avatars & seated player-bus passengers are NEVER culled by city crowd cap
         if (inst.isPlayer || inst.isMultiplayer || !hasCam) {
           if (inst.modelWrap && !inst.modelWrap.visible) inst.modelWrap.visible = true;
           updateSingleInstance(inst, safeDt, now);
+          continue;
+        }
+        if (inst.isBusPassenger) {
+          inst.root.getWorldPosition(_worldPos);
+          var bDist = Math.hypot(_worldPos.x - camX, _worldPos.z - camZ);
+          var showPax = bDist < 72;
+          if (inst.modelWrap && inst.modelWrap.visible !== showPax) inst.modelWrap.visible = showPax;
+          if (inst.contactShadow && inst.contactShadow.visible) inst.contactShadow.visible = false;
+          if (showPax) {
+            if (bDist > 24) {
+              inst.lodAccumDt += safeDt;
+              inst.lodFrameSkip = (inst.lodFrameSkip + 1) % 3;
+              if (inst.lodFrameSkip === 0) {
+                updateSingleInstance(inst, Math.min(inst.lodAccumDt, 0.12), now);
+                inst.lodAccumDt = 0;
+              }
+            } else {
+              updateSingleInstance(inst, safeDt, now);
+            }
+          }
           continue;
         }
 
@@ -2082,7 +2175,7 @@
         var pool = Array.isArray(residentHandlesPool) ? residentHandlesPool : [];
         for (var i = 0; i < activeInstances.length; i++) {
           var inst = activeInstances[i];
-          if (!inst || !inst.setNameTag) continue;
+          if (!inst || !inst.setNameTag || inst.hideNameTag) continue;
           if (inst.isPlayer || inst.isMultiplayer) {
             var pName = inst.tagDisplayName || "Guest";
             var pVer = typeof verifyFn === "function" ? !!verifyFn(pName) : !!inst.tagVerified;

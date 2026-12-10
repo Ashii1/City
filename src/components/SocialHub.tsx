@@ -124,6 +124,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
   const [unreadInboxCount, setUnreadInboxCount] = useState(0);
   const [liveAdminToast, setLiveAdminToast] = useState<AdminHouseMsg | null>(null);
   const [liveVillageToast, setLiveVillageToast] = useState('');
+  const [drivingUiFocus, setDrivingUiFocus] = useState(false);
   const [latestScreenshot, setLatestScreenshot] = useState<{
     handle: string;
     purpose: string;
@@ -699,6 +700,8 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
       } else if (data.type === 'SHERU_AWARD_COINS' && typeof data.amount === 'number' && data.amount > 0) {
         const bonus = Math.min(250, Math.round(data.amount));
         setProfile((prev) => (prev ? {...prev, coins: (prev.coins || 0) + bonus, xp: (prev.xp || 0) + Math.round(bonus * 0.4)} : prev));
+      } else if (data.type === 'SHERU_DRIVE_UI_STATE') {
+        setDrivingUiFocus(Boolean(data.driving || data.racing));
       } else if (data.type === 'SHERU_ACTIVITY_REWARD' && typeof data.activityId === 'string') {
         const actId = data.activityId;
         const detail = typeof data.detail === 'string' ? data.detail : '';
@@ -924,8 +927,9 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
   return (
     <>
-      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Row 2 on mobile so Places/Menu NEVER overlap; beside Menu on desktop!) */}
-      <div className="fixed top-[56px] right-3 sm:top-3 sm:right-[82px] z-40 flex items-center gap-1.5">
+      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Auto-hides while Driving/Racing for an unobstructed rider view!) */}
+      {!drivingUiFocus && (
+      <div className="fixed top-[54px] right-2.5 sm:top-3 sm:right-[172px] z-40 flex items-center gap-1 sm:gap-1.5">
         {signedInHandle && profile ? (
           <button
             type="button"
@@ -937,10 +941,10 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
               })
             }
             title="Go to your Instagram House"
-            className="flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+            className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
           >
             <Home className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-            <span className="max-w-[92px] sm:max-w-[116px] truncate">@{signedInHandle}</span>
+            <span className="max-w-[72px] sm:max-w-[116px] truncate">@{signedInHandle}</span>
             {hasMatchedHouse && (
               <span title="Verified House Owner" className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[9px] font-black text-white shrink-0">✓</span>
             )}
@@ -952,10 +956,11 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
               setAuthError('');
               setLoginModalOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-amber-400 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
+            className="flex items-center gap-1 sm:gap-1.5 rounded-xl bg-amber-400 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
           >
             <Home className="h-3.5 w-3.5 shrink-0" />
-            <span>Enter Name</span>
+            <span className="sm:hidden">Name</span>
+            <span className="hidden sm:inline">Enter Name</span>
           </button>
         )}
 
@@ -966,7 +971,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
             setVillageOpen(true);
           }}
           title="Open Sheru Village Hub (Houses, Poster, Daily Rewards, Jobs, Inbox)"
-          className="relative flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+          className="relative flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
         >
           <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
           <span className="hidden sm:inline">Village</span>
@@ -980,7 +985,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
         <button
           type="button"
           onClick={() => setDrawerOpen((o) => !o)}
-          className="relative flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950/90 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-100 shadow-lg hover:border-amber-400/50 hover:text-white transition whitespace-nowrap"
+          className="relative flex items-center gap-1 sm:gap-1.5 rounded-xl border border-white/15 bg-slate-950/90 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-100 shadow-lg hover:border-amber-400/50 hover:text-white transition whitespace-nowrap"
         >
           <Users className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
           <span className="tabular-nums">{Math.max(1, onlinePlayers.length)}</span>
@@ -992,6 +997,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
           )}
         </button>
       </div>
+      )}
 
       {/* Live Personalized House Message Notification from Sheru Admin */}
       {liveAdminToast && (

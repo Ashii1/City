@@ -1,0 +1,3123 @@
+(function (global) {
+  "use strict";
+
+  // ============================================================================
+  // SHERU CITY — CHENNAI 500 KM SCENIC EXPRESSWAY (STREAMING OPEN-WORLD ENGINE)
+  // Connects seamlessly from Chennai CMBT (x = 1390, z = NH44_Z) for 500 KM:
+  //   • Real sweeping highway bends & mountain ghat S-curves with chevron boards
+  //   • Elevated cable-stayed & arch River Bridges over flowing rivers
+  //   • Illuminated Mountain Rock Tunnels with portals, ceiling lights & hills
+  //   • Dense layered Tropical Rainforest reserves & coconut palm groves
+  //   • ECR Bay of Bengal Sea Coastline, sandy beaches, waves, boats & lighthouses
+  //   • Pamban-style Open-Sea Causeway Bridge with ocean on both sides
+  //   • Streaming 200m chunk window + GPU instancing for smooth 60 FPS on mobile
+  // ============================================================================
+
+  function createSheruChennai500KmHighway(THREE, opts) {
+    opts = opts || {};
+    var scene = opts.scene;
+    var nhZ = typeof opts.nhZ === "number" ? opts.nhZ : -324;
+    var isMobile = !!opts.isMobile;
+    var maxAniso = typeof opts.maxAnisotropy === "number" ? Math.min(8, Math.max(1, opts.maxAnisotropy)) : 4;
+
+    var START_X = 1390;
+    var START_Z = nhZ;
+    var TOTAL_KM = 500;
+    var METERS_PER_KM = 100; // 100 real 3D meters per 1 KM -> 50,000m continuous spline (zero float32 jitter!)
+    var TOTAL_S = TOTAL_KM * METERS_PER_KM; // 50,000 meters
+    var CHUNK_LEN = 200; // 200m per chunk (= 2 KM)
+    var TOTAL_CHUNKS = Math.ceil(TOTAL_S / CHUNK_LEN); // 250 chunks
+    var ROAD_HALF_W = 11.2; // 22.4m wide 4-lane divided expressway
+    var BARRIER_INNER = 10.6;
+
+    var rootGroup = new THREE.Group();
+    rootGroup.name = "SheruChennai500KmHighway";
+    if (scene) scene.add(rootGroup);
+
+    // ==========================================================================
+    // 1. CURATED 500 KM TAMIL NADU SCENIC SEGMENTS
+    //    First 26 KM showcases EVERY landmark immediately after leaving Chennai,
+    //    then cycles richly across all 500 KM to Cape Comorin KM 500!
+    // ==========================================================================
+    // Feature zones defined in KM ranges:
+    //   type: "gateway" | "river_bridge" | "sea_coast" | "forest" | "tunnel" | "sea_bridge" | "hills_bend" | "finish"
+    var FEATURE_ZONES = [
+      // Showcase Opening 0 -> 26 KM right out of Chennai CMBT!
+      { startKm: 0.0,  endKm: 2.8,  type: "gateway",      name: "Chennai Gateway Expressway",       tamil: "சென்னை 500 கி.மீ விரைவுச்சாலை", sub: "BENDS • RIVER BRIDGES • TUNNELS • FOREST • SEA" },
+      { startKm: 2.8,  endKm: 7.0,  type: "river_bridge", name: "Palar Grand River Bridge",         tamil: "பாலாறு மெகா பாலம்",             sub: "ELEVATED CABLE-STAYED RIVER BRIDGE", archStyle: "cable" },
+      { startKm: 7.0,  endKm: 13.4, type: "sea_coast",    name: "ECR Mahabalipuram Sea Highway",    tamil: "கிழக்கு கடற்கரை • வங்காள விரிகுடா", sub: "BAY OF BENGAL COASTAL BEND • BEACH & WAVES" },
+      { startKm: 13.4, endKm: 19.2, type: "forest",       name: "Vandalur Tropical Rainforest",     tamil: "வண்டலூர் அடர்ந்த வனப்பகுதி",     sub: "DENSE RAINFOREST & GHAT S-BENDS" },
+      { startKm: 19.2, endKm: 24.4, type: "tunnel",       name: "Eastern Ghats Rock Tunnel #1",     tamil: "கிழக்கு தொடர்ச்சி மலை சுரங்கப்பாதை", sub: "MOUNTAIN ROCK TUNNEL • SWITCH ON HEADLIGHTS" },
+      { startKm: 24.4, endKm: 32.0, type: "hills_bend",   name: "Chengalpattu Scenic Ghat Bends",   tamil: "செங்கல்பட்டு மலை வளைவுகள்",      sub: "SWEEPING CURVES & COCONUT VALLEYS" },
+
+      // Stage 2: 32 -> 115 KM (Pondicherry Sea Coast, Pennaiyar Bridge, Pichavaram Forest)
+      { startKm: 32.0, endKm: 52.0, type: "sea_coast",    name: "Pondicherry Promenade Sea Drive",  tamil: "புதுச்சேரி கடற்கரை நெடுஞ்சாலை",   sub: "OCEAN CLIFF HIGHWAY • LIGHTHOUSE & SURF" },
+      { startKm: 52.0, endKm: 58.0, type: "river_bridge", name: "Pennaiyar Twin-Arch Bridge",       tamil: "பெண்ணையாறு ஆற்றுப்பாலம்",        sub: "HIGH-SPAN STEEL ARCH RIVER BRIDGE", archStyle: "arch" },
+      { startKm: 58.0, endKm: 82.0, type: "forest",       name: "Pichavaram Deep Forest Belt",      tamil: "பிச்சாவரம் பசுமைக் காடு",        sub: "LUSH FOREST CANOPY & WINDING ROADS" },
+      { startKm: 82.0, endKm: 89.0, type: "tunnel",       name: "Gingee Granite Hill Tunnel #2",    tamil: "செஞ்சி மலை சுரங்கம்",            sub: "ROCK-HEWN HIGHWAY TUNNEL" },
+      { startKm: 89.0, endKm: 115.0, type: "hills_bend",  name: "Cuddalore Palm Valley Curves",     tamil: "கடலூர் பசுமை வளைவுகள்",          sub: "SCENIC SWEEPING HIGHWAY BENDS" },
+
+      // Stage 3: 115 -> 215 KM (Kollidam Bridge, Cauvery Delta, Pachamalai Forest & Tunnel)
+      { startKm: 115.0, endKm: 123.0, type: "river_bridge", name: "Kollidam Mega River Bridge",     tamil: "கொள்ளிடம் மெகா பாலம்",           sub: "CABLE-STAYED EXPRESSWAY BRIDGE", archStyle: "cable" },
+      { startKm: 123.0, endKm: 154.0, type: "forest",       name: "Pachamalai Reserve Forest",      tamil: "பச்சைமலை வனச்சரகம்",             sub: "ELEPHANT & WILDLIFE CORRIDOR" },
+      { startKm: 154.0, endKm: 162.0, type: "tunnel",       name: "Pachamalai Mountain Tunnel #3",  tamil: "பச்சைமலை சுரங்கப்பாதை",          sub: "ILLUMINATED MOUNTAIN TUNNEL" },
+      { startKm: 162.0, endKm: 186.0, type: "hills_bend",   name: "Thanjavur Green Bend Corridor",  tamil: "தஞ்சாவூர் நெடுஞ்சாலை வளைவுகள்",  sub: "SWEEPING DELTA EXPRESSWAY" },
+      { startKm: 186.0, endKm: 194.0, type: "river_bridge", name: "Cauvery Grand River Bridge",     tamil: "காவிரி மகா ஆற்றுப்பாலம்",        sub: "GRAND ARCH BRIDGE OVER CAUVERY", archStyle: "arch" },
+      { startKm: 194.0, endKm: 215.0, type: "sea_coast",    name: "Nagapattinam Coastal Highway",   tamil: "நாகப்பட்டினம் கடற்கரை சாலை",     sub: "GOLDEN BEACH & BAY OF BENGAL" },
+
+      // Stage 4: 215 -> 325 KM (Sirumalai Ghat Forest, Tunnel, Vaigai Bridge, Madurai Hills)
+      { startKm: 215.0, endKm: 248.0, type: "forest",       name: "Sirumalai Rainforest Ghat",      tamil: "சிறுமலை அடர் வனப்பகுதி",         sub: "MISTY MOUNTAIN FOREST & S-BENDS" },
+      { startKm: 248.0, endKm: 256.0, type: "tunnel",       name: "Sirumalai Rock Tunnel #4",       tamil: "சிறுமலை பாறை சுரங்கம்",          sub: "MOUNTAIN PASS TUNNEL" },
+      { startKm: 256.0, endKm: 282.0, type: "hills_bend",   name: "Madurai Alagar Hills Bends",     tamil: "மதுரை அழகர் மலை வளைவுகள்",      sub: "SWEEPING HILLTOP CURVES" },
+      { startKm: 282.0, endKm: 290.0, type: "river_bridge", name: "Vaigai Express River Bridge",    tamil: "வைகை ஆற்றுப்பாலம்",              sub: "ELEVATED CABLE-STAYED BRIDGE", archStyle: "cable" },
+      { startKm: 290.0, endKm: 325.0, type: "sea_coast",    name: "Ramanathapuram Coastal Drive",   tamil: "ராமநாதபுரம் கடற்கரை சாலை",       sub: "TURQUOISE SEA & PALM DUNES" },
+
+      // Stage 5: 325 -> 425 KM (Pamban Open-Sea Causeway Bridge, Tuticorin Coast, Western Ghats Forest)
+      { startKm: 325.0, endKm: 342.0, type: "sea_bridge",   name: "Pamban Open-Sea Bridge",         tamil: "பாம்பன் கடல் பாலம்",             sub: "OCEAN ON BOTH SIDES • SEA BRIDGE", archStyle: "cable" },
+      { startKm: 342.0, endKm: 372.0, type: "sea_coast",    name: "Thoothukudi Pearl Sea Coast",    tamil: "தூத்துக்குடி முத்து கடற்கரை",     sub: "SEA-WALL HIGHWAY & WAVES" },
+      { startKm: 372.0, endKm: 405.0, type: "forest",       name: "Kalakad Mundanthurai Forest",    tamil: "களக்காடு முண்டந்துறை காடு",      sub: "WESTERN GHATS TIGER RESERVE BELT" },
+      { startKm: 405.0, endKm: 414.0, type: "tunnel",       name: "Western Ghats Grand Tunnel #5",  tamil: "மேற்கு தொடர்ச்சி மலை சுரங்கம்",  sub: "DEEP GRANITE MOUNTAIN TUNNEL" },
+      { startKm: 414.0, endKm: 425.0, type: "hills_bend",   name: "Tirunelveli Ghat Descent Bends", tamil: "திருநெல்வேலி மலை வளைவுகள்",      sub: "PANORAMIC VALLEY CURVES" },
+
+      // Stage 6: 425 -> 500 KM (Tamiraparani Bridge, Aralvaimozhi Forest Bends, Kanyakumari Sea Highway & Finish!)
+      { startKm: 425.0, endKm: 433.0, type: "river_bridge", name: "Tamiraparani Twin-Arch Bridge",  tamil: "தாமிரபரணி மகா பாலம்",           sub: "HIGH RIVER BRIDGE OVER TAMIRAPARANI", archStyle: "arch" },
+      { startKm: 433.0, endKm: 458.0, type: "forest",       name: "Kanyakumari Coconut & Ghat Woods", tamil: "குமரி தென்னந்தோப்பு & வனம்",    sub: "LUSH HILLS & WINDING FOREST ROAD" },
+      { startKm: 458.0, endKm: 466.0, type: "tunnel",       name: "Aralvaimozhi Pass Tunnel #6",    tamil: "ஆரல்வாய்மொழி மலை சுரங்கம்",      sub: "GATEWAY TUNNEL TO CAPE COMORIN" },
+      { startKm: 466.0, endKm: 494.0, type: "sea_coast",    name: "Kanyakumari Ocean Cliff Highway", tamil: "கன்னியாகுமரி கடற்கரை விரைவுச்சாலை", sub: "INDIAN OCEAN COAST • SUNRISE VIEW" },
+      { startKm: 494.0, endKm: 500.0, type: "finish",       name: "KM 500 Cape Comorin Sea Terminus", tamil: "500 கி.மீ கன்னியாகுமரி முனை",  sub: "CHENNAI 500 KM EXPRESSWAY COMPLETE!" }
+    ];
+
+    // 15 Iconic Tamil Nadu Exploration & Discovery Checkpoints across all 500 KM
+    var DISCOVERY_SPOTS = [
+      { id: "chennai_gateway",  km: 0.6,   radiusKm: 1.6, name: "Chennai Gateway Expressway",            tamil: "சென்னை விரைவுச்சாலை நுழைவாயில்", region: "North Tamil Nadu" },
+      { id: "palar_bridge",     km: 4.5,   radiusKm: 2.0, name: "Palar Grand Cable-Stayed Bridge",       tamil: "பாலாறு மெகா பாலம்",               region: "Kanchipuram" },
+      { id: "mahabalipuram",    km: 9.0,   radiusKm: 2.5, name: "Mahabalipuram Shore Temple & ECR",      tamil: "மாமல்லபுரம் கடற்கரை கோவில்",      region: "ECR Coast" },
+      { id: "vandalur_forest",  km: 15.8,  radiusKm: 2.4, name: "Vandalur Tropical Rainforest",          tamil: "வண்டலூர் அடர்ந்த காடு",            region: "Chengalpattu" },
+      { id: "ghat_tunnel",      km: 21.5,  radiusKm: 2.4, name: "Eastern Ghats Rock Tunnel",             tamil: "கிழக்கு தொடர்ச்சி மலை சுரங்கம்",  region: "Eastern Ghats" },
+      { id: "pondicherry",      km: 40.0,  radiusKm: 3.5, name: "Pondicherry Promenade Sea Drive",       tamil: "புதுச்சேரி கடற்கரை சாலை",         region: "Coromandel Coast" },
+      { id: "gingee_fort",      km: 85.0,  radiusKm: 3.0, name: "Gingee Granite Hill Fort",              tamil: "செஞ்சி கோட்டை",                   region: "Villupuram" },
+      { id: "thanjavur_temple", km: 171.0, radiusKm: 3.2, name: "Thanjavur Brihadeeswarar Big Temple",   tamil: "தஞ்சை பெரிய கோவில்",              region: "Cauvery Delta" },
+      { id: "trichy_kallanai",  km: 189.0, radiusKm: 3.2, name: "Trichy Rockfort & Kallanai Dam",        tamil: "திருச்சி மலைக்கோட்டை & கல்லணை",   region: "Central Tamil Nadu" },
+      { id: "velankanni",       km: 201.0, radiusKm: 3.0, name: "Velankanni Coastal Basilica",           tamil: "வேளாங்கண்ணி பேராலயம்",            region: "Nagapattinam Coast" },
+      { id: "sirumalai_falls",  km: 233.0, radiusKm: 3.0, name: "Sirumalai Ghat Waterfalls",             tamil: "சிறுமலை அருவி & மலைப்பாதை",       region: "Dindigul Hills" },
+      { id: "sheru_hq",         km: 267.0, radiusKm: 3.5, name: "Sheru Bhai Central Tamil Nadu HQ",      tamil: "ஷேரு பாய் மத்திய தலைமையகம்",      region: "Sheru Sovereign Hub" },
+      { id: "pamban_bridge",    km: 332.0, radiusKm: 4.0, name: "Pamban Open-Sea Causeway Bridge",       tamil: "பாம்பன் கடல் பாலம்",               region: "Rameswaram Sea" },
+      { id: "courtallam_falls", km: 387.0, radiusKm: 3.2, name: "Courtallam Western Ghats Waterfalls",   tamil: "குற்றாலம் அருவி & மேற்கு மலை",    region: "Western Ghats" },
+      { id: "kanyakumari",      km: 497.0, radiusKm: 3.5, name: "Kanyakumari Vivekananda Rock & Statue", tamil: "கன்னியாகுமரி திருவள்ளுவர் சிலை",  region: "Cape Comorin" }
+    ];
+
+    var VILLAGE_NAMES = [
+      { en: "Maraimalai Nagar", ta: "மறைமலை நகர்" },
+      { en: "Mamallapuram Village", ta: "மாமல்லபுரம் கிராமம்" },
+      { en: "Kalpakkam Coast", ta: "கல்பாக்கம்" },
+      { en: "Marakkanam Salt Fields", ta: "மரக்காணம்" },
+      { en: "Tindivanam Bypass", ta: "திண்டிவனம்" },
+      { en: "Cuddalore Palm Village", ta: "கடலூர்" },
+      { en: "Chidambaram Delta", ta: "சிதம்பரம்" },
+      { en: "Sirkazhi Paddy Village", ta: "சீர்காழி" },
+      { en: "Mayiladuthurai Town", ta: "மயிலாடுதுறை" },
+      { en: "Kumbakonam Temple Town", ta: "கும்பகோணம்" },
+      { en: "Papanasam Cauvery", ta: "பாபநாசம்" },
+      { en: "Lalgudi Green Fields", ta: "லால்குடி" },
+      { en: "Thiruvarur Delta", ta: "திருவாரூர்" },
+      { en: "Pudukkottai Heritage", ta: "புதுக்கோட்டை" },
+      { en: "Dindigul Foothills", ta: "திண்டுக்கல்" },
+      { en: "Melur Coconut Grove", ta: "மேலூர்" },
+      { en: "Sivaganga Village", ta: "சிவகங்கை" },
+      { en: "Paramakudi Junction", ta: "பரமக்குடி" },
+      { en: "Ramanathapuram Coast", ta: "ராமநாதபுரம்" },
+      { en: "Tiruchendur Palm Shore", ta: "திருச்செந்தூர்" },
+      { en: "Kovilpatti Plains", ta: "கோவில்பட்டி" },
+      { en: "Ambasamudram Hills", ta: "அம்பாசமுத்திரம்" },
+      { en: "Tenkasi Green Valley", ta: "தென்காசி" },
+      { en: "Nanguneri Village", ta: "நாங்குநேரி" },
+      { en: "Valliyur Town", ta: "வள்ளியூர்" },
+      { en: "Nagercoil Coconut Valley", ta: "நாகர்கோவில்" }
+    ];
+
+    function getZoneAtKm(km) {
+      var k = Math.max(0, Math.min(TOTAL_KM, km));
+      for (var i = 0; i < FEATURE_ZONES.length; i++) {
+        var z = FEATURE_ZONES[i];
+        if (k >= z.startKm && k <= z.endKm) return z;
+      }
+      return FEATURE_ZONES[FEATURE_ZONES.length - 1];
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      var t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // ==========================================================================
+    // 2. ANALYTICAL C²-CONTINUOUS 500 KM CURVED SPLINE & ELEVATION PROFILE
+    //    s in [0, 50000] maps smoothly to (x, y, z) with real sweeping bends,
+    //    elevated river/sea bridges, and gentle mountain tunnel climbs!
+    // ==========================================================================
+    function sampleCenterZ(s) {
+      if (s <= 0) return START_Z;
+      // Smooth startup ramp over first 180m so z(0)=START_Z and z'(0)=0 (seamless join with NH-44!)
+      var ramp = smoothstep(0, 180, s);
+      // Multi-frequency sweeping real-world highway bends:
+      //  - Grand regional sweep (wavelength ~3800m, ±175m)
+      //  - Medium highway curves (wavelength ~1150m, ±72m)
+      //  - Exciting ghat S-bends (wavelength ~480m, ±26m)
+      var bend =
+        Math.sin(s * 0.00165) * 165 +
+        Math.sin(s * 0.0054 + 0.45) * 68 +
+        Math.sin(s * 0.0128 - 0.35) * 24;
+      return START_Z + bend * ramp;
+    }
+
+    function sampleCenterY(s) {
+      if (s <= 0) return 0.22;
+      var km = s / METERS_PER_KM;
+      var base = 0.22;
+      var zone = getZoneAtKm(km);
+      var localStart = zone.startKm * METERS_PER_KM;
+      var localEnd = zone.endKm * METERS_PER_KM;
+      var span = Math.max(1, localEnd - localStart);
+      var dIn = s - localStart;
+      var dOut = localEnd - s;
+
+      // Gentle natural rolling terrain undulation outside flat start
+      var rollMask = smoothstep(0, 220, s);
+      var roll = (Math.sin(s * 0.0042) * 1.15 + Math.cos(s * 0.0095) * 0.55) * rollMask;
+
+      if (zone.type === "river_bridge") {
+        // Smooth 95m climb to +10.2m over wide flowing river!
+        var rampLen = Math.min(105, span * 0.32);
+        var up = smoothstep(0, rampLen, dIn);
+        var dn = smoothstep(0, rampLen, dOut);
+        var bridgeEnv = up * dn;
+        return base + 10.2 * bridgeEnv + roll * (1 - bridgeEnv);
+      }
+      if (zone.type === "sea_bridge") {
+        // Soaring Pamban Open-Sea Causeway Bridge (+8.8m above glistening ocean!)
+        var sRamp = Math.min(130, span * 0.16);
+        var sEnv = smoothstep(0, sRamp, dIn) * smoothstep(0, sRamp, dOut);
+        // Central ship-clearance arch hump in the middle of the sea bridge
+        var midT = (s - localStart) / span;
+        var midArch = Math.sin(midT * Math.PI) * 3.8;
+        return base + (7.4 + midArch) * sEnv + roll * (1 - sEnv);
+      }
+      if (zone.type === "tunnel") {
+        // Gentle climb up into mountain foothill (+3.8m) then level through the rock tunnel!
+        var tRamp = Math.min(100, span * 0.25);
+        var tEnv = smoothstep(0, tRamp, dIn) * smoothstep(0, tRamp, dOut);
+        return base + 3.6 * tEnv + roll * (1 - tEnv * 0.7);
+      }
+      if (zone.type === "sea_coast" || zone.type === "finish") {
+        // Elevated coastal cliff promenade (+2.4m above sea level so sea & beach sit clearly below!)
+        var cRamp = Math.min(110, span * 0.25);
+        var cEnv = smoothstep(0, cRamp, dIn) * smoothstep(0, cRamp, dOut);
+        return base + 2.25 * cEnv + Math.sin(s * 0.006) * 0.65 * cEnv + roll * (1 - cEnv);
+      }
+      if (zone.type === "forest" || zone.type === "hills_bend") {
+        var hRamp = Math.min(120, span * 0.25);
+        var hEnv = smoothstep(0, hRamp, dIn) * smoothstep(0, hRamp, dOut);
+        return base + (2.6 + Math.sin(s * 0.0085) * 2.1) * hEnv + roll * (1 - hEnv * 0.5);
+      }
+      return Math.max(0.22, base + roll * 0.5);
+    }
+
+    function sampleRoad(s) {
+      var sc = Math.max(0, Math.min(TOTAL_S, s));
+      var eps = 2.0;
+      var x = START_X + sc;
+      var z = sampleCenterZ(sc);
+      var y = sampleCenterY(sc);
+      var zPrev = sampleCenterZ(Math.max(0, sc - eps));
+      var zNext = sampleCenterZ(Math.min(TOTAL_S, sc + eps));
+      var yPrev = sampleCenterY(Math.max(0, sc - eps));
+      var yNext = sampleCenterY(Math.min(TOTAL_S, sc + eps));
+      var spanX = Math.min(TOTAL_S, sc + eps) - Math.max(0, sc - eps);
+      var dzdx = (zNext - zPrev) / (spanX || 1);
+      var dydx = (yNext - yPrev) / (spanX || 1);
+      var lenXZ = Math.hypot(1, dzdx) || 1;
+      var tx = 1 / lenXZ; // unit tangent X
+      var tz = dzdx / lenXZ; // unit tangent Z
+      // Right-hand perpendicular (South side when heading +X)
+      var rx = -tz;
+      var rz = tx;
+      // Second derivative approximation for curvature (used for chevron signs & subtle visual feel)
+      var z2 = (zNext - 2 * z + zPrev) / (eps * eps);
+      var km = sc / METERS_PER_KM;
+      var zone = getZoneAtKm(km);
+      // Three.js player heading rotY where forward = (sin(rotY), cos(rotY))
+      var rotY = Math.atan2(tx, tz);
+
+      // Inside tunnel barrel bounds (middle 68% of tunnel zone is enclosed mountain rock tunnel)
+      var inTunnelBarrel = false;
+      var tunnelProgress = 0;
+      if (zone.type === "tunnel") {
+        var tSpan = Math.max(1, (zone.endKm - zone.startKm) * METERS_PER_KM);
+        var tLoc = (sc - zone.startKm * METERS_PER_KM) / tSpan;
+        if (tLoc >= 0.16 && tLoc <= 0.84) {
+          inTunnelBarrel = true;
+          tunnelProgress = (tLoc - 0.16) / 0.68;
+        }
+      }
+
+      // On elevated river span bounds (middle 66% of river bridge is over water)
+      var overRiverWater = false;
+      if (zone.type === "river_bridge") {
+        var rSpan = Math.max(1, (zone.endKm - zone.startKm) * METERS_PER_KM);
+        var rLoc = (sc - zone.startKm * METERS_PER_KM) / rSpan;
+        if (rLoc >= 0.18 && rLoc <= 0.82) overRiverWater = true;
+      }
+
+      return {
+        s: sc,
+        km: km,
+        x: x,
+        y: y,
+        z: z,
+        tx: tx,
+        tz: tz,
+        rx: rx,
+        rz: rz,
+        slopeY: dydx / lenXZ,
+        curvature: z2,
+        rotY: rotY,
+        zone: zone,
+        inTunnelBarrel: inTunnelBarrel,
+        tunnelProgress: tunnelProgress,
+        overRiverWater: overRiverWater
+      };
+    }
+
+    // Fast O(1) lookup from world (wx, wz) to nearest road frame!
+    // Because x = START_X + s, s = wx - START_X gives an instant first estimate,
+    // refined by 1 Newton projection onto the tangent!
+    function queryRoadAtWorld(wx, wz) {
+      if (wx < START_X - 40 || wx > START_X + TOTAL_S + 80) return null;
+      var sEst = Math.max(0, Math.min(TOTAL_S, wx - START_X));
+      var f0 = sampleRoad(sEst);
+      var dx = wx - f0.x;
+      var dz = wz - f0.z;
+      var along = dx * f0.tx + dz * f0.tz;
+      var sRef = Math.max(0, Math.min(TOTAL_S, sEst + along * f0.tx));
+      var f = sampleRoad(sRef);
+      var rdx = wx - f.x;
+      var rdz = wz - f.z;
+      var lateral = rdx * f.rx + rdz * f.rz; // signed distance right (+South) / left (-North)
+      return {
+        frame: f,
+        s: sRef,
+        lateral: lateral,
+        absLateral: Math.abs(lateral)
+      };
+    }
+
+    // ==========================================================================
+    // 3. PROCEDURAL PBR TEXTURES & SHARED MATERIALS (ZERO EXTERNAL 404s!)
+    // ==========================================================================
+    var sharedTextures = [];
+    var signTexCache = new Map();
+
+    function makeAsphaltRoadTexture() {
+      var c = document.createElement("canvas");
+      c.width = 1024;
+      c.height = 512;
+      var ctx = c.getContext("2d");
+
+      // Photorealistic charcoal-slate Indian NHAI expressway dense bitumen base
+      ctx.fillStyle = "#222933";
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Fine granite aggregate mineral grain
+      for (var i = 0; i < 12000; i++) {
+        var gx = (i * 173 + (i % 19) * 7) % 1024;
+        var gy = (i * 251 + (i % 13) * 11) % 512;
+        var v = 28 + ((i * 37) % 28);
+        ctx.fillStyle = "rgb(" + v + "," + (v + 3) + "," + (v + 8) + ")";
+        ctx.fillRect(gx, gy, 2, 2);
+      }
+
+      // Subtle darker rubber tire-polished wheel tracks in all 4 lanes
+      [126, 200, 326, 400, 624, 698, 824, 898].forEach(function (tx) {
+        var g = ctx.createLinearGradient(tx - 24, 0, tx + 24, 0);
+        g.addColorStop(0, "rgba(8,12,18,0)");
+        g.addColorStop(0.5, "rgba(8,12,18,0.28)");
+        g.addColorStop(1, "rgba(8,12,18,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(tx - 24, 0, 48, 512);
+      });
+
+      // Outer paved emergency hard shoulders (lighter concrete-aggregate tone)
+      ctx.fillStyle = "#394658";
+      ctx.fillRect(0, 0, 56, 512);
+      ctx.fillRect(968, 0, 56, 512);
+      // Shoulder rumble-strip indents
+      ctx.fillStyle = "rgba(15,23,42,0.45)";
+      for (var ry = 8; ry < 512; ry += 24) {
+        ctx.fillRect(14, ry, 28, 7);
+        ctx.fillRect(982, ry, 28, 7);
+      }
+
+      // Crisp continuous thermoplastic outer edge lines (bright white/amber)
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(58, 0, 12, 512);
+      ctx.fillRect(954, 0, 12, 512);
+
+      // Central median concrete apron + crisp double yellow guide stripes
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(474, 0, 76, 512);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(462, 0, 11, 512);
+      ctx.fillRect(551, 0, 11, 512);
+
+      // Crisp bright white dashed lane dividers (2 lanes Eastbound, 2 lanes Westbound)
+      ctx.fillStyle = "#f8fafc";
+      for (var y = 16; y < 512; y += 128) {
+        ctx.fillRect(262, y, 12, 68);
+        ctx.fillRect(750, y, 12, 68);
+      }
+
+      // Reflective cat's-eye road studs (amber along median, white along lanes, red on shoulders)
+      for (var sy = 64; sy < 512; sy += 128) {
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(463, sy, 9, 8);
+        ctx.fillRect(552, sy, 9, 8);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(264, sy + 24, 8, 8);
+        ctx.fillRect(752, sy + 24, 8, 8);
+        ctx.fillStyle = "#f87171";
+        ctx.fillRect(60, sy + 12, 8, 8);
+        ctx.fillRect(956, sy + 12, 8, 8);
+      }
+
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeTerrainGrassTexture(baseHex, midHex, darkHex) {
+      var c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (var i = 0; i < 1800; i++) {
+        var x = (i * 89) % 256;
+        var y = (i * 157) % 256;
+        ctx.fillStyle = i % 3 === 0 ? midHex : darkHex;
+        ctx.fillRect(x, y, 4 + (i % 6), 3 + (i % 5));
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      tex.anisotropy = maxAniso;
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeWaterTexture(baseHex, ripple1, ripple2) {
+      var c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 512;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+      // Soft depth current bands
+      for (var b = 0; b < 512; b += 64) {
+        ctx.fillStyle = "rgba(2, 44, 74, 0.16)";
+        ctx.fillRect(0, b, 512, 28);
+      }
+      // Crisp sunlit water wave crests
+      for (var y = 0; y < 512; y += 14) {
+        ctx.strokeStyle = y % 28 === 0 ? ripple1 : ripple2;
+        ctx.lineWidth = y % 28 === 0 ? 2.6 : 1.6;
+        ctx.beginPath();
+        for (var x = 0; x <= 512; x += 16) {
+          var wy = y + Math.sin((x / 512) * Math.PI * 6 + y * 0.12) * 5.2;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeTunnelWallTexture() {
+      var c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      // Shotcrete reinforced tunnel arch upper lining
+      ctx.fillStyle = "#2d3540";
+      ctx.fillRect(0, 0, 256, 256);
+      // Concrete arch ring rib seams
+      ctx.fillStyle = "#1f252e";
+      for (var y = 0; y < 256; y += 64) {
+        ctx.fillRect(0, y, 256, 6);
+      }
+      // Subtle soot & concrete aggregate texture
+      for (var i = 0; i < 900; i++) {
+        var rx = (i * 71) % 256;
+        var ry = (i * 139) % 256;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.08)";
+        ctx.fillRect(rx, ry, 4, 3);
+      }
+      // Bright tiled safety lower dado wall with reflective amber/white band (classic modern highway tunnel!)
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(0, 194, 256, 62);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(0, 190, 256, 7);
+      ctx.fillStyle = "#0f172a";
+      for (var tx = 0; tx < 256; tx += 32) {
+        ctx.fillRect(tx, 197, 2, 59);
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 1);
+      tex.anisotropy = maxAniso;
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeChevronTexture() {
+      var c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.moveTo(26, 12);
+      ctx.lineTo(66, 12);
+      ctx.lineTo(106, 64);
+      ctx.lineTo(66, 116);
+      ctx.lineTo(26, 116);
+      ctx.lineTo(66, 64);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 120, 120);
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeGantrySignTex(bgHex, borderHex, title, subtitle) {
+      var key = "v2|" + bgHex + "|" + title + "|" + subtitle;
+      if (signTexCache.has(key)) return signTexCache.get(key);
+      // True 6:1 high-DPI aspect ratio matching the 18.6m x 3.1m overhead NHAI gantry board (ZERO horizontal stretching!)
+      var c = document.createElement("canvas");
+      c.width = 1536;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+
+      // Authentic NHAI reflectorized deep highway green / coastal blue / temple terracotta backing
+      var grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, bgHex || "#065f46");
+      grad.addColorStop(1, "#022c22");
+      if (bgHex && bgHex !== "#065f46") {
+        ctx.fillStyle = bgHex;
+      } else {
+        ctx.fillStyle = grad;
+      }
+      ctx.fillRect(0, 0, 1536, 256);
+
+      // Crisp double white reflective highway border
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, 1516, 236);
+      ctx.strokeStyle = borderHex || "#facc15";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(22, 22, 1492, 212);
+
+      // Official Yellow Indian National Highway Shield Badge on Left
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(36, 36, 168, 184);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(42, 42, 156, 172);
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 40px system-ui, sans-serif";
+      ctx.fillText("NH-44", 120, 96);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(58, 130, 124, 3);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 24px system-ui, sans-serif";
+      ctx.fillText("TAMIL NADU", 120, 168, 144);
+
+      // Clean Centered Bilingual City / Zone Title + Subtitle (auto-fit width so NEVER clipped or squashed!)
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 50px 'Noto Sans Tamil', system-ui, sans-serif";
+      ctx.fillText(title, 830, 88, 1180);
+
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "800 32px 'Noto Sans Tamil', system-ui, sans-serif";
+      ctx.fillText(subtitle, 830, 158, 1180);
+
+      // Authentic NHAI Downward White Lane Arrows along bottom edge
+      ctx.fillStyle = "#ffffff";
+      [440, 830, 1220].forEach(function (ax) {
+        ctx.beginPath();
+        ctx.moveTo(ax - 18, 198);
+        ctx.lineTo(ax + 18, 198);
+        ctx.lineTo(ax, 220);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      var tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = maxAniso;
+      tex.encoding = THREE.sRGBEncoding;
+      signTexCache.set(key, tex);
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeKmStoneTex(kmNum) {
+      var key = "km_" + kmNum;
+      if (signTexCache.has(key)) return signTexCache.get(key);
+      var c = document.createElement("canvas");
+      c.width = 192;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, 192, 256);
+      // Classic Indian National Highway Yellow Crown Top
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(0, 0, 192, 82);
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 26px Inter, system-ui, sans-serif";
+      ctx.fillText("NH-44 / ECR", 96, 44);
+      ctx.font = "800 22px Inter, system-ui, sans-serif";
+      ctx.fillText("CHENNAI", 96, 122);
+      ctx.font = "900 54px Inter, system-ui, sans-serif";
+      ctx.fillText(String(kmNum), 96, 184);
+      ctx.font = "700 22px Inter, system-ui, sans-serif";
+      ctx.fillText("KM", 96, 230);
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      signTexCache.set(key, tex);
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    var roadTex = makeAsphaltRoadTexture();
+    roadTex.repeat.set(1, 14);
+    var seaTex = makeWaterTexture("#0277b5", "rgba(56,189,248,0.44)", "rgba(224,242,254,0.56)");
+    seaTex.repeat.set(22, 8);
+    var riverTex = makeWaterTexture("#0369a1", "rgba(34,211,238,0.48)", "rgba(224,242,254,0.58)");
+    riverTex.repeat.set(8, 18);
+    var grassTex = makeTerrainGrassTexture("#3b7335", "#4b8b42", "#2f5d2a");
+    var forestTex = makeTerrainGrassTexture("#25572c", "#316e38", "#1c4322");
+    var sandTex = makeTerrainGrassTexture("#dfc38c", "#ebd3a2", "#caa970");
+    var tunnelWallTex = makeTunnelWallTexture();
+    var chevronTex = makeChevronTexture();
+
+    var rKit = (typeof global !== "undefined" && global.__sheruRealismKit)
+      ? global.__sheruRealismKit
+      : (typeof global.createSheruRealismKit === "function" ? (global.__sheruRealismKit = global.createSheruRealismKit(THREE, maxAniso)) : null);
+    var concPair = rKit ? rKit.getConcreteTextures(2, 2) : null;
+    var natMats = rKit ? rKit.getNatureMaterials() : null;
+    var natGeos = rKit ? rKit.getNatureGeometries() : null;
+
+    var matAsphalt = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.86, metalness: 0.04 });
+    var matConcrete = new THREE.MeshStandardMaterial({
+      map: concPair ? concPair.map : null,
+      bumpMap: concPair ? concPair.bumpMap : null,
+      bumpScale: 0.035,
+      color: 0xc2cbd6,
+      roughness: 0.80,
+      metalness: 0.05
+    });
+    var matDarkConcrete = new THREE.MeshStandardMaterial({
+      map: concPair ? concPair.map : null,
+      bumpMap: concPair ? concPair.bumpMap : null,
+      bumpScale: 0.04,
+      color: 0x737d8a,
+      roughness: 0.86,
+      metalness: 0.06
+    });
+    var matBearingPad = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.35 });
+    var matGuardrailSteel = new THREE.MeshStandardMaterial({ color: 0xd1dae3, roughness: 0.32, metalness: 0.76, side: THREE.DoubleSide });
+    var matBridgeSteel = new THREE.MeshStandardMaterial({ color: 0xe6edf4, roughness: 0.30, metalness: 0.66 });
+    var matBridgeCable = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.75 });
+    var matBridgeArchRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38, metalness: 0.50 });
+    var matBeaconRed = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+    var matTunnelLining = new THREE.MeshStandardMaterial({ map: tunnelWallTex, roughness: 0.78, metalness: 0.08, side: THREE.DoubleSide });
+    var matMountainRock = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.94, metalness: 0.04, flatShading: true });
+    var matHillForest = new THREE.MeshStandardMaterial({ map: forestTex, color: 0x35783d, roughness: 0.92, metalness: 0.02 });
+    var matPlainsGrass = new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4b8a42, roughness: 0.92, metalness: 0.02 });
+    var matBeachSand = new THREE.MeshStandardMaterial({ map: sandTex, color: 0xe6cb95, roughness: 0.92, metalness: 0.02 });
+    var matRiverbed = new THREE.MeshStandardMaterial({ color: 0x1e3a4c, roughness: 0.95, metalness: 0.04 });
+    var matSeaWater = new THREE.MeshStandardMaterial({
+      map: seaTex,
+      color: 0x0ea5e9,
+      emissive: 0x064e78,
+      emissiveIntensity: 0.26,
+      roughness: 0.14,
+      metalness: 0.34,
+      side: THREE.DoubleSide
+    });
+    var matRiverWater = new THREE.MeshStandardMaterial({
+      map: riverTex,
+      color: 0x0284c7,
+      emissive: 0x074b70,
+      emissiveIntensity: 0.24,
+      roughness: 0.12,
+      metalness: 0.36,
+      side: THREE.DoubleSide
+    });
+    var matSurfFoam = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.74, depthWrite: false, side: THREE.DoubleSide });
+    var matBark = natMats ? natMats.bark : new THREE.MeshStandardMaterial({ color: 0x4c3a2c, roughness: 0.94 });
+    var matPalmBark = natMats ? natMats.palmBark : new THREE.MeshStandardMaterial({ color: 0x6f5a46, roughness: 0.92 });
+    var matTreeCrown1 = natMats ? natMats.foliageTintable : new THREE.MeshStandardMaterial({ color: 0x2f5326, roughness: 0.84 });
+    var matTreeCrown2 = natMats ? natMats.foliageDeep : new THREE.MeshStandardMaterial({ color: 0x3b632d, roughness: 0.82 });
+    var matPalmLeaf = natMats ? natMats.palmFrond : new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.74, side: THREE.DoubleSide });
+    var matPole = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.65 });
+    var matLampGlow = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+    var matTunnelLight = new THREE.MeshBasicMaterial({ color: 0xffb74d });
+    var matChevron = new THREE.MeshBasicMaterial({ map: chevronTex, side: THREE.DoubleSide });
+    var matReflector = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    function makeTempleStripeTex() {
+      var c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      var ctx = c.getContext("2d");
+      for (var x = 0; x < 128; x += 32) {
+        ctx.fillStyle = (x / 32) % 2 === 0 ? "#b91c1c" : "#f8fafc";
+        ctx.fillRect(x, 0, 32, 128);
+      }
+      ctx.fillStyle = "rgba(15,23,42,0.14)";
+      ctx.fillRect(0, 114, 128, 14);
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 1);
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makePaddyFieldTex() {
+      var c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#3f8f29";
+      ctx.fillRect(0, 0, 256, 256);
+      // Terraced flooded rice paddy plots with dark earth bunds & shimmering water channels
+      for (var y = 0; y < 256; y += 64) {
+        ctx.fillStyle = y % 128 === 0 ? "#4d9e32" : "#65a30d";
+        ctx.fillRect(4, y + 4, 248, 54);
+        ctx.fillStyle = "rgba(14, 165, 233, 0.22)";
+        ctx.fillRect(8, y + 10, 240, 16);
+        ctx.fillStyle = "#5c4028";
+        ctx.fillRect(0, y, 256, 5);
+      }
+      ctx.fillStyle = "#5c4028";
+      ctx.fillRect(124, 0, 6, 256);
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeWaterfallTex() {
+      var c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 256;
+      var ctx = c.getContext("2d");
+      var g = ctx.createLinearGradient(0, 0, 128, 0);
+      g.addColorStop(0, "rgba(186,230,253,0.45)");
+      g.addColorStop(0.25, "rgba(240,249,255,0.92)");
+      g.addColorStop(0.5, "rgba(255,255,255,0.98)");
+      g.addColorStop(0.75, "rgba(224,242,254,0.90)");
+      g.addColorStop(1, "rgba(186,230,253,0.45)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 256);
+      for (var i = 0; i < 42; i++) {
+        var sx = (i * 29) % 120;
+        var sy = (i * 53) % 240;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.85)" : "rgba(56,189,248,0.42)";
+        ctx.fillRect(sx, sy, 4 + (i % 4), 28 + (i % 34));
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 2);
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    function makeSmallBoardTex(bgHex, textHex, line1, line2) {
+      var key = "sb|" + bgHex + "|" + line1 + "|" + line2;
+      if (signTexCache.has(key)) return signTexCache.get(key);
+      var c = document.createElement("canvas");
+      c.width = 384;
+      c.height = 128;
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 384, 128);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(5, 5, 374, 118);
+      ctx.fillStyle = textHex || "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 28px Inter, system-ui, sans-serif";
+      ctx.fillText(line1, 192, 46);
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "700 21px Inter, system-ui, sans-serif";
+      ctx.fillText(line2 || "", 192, 92);
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      signTexCache.set(key, tex);
+      sharedTextures.push(tex);
+      return tex;
+    }
+
+    var templeStripeTex = makeTempleStripeTex();
+    var paddyFieldTex = makePaddyFieldTex();
+    var waterfallTex = makeWaterfallTex();
+    var teaShopTex = makeSmallBoardTex("#065f46", "#ffffff", "TEA • BUN • VADA", "தமிழ்நாடு தேநீர் கடை");
+    var petrolSignTex = makeSmallBoardTex("#1d4ed8", "#ffffff", "TN HIGHWAY FUEL", "PETROL • DIESEL • AIR 24x7");
+    var hqBannerTex = makeSmallBoardTex("#0f172a", "#fbbf24", "SHERU BHAI CENTRAL HQ", "TAMIL NADU HIGH-SECURITY COMMAND");
+
+    var matRedStripe = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.55 });
+    var matWhiteTower = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.48 });
+    var matGraniteTemple = new THREE.MeshStandardMaterial({ color: 0xd6a55c, roughness: 0.78, metalness: 0.06 });
+    var matGraniteDark = new THREE.MeshStandardMaterial({ color: 0x736b63, roughness: 0.88, metalness: 0.05 });
+    var matTempleStripe = new THREE.MeshStandardMaterial({ map: templeStripeTex, roughness: 0.74 });
+    var matTerracottaRoof = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.82 });
+    var matPaddyField = new THREE.MeshStandardMaterial({ map: paddyFieldTex, roughness: 0.76, metalness: 0.08 });
+    var matGoldEmblem = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.45,
+      roughness: 0.22,
+      metalness: 0.85
+    });
+    var matHqGlass = new THREE.MeshStandardMaterial({
+      color: 0x0ea5e9,
+      emissive: 0x075985,
+      emissiveIntensity: 0.28,
+      roughness: 0.12,
+      metalness: 0.78
+    });
+    var matHqDark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.44, metalness: 0.45 });
+    var matWaterfall = new THREE.MeshBasicMaterial({
+      map: waterfallTex,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide
+    });
+    var matMist = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.48, depthWrite: false });
+    var matPlungePool = new THREE.MeshStandardMaterial({
+      color: 0x06b6d4,
+      emissive: 0x0e7490,
+      emissiveIntensity: 0.32,
+      roughness: 0.14,
+      metalness: 0.35
+    });
+    var matTeaShopSign = new THREE.MeshBasicMaterial({ map: teaShopTex });
+    var matPetrolSign = new THREE.MeshBasicMaterial({ map: petrolSignTex });
+    var matHqBanner = new THREE.MeshBasicMaterial({ map: hqBannerTex });
+    var matPetrolBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.42, metalness: 0.25 });
+    var matPetrolOrange = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, metalness: 0.2 });
+    var matWarmWindow = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+    var matVillageWalls = [
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0xdcfce7, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.84 })
+    ];
+
+    // Shared small reusable geometries (organic multi-branch trees & arching feathered coconut palms!)
+    var geoTreeTrunk = natGeos ? natGeos.broadleafTrunk : new THREE.CylinderGeometry(0.32, 0.56, 5.4, 6);
+    var geoTreeCrown1 = natGeos ? natGeos.broadleafCrown : new THREE.DodecahedronGeometry(3.4, 1);
+    var geoTreeCrown2 = new THREE.DodecahedronGeometry(2.5, 1);
+    var geoPalmTrunk = natGeos ? natGeos.palmTrunk : new THREE.CylinderGeometry(0.20, 0.36, 11.2, 6);
+    var geoPalmHead = natGeos ? natGeos.palmCrown : new THREE.ConeGeometry(3.8, 2.4, 7);
+    var geoPalmTop = new THREE.ConeGeometry(2.6, 1.8, 7);
+    var useOrganicNature = !!natGeos;
+    var geoBoulder = new THREE.DodecahedronGeometry(2.4, 0);
+    var geoLampPole = new THREE.CylinderGeometry(0.14, 0.20, 10.6, 6);
+    var geoLampArm = new THREE.BoxGeometry(0.22, 0.20, 5.0);
+    var geoLampHead = new THREE.BoxGeometry(0.55, 0.16, 1.25);
+    var geoChevPost = new THREE.CylinderGeometry(0.08, 0.10, 2.2, 5);
+    var geoChevBoard = new THREE.BoxGeometry(0.14, 1.15, 1.15);
+    var geoHouseWall = new THREE.BoxGeometry(6.8, 3.6, 5.6);
+    var geoHouseRoof = new THREE.ConeGeometry(5.2, 2.2, 4);
+    var geoCowBody = new THREE.BoxGeometry(1.5, 0.85, 0.72);
+    var geoCowHead = new THREE.BoxGeometry(0.45, 0.42, 0.42);
+
+    // ==========================================================================
+    // 4. RIBBON GEOMETRY BUILDERS (CURVED ROAD, BARRIERS, TUNNEL ARCH, TERRAIN)
+    //    NOTE: Road frame has T = (tx, 0, tz) forward and R = (-tz, 0, tx) right.
+    //    In Three.js right-handed coordinates, R x T = (0, +1, 0) (UPWARD +Y!).
+    //    So CCW upward triangles MUST wind (a, b, c) and (b, d, c)!
+    // ==========================================================================
+    function buildCurvedRibbonGeometry(frames, leftOff, rightOff, yOffset, uTile, vScale, flipWinding) {
+      var n = frames.length;
+      var positions = new Float32Array(n * 2 * 3);
+      var uvs = new Float32Array(n * 2 * 2);
+      var indices = [];
+      var vAccum = 0;
+
+      for (var i = 0; i < n; i++) {
+        var f = frames[i];
+        if (i > 0) {
+          vAccum += Math.hypot(f.x - frames[i - 1].x, f.z - frames[i - 1].z);
+        }
+        var lx = f.x + f.rx * leftOff;
+        var lz = f.z + f.rz * leftOff;
+        var rx = f.x + f.rx * rightOff;
+        var rz = f.z + f.rz * rightOff;
+        var py = f.y + (typeof yOffset === "function" ? yOffset(f, i) : yOffset);
+
+        var pIdx = i * 6;
+        positions[pIdx] = lx;
+        positions[pIdx + 1] = py;
+        positions[pIdx + 2] = lz;
+        positions[pIdx + 3] = rx;
+        positions[pIdx + 4] = py;
+        positions[pIdx + 5] = rz;
+
+        var uIdx = i * 4;
+        var vCoord = vAccum * (vScale || 0.07);
+        uvs[uIdx] = 0;
+        uvs[uIdx + 1] = vCoord;
+        uvs[uIdx + 2] = uTile || 1;
+        uvs[uIdx + 3] = vCoord;
+
+        if (i < n - 1) {
+          var a = i * 2;
+          var b = a + 1;
+          var c = a + 2;
+          var d = a + 3;
+          if (flipWinding) {
+            indices.push(a, c, b, b, c, d);
+          } else {
+            indices.push(a, b, c, b, d, c);
+          }
+        }
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Extrude a cross-section profile (clockwise in road-local { r, y } space) along frames!
+    // With winding (a, b, c): normal = (dR * R + dY * Y) x T = dR*(+Y) + dY*(-R) -> always outward!
+    function buildExtrudedProfileGeometry(frames, profilePts, vScale, flipWinding) {
+      var n = frames.length;
+      var m = profilePts.length;
+      var positions = new Float32Array(n * m * 3);
+      var uvs = new Float32Array(n * m * 2);
+      var indices = [];
+      var vAccum = 0;
+
+      // Precompute normalized U along profile perimeter
+      var profU = [0];
+      var totP = 0;
+      for (var k = 1; k < m; k++) {
+        totP += Math.hypot(profilePts[k].r - profilePts[k - 1].r, profilePts[k].y - profilePts[k - 1].y);
+        profU.push(totP);
+      }
+      for (var k2 = 0; k2 < m; k2++) profU[k2] = totP > 0 ? profU[k2] / totP : 0;
+
+      for (var i = 0; i < n; i++) {
+        var f = frames[i];
+        if (i > 0) vAccum += Math.hypot(f.x - frames[i - 1].x, f.z - frames[i - 1].z);
+        var vCoord = vAccum * (vScale || 0.05);
+        for (var j = 0; j < m; j++) {
+          var pt = profilePts[j];
+          var idx = (i * m + j);
+          positions[idx * 3] = f.x + f.rx * pt.r;
+          positions[idx * 3 + 1] = f.y + pt.y;
+          positions[idx * 3 + 2] = f.z + f.rz * pt.r;
+          uvs[idx * 2] = profU[j];
+          uvs[idx * 2 + 1] = vCoord;
+        }
+        if (i < n - 1) {
+          for (var j2 = 0; j2 < m - 1; j2++) {
+            var a = i * m + j2;
+            var b = a + 1;
+            var c = (i + 1) * m + j2;
+            var d = c + 1;
+            if (flipWinding) {
+              indices.push(a, c, b, b, c, d);
+            } else {
+              indices.push(a, b, c, b, d, c);
+            }
+          }
+        }
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Terrain skirt mesh flanking Left (-North) or Right (+South) of the curved highway
+    function buildCurvedTerrainSide(frames, sideSign, profileFn) {
+      var n = frames.length;
+      var cols = 7; // 7 lateral elevation stations out to 240m
+      var positions = new Float32Array(n * cols * 3);
+      var uvs = new Float32Array(n * cols * 2);
+      var indices = [];
+      var vAccum = 0;
+
+      for (var i = 0; i < n; i++) {
+        var f = frames[i];
+        if (i > 0) vAccum += Math.hypot(f.x - frames[i - 1].x, f.z - frames[i - 1].z);
+        for (var c = 0; c < cols; c++) {
+          var t = c / (cols - 1); // 0 at road edge -> 1 at 240m out
+          var latDist = ROAD_HALF_W + 0.65 + t * t * 228;
+          var signedLat = sideSign * latDist;
+          var wy = profileFn(f, t, latDist, sideSign);
+          var idx = (i * cols + c);
+          positions[idx * 3] = f.x + f.rx * signedLat;
+          positions[idx * 3 + 1] = wy;
+          positions[idx * 3 + 2] = f.z + f.rz * signedLat;
+          uvs[idx * 2] = latDist * 0.032;
+          uvs[idx * 2 + 1] = vAccum * 0.032;
+        }
+        if (i < n - 1) {
+          for (var c2 = 0; c2 < cols - 1; c2++) {
+            var a = i * cols + c2;
+            var b = a + 1;
+            var cIdx = (i + 1) * cols + c2;
+            var d = cIdx + 1;
+            if (sideSign > 0) {
+              // (b-a) = +R, (cIdx-a) = +T => (+R) x (+T) = +Y (UPWARD!)
+              indices.push(a, b, cIdx, b, d, cIdx);
+            } else {
+              // (cIdx-a) = +T, (b-a) = -R => (+T) x (-R) = +Y (UPWARD!)
+              indices.push(a, cIdx, b, b, cIdx, d);
+            }
+          }
+        }
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // ==========================================================================
+    // 5. CHUNK BUILDER (200m = 2 KM PER STREAMING CHUNK, DISPOSABLE & FAST!)
+    // ==========================================================================
+    var activeChunks = new Map();
+    var animatedFoamStrips = [];
+    var animatedSeaBoats = [];
+    var animatedMistClouds = [];
+    var animatedHeliRotors = [];
+    var animatedHqGates = [];
+    var dummy = new THREE.Object3D();
+    var tempColor = new THREE.Color();
+
+    // Exact chunk indices reserved for monumental Tamil Nadu Hero Landmarks!
+    var HERO_LANDMARK_CHUNKS = {
+      4: "mahabalipuram",    // KM 8-10: Shore Temple & Krishna's Butter Ball
+      42: "gingee_fort",     // KM 84-86: Hilltop Gingee Fort
+      85: "thanjavur",       // KM 170-172: Brihadeeswarar Big Temple + Cauvery Paddy Fields
+      94: "trichy_kallanai", // KM 188-190: Trichy Rockfort Hill Temple & Kallanai Dam
+      100: "velankanni",     // KM 200-202: Velankanni White Coastal Basilica
+      116: "sirumalai_falls",// KM 232-234: Sirumalai Multi-Tier Ghat Waterfall
+      133: "sheru_hq",       // KM 266-268: SHERU BHAI CENTRAL TAMIL NADU HEADQUARTERS
+      193: "courtallam_falls",// KM 386-388: Courtallam Western Ghats Waterfall
+      248: "kanyakumari"     // KM 496-498: Vivekananda Rock Memorial & 133ft Thiruvalluvar Statue
+    };
+
+    function deterministicRand(seedVal) {
+      var s = (seedVal * 9301 + 49297) % 233280;
+      return function () {
+        s = (s * 9301 + 49297) % 233280;
+        return s / 233280;
+      };
+    }
+
+    function buildChunk(chunkIdx) {
+      var s0 = chunkIdx * CHUNK_LEN;
+      var s1 = Math.min(TOTAL_S, s0 + CHUNK_LEN);
+      var steps = 20;
+      var frames = [];
+      for (var i = 0; i <= steps; i++) {
+        var si = s0 + (s1 - s0) * (i / steps);
+        frames.push(sampleRoad(si));
+      }
+
+      var midFrame = frames[Math.floor(steps * 0.5)];
+      var zone = midFrame.zone;
+      var isBridgeZone = (zone.type === "river_bridge" || zone.type === "sea_bridge");
+      var chunkGroup = new THREE.Group();
+      chunkGroup.name = "Chennai500KmChunk_" + chunkIdx;
+      var disposableGeos = [];
+      var chunkFoams = [];
+      var chunkBoats = [];
+      var chunkMists = [];
+      var chunkRotors = [];
+      var chunkGates = [];
+      var rand = deterministicRand(chunkIdx * 7919 + 137);
+
+      function addGeoMesh(geo, mat, receiveShadow) {
+        disposableGeos.push(geo);
+        var m = new THREE.Mesh(geo, mat);
+        if (receiveShadow) m.receiveShadow = true;
+        chunkGroup.add(m);
+        return m;
+      }
+
+      // 5A. Curved 4-Lane Expressway Asphalt Deck (solid upward-facing normals!)
+      var roadGeo = buildCurvedRibbonGeometry(frames, -ROAD_HALF_W, ROAD_HALF_W, 0, 1, 0.068, false);
+      addGeoMesh(roadGeo, matAsphalt, true);
+
+      // 5B. Sculpted Highway Side Parapet Walls (Bridges) OR Concrete Kerbs + Galvanized W-Beam Guardrails (Land)
+      var deckDepth = isBridgeZone ? -0.52 : -1.15;
+      var barrierTopY = isBridgeZone ? 1.02 : 0.42;
+      var sideApronProfileL = [
+        { r: -ROAD_HALF_W - 1.05, y: deckDepth },
+        { r: -ROAD_HALF_W - 1.05, y: barrierTopY },
+        { r: -ROAD_HALF_W - 0.34, y: barrierTopY },
+        { r: -ROAD_HALF_W - 0.16, y: 0.30 },
+        { r: -ROAD_HALF_W, y: 0.01 }
+      ];
+      var sideApronProfileR = [
+        { r: ROAD_HALF_W, y: 0.01 },
+        { r: ROAD_HALF_W + 0.16, y: 0.30 },
+        { r: ROAD_HALF_W + 0.34, y: barrierTopY },
+        { r: ROAD_HALF_W + 1.05, y: barrierTopY },
+        { r: ROAD_HALF_W + 1.05, y: deckDepth }
+      ];
+      addGeoMesh(buildExtrudedProfileGeometry(frames, sideApronProfileL, 0.05, false), matConcrete, true);
+      addGeoMesh(buildExtrudedProfileGeometry(frames, sideApronProfileR, 0.05, false), matConcrete, true);
+
+      // Steel Safety Handrails on Bridges OR W-Beam Highway Crash Guardrails on Land Roads!
+      if (isBridgeZone) {
+        // Dual tubular steel safety railings above the bridge Jersey concrete parapet!
+        [-1, 1].forEach(function (side) {
+          var rOuter = side * (ROAD_HALF_W + 0.68);
+          var railProfile1 = [
+            { r: rOuter - 0.05, y: 1.24 },
+            { r: rOuter - 0.05, y: 1.32 },
+            { r: rOuter + 0.05, y: 1.32 },
+            { r: rOuter + 0.05, y: 1.24 },
+            { r: rOuter - 0.05, y: 1.24 }
+          ];
+          var railProfile2 = [
+            { r: rOuter - 0.05, y: 1.50 },
+            { r: rOuter - 0.05, y: 1.58 },
+            { r: rOuter + 0.05, y: 1.58 },
+            { r: rOuter + 0.05, y: 1.50 },
+            { r: rOuter - 0.05, y: 1.50 }
+          ];
+          addGeoMesh(buildExtrudedProfileGeometry(frames, railProfile1, 0.08, false), matGuardrailSteel, false);
+          addGeoMesh(buildExtrudedProfileGeometry(frames, railProfile2, 0.08, false), matGuardrailSteel, false);
+        });
+        // Vertical steel railing stanchions every 10m along both bridge edges
+        var stanchionGeo = new THREE.BoxGeometry(0.10, 0.62, 0.10);
+        disposableGeos.push(stanchionGeo);
+        var stanchions = new THREE.InstancedMesh(stanchionGeo, matGuardrailSteel, (steps + 1) * 2);
+        var stIdx = 0;
+        for (var si2 = 0; si2 <= steps; si2++) {
+          var sf2 = frames[si2];
+          for (var ss = -1; ss <= 1; ss += 2) {
+            dummy.position.set(sf2.x + sf2.rx * (ss * (ROAD_HALF_W + 0.68)), sf2.y + 1.30, sf2.z + sf2.rz * (ss * (ROAD_HALF_W + 0.68)));
+            dummy.rotation.set(0, sf2.rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            stanchions.setMatrixAt(stIdx++, dummy.matrix);
+          }
+        }
+        stanchions.instanceMatrix.needsUpdate = true;
+        stanchions.frustumCulled = false;
+        chunkGroup.add(stanchions);
+      } else if (zone.type !== "tunnel") {
+        // Authentic Indian NH-44 Galvanized Metallic W-Beam Guardrails + Steel Posts!
+        [-1, 1].forEach(function (side) {
+          var gr = side * (ROAD_HALF_W + 0.62);
+          var wBeamProfile = [
+            { r: gr - 0.05, y: 0.56 },
+            { r: gr - 0.05, y: 0.86 },
+            { r: gr + 0.05, y: 0.86 },
+            { r: gr + 0.05, y: 0.56 },
+            { r: gr - 0.05, y: 0.56 }
+          ];
+          addGeoMesh(buildExtrudedProfileGeometry(frames, wBeamProfile, 0.08, false), matGuardrailSteel, false);
+        });
+        var postGeo = new THREE.BoxGeometry(0.12, 0.92, 0.12);
+        disposableGeos.push(postGeo);
+        var gPosts = new THREE.InstancedMesh(postGeo, matPole, (steps + 1) * 2);
+        var gpIdx = 0;
+        for (var gi2 = 0; gi2 <= steps; gi2++) {
+          var gf2 = frames[gi2];
+          for (var gs = -1; gs <= 1; gs += 2) {
+            dummy.position.set(gf2.x + gf2.rx * (gs * (ROAD_HALF_W + 0.68)), gf2.y + 0.44, gf2.z + gf2.rz * (gs * (ROAD_HALF_W + 0.68)));
+            dummy.rotation.set(0, gf2.rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            gPosts.setMatrixAt(gpIdx++, dummy.matrix);
+          }
+        }
+        gPosts.instanceMatrix.needsUpdate = true;
+        gPosts.frustumCulled = false;
+        chunkGroup.add(gPosts);
+      }
+
+      // 5C. Central Tapered New-Jersey Concrete Median Divider
+      var medProfile = [
+        { r: -0.66, y: 0.0 },
+        { r: -0.52, y: 0.28 },
+        { r: -0.34, y: 0.90 },
+        { r: 0.34, y: 0.90 },
+        { r: 0.52, y: 0.28 },
+        { r: 0.66, y: 0.0 }
+      ];
+      addGeoMesh(buildExtrudedProfileGeometry(frames, medProfile, 0.05, false), matConcrete, true);
+
+      // Shared helper: Engineered Trapezoidal Box-Girder + Grounded Hammerhead Concrete Bridge Piers
+      function buildEngineeredBridgeStructure(isMarine) {
+        // 1. Solid Closed Trapezoidal Concrete Box-Girder Underside (y = -0.52 -> -1.95, zero gaps!)
+        var girderProfile = [
+          { r: ROAD_HALF_W + 1.05, y: -0.50 },
+          { r: ROAD_HALF_W - 1.15, y: -1.95 },
+          { r: -ROAD_HALF_W + 1.15, y: -1.95 },
+          { r: -ROAD_HALF_W - 1.05, y: -0.50 }
+        ];
+        addGeoMesh(buildExtrudedProfileGeometry(frames, girderProfile, 0.04, false), matDarkConcrete, false);
+
+        // 2. Grounded Concrete Piers with Submerged Pile-Cap Footings, Twin Columns, Hammerhead Cap & Bearing Pads!
+        for (var pi = 1; pi <= steps - 1; pi += 4) {
+          var pf = frames[pi];
+          if (pf.y < 1.2) continue;
+          var capTopY = pf.y - 1.92;
+          var capH = 1.12;
+          var capBotY = capTopY - capH;
+          var footingTopY = isMarine ? -0.55 : -0.50;
+          var colH = Math.max(0.8, capBotY - footingTopY + 0.55);
+
+          // Wide submerged concrete pile-cap pedestal extending deep into riverbed/seabed (y = -5.6)
+          var footGeo = new THREE.BoxGeometry(21.4, 5.2, 4.8);
+          disposableGeos.push(footGeo);
+          var foot = new THREE.Mesh(footGeo, matDarkConcrete);
+          foot.position.set(pf.x, footingTopY - 2.35, pf.z);
+          foot.rotation.y = pf.rotY;
+          chunkGroup.add(foot);
+
+          // Twin tapered octagonal concrete pier columns resting firmly on pile-cap & supporting hammerhead cap
+          for (var ps = -1; ps <= 1; ps += 2) {
+            var colGeo = new THREE.CylinderGeometry(1.22, 1.48, colH, 8);
+            disposableGeos.push(colGeo);
+            var col = new THREE.Mesh(colGeo, isMarine ? matConcrete : matDarkConcrete);
+            col.position.set(pf.x + pf.rx * (ps * 6.8), footingTopY + colH * 0.5 - 0.15, pf.z + pf.rz * (ps * 6.8));
+            chunkGroup.add(col);
+
+            // Elastomeric steel bearing pads directly between pier cap and box-girder soffit
+            var padGeo = new THREE.BoxGeometry(1.85, 0.24, 1.85);
+            disposableGeos.push(padGeo);
+            var pad = new THREE.Mesh(padGeo, matBearingPad);
+            pad.position.set(pf.x + pf.rx * (ps * 6.8), capTopY + 0.04, pf.z + pf.rz * (ps * 6.8));
+            pad.rotation.y = pf.rotY;
+            chunkGroup.add(pad);
+          }
+
+          // Cross Hammerhead Pier Cap Beam sitting flush beneath box-girder
+          var capGeo = new THREE.BoxGeometry(22.4, capH, 3.1);
+          disposableGeos.push(capGeo);
+          var cap = new THREE.Mesh(capGeo, matConcrete);
+          cap.position.set(pf.x, capBotY + capH * 0.5, pf.z);
+          cap.rotation.y = pf.rotY;
+          chunkGroup.add(cap);
+        }
+
+        // 3. Solid Reinforced Concrete Bridge Abutment Retaining Walls sealing land-to-bridge deck edges cleanly!
+        for (var aiA = 1; aiA < steps; aiA++) {
+          var prevWater = frames[aiA - 1].overRiverWater;
+          var currWater = frames[aiA].overRiverWater;
+          if (prevWater !== currWater) {
+            var afAb = frames[aiA];
+            var abH = Math.max(4.5, afAb.y + 3.6);
+            var abGeo = new THREE.BoxGeometry(26.2, abH, 4.2);
+            disposableGeos.push(abGeo);
+            var abWall = new THREE.Mesh(abGeo, matDarkConcrete);
+            abWall.position.set(afAb.x, afAb.y - abH * 0.5 - 0.45, afAb.z);
+            abWall.rotation.y = afAb.rotY;
+            chunkGroup.add(abWall);
+            // Flared concrete wing walls on both riverbanks
+            [-1, 1].forEach(function (ws) {
+              var wgGeo = new THREE.BoxGeometry(1.8, abH * 0.88, 9.5);
+              disposableGeos.push(wgGeo);
+              var wg = new THREE.Mesh(wgGeo, matConcrete);
+              wg.position.set(
+                afAb.x + afAb.rx * (ws * (ROAD_HALF_W + 1.8)),
+                afAb.y - abH * 0.46,
+                afAb.z + afAb.rz * (ws * (ROAD_HALF_W + 1.8))
+              );
+              wg.rotation.y = afAb.rotY + ws * 0.22;
+              chunkGroup.add(wg);
+            });
+          }
+        }
+      }
+
+      // 5D. RIVER BRIDGE SPECIAL STRUCTURES (Box-Girder, Grounded Piers, Tied Arches / Cable-Stayed Pylons & Wide River!)
+      if (zone.type === "river_bridge") {
+        buildEngineeredBridgeStructure(false);
+
+        // Tall Soaring Cable-Stayed Pylons OR Engineered Bowstring Red Steel Arches over elevated water span!
+        if (midFrame.overRiverWater) {
+          if (zone.archStyle === "cable") {
+            // Iconic Cable-Stayed Bridge Twin White A/H-Frame Pylons + Taut Stay-Cable Harps
+            var pfMid = frames[Math.floor(steps * 0.5)];
+            var pylonBaseY = -3.8;
+            var pylonTopY = pfMid.y + 33.5;
+            var pylonH = pylonTopY - pylonBaseY;
+            for (var ts = -1; ts <= 1; ts += 2) {
+              var latOff = ts * (ROAD_HALF_W + 0.92);
+              var px = pfMid.x + pfMid.rx * latOff;
+              var pz = pfMid.z + pfMid.rz * latOff;
+              // Massive pier-pylon tower rising continuously from riverbed through deck to spire!
+              var twGeo = new THREE.BoxGeometry(1.85, pylonH, 2.5);
+              disposableGeos.push(twGeo);
+              var tw = new THREE.Mesh(twGeo, matBridgeSteel);
+              tw.position.set(px, pylonBaseY + pylonH * 0.5, pz);
+              tw.rotation.y = pfMid.rotY;
+              chunkGroup.add(tw);
+
+              // Glowing red aviation warning beacon on pylon tip
+              var bcnGeo = new THREE.SphereGeometry(0.45, 8, 8);
+              disposableGeos.push(bcnGeo);
+              var bcn = new THREE.Mesh(bcnGeo, matBeaconRed);
+              bcn.position.set(px, pylonTopY + 0.45, pz);
+              chunkGroup.add(bcn);
+
+              // Symmetrical fan of 8 taut white-sheathed stay-cables anchored flush into deck edge!
+              for (var ci = -4; ci <= 4; ci++) {
+                if (ci === 0) continue;
+                var anchorIdx = Math.max(1, Math.min(steps - 1, Math.floor(steps * 0.5) + ci * 2));
+                var af = frames[anchorIdx];
+                var cableTopY = pylonTopY - 2.4 - (Math.abs(ci) - 1) * 1.9;
+                var ax = af.x + af.rx * (ts * (ROAD_HALF_W + 0.72));
+                var ay = af.y + 0.92;
+                var az = af.z + af.rz * (ts * (ROAD_HALF_W + 0.72));
+                var cableLen = Math.hypot(ax - px, ay - cableTopY, az - pz);
+                var cGeo = new THREE.CylinderGeometry(0.085, 0.085, cableLen, 6);
+                disposableGeos.push(cGeo);
+                var cable = new THREE.Mesh(cGeo, matBridgeCable);
+                cable.position.set((px + ax) * 0.5, (cableTopY + ay) * 0.5, (pz + az) * 0.5);
+                cable.quaternion.setFromUnitVectors(
+                  new THREE.Vector3(0, 1, 0),
+                  new THREE.Vector3(ax - px, ay - cableTopY, az - pz).normalize()
+                );
+                chunkGroup.add(cable);
+              }
+            }
+            // Twin Architectural Portal Crossbars connecting the pylons high above the highway
+            [pylonTopY - 3.6, pylonTopY - 12.2].forEach(function (cy) {
+              var crossGeo = new THREE.BoxGeometry(25.4, 1.85, 2.2);
+              disposableGeos.push(crossGeo);
+              var cross = new THREE.Mesh(crossGeo, matBridgeSteel);
+              cross.position.set(pfMid.x, cy, pfMid.z);
+              cross.rotation.y = pfMid.rotY;
+              chunkGroup.add(cross);
+            });
+          } else {
+            // Engineered Tied-Arch (Bowstring) Crimson-Red Steel Bridge with Concrete Springer Blocks & Overhead K-Bracing!
+            var archLat = ROAD_HALF_W + 0.72;
+            for (var as = -1; as <= 1; as += 2) {
+              var archPts = [];
+              for (var ai = 1; ai <= steps - 1; ai++) {
+                var af2 = frames[ai];
+                var u = (ai - 1) / (steps - 2);
+                var archH = Math.sin(u * Math.PI) * 19.0;
+                archPts.push(new THREE.Vector3(
+                  af2.x + af2.rx * (as * archLat),
+                  af2.y + 0.85 + archH,
+                  af2.z + af2.rz * (as * archLat)
+                ));
+                // Vertical steel hanger cables anchored into outer deck edge beam
+                if (ai > 1 && ai < steps - 1 && ai % 2 === 0 && archH > 2.4) {
+                  var rodGeo = new THREE.CylinderGeometry(0.10, 0.10, archH, 6);
+                  disposableGeos.push(rodGeo);
+                  var rod = new THREE.Mesh(rodGeo, matBridgeCable);
+                  rod.position.set(
+                    af2.x + af2.rx * (as * archLat),
+                    af2.y + 0.85 + archH * 0.5,
+                    af2.z + af2.rz * (as * archLat)
+                  );
+                  chunkGroup.add(rod);
+                }
+              }
+              var archCurve = new THREE.CatmullRomCurve3(archPts);
+              var archTube = new THREE.TubeGeometry(archCurve, 28, 0.62, 8, false);
+              addGeoMesh(archTube, matBridgeArchRed, false);
+
+              // Heavy Concrete Arch-Springer Thrust Blocks anchoring both ends of the red arch into the bridge girder!
+              [frames[1], frames[steps - 1]].forEach(function (sfEnd) {
+                var sbGeo = new THREE.BoxGeometry(1.75, 2.2, 3.6);
+                disposableGeos.push(sbGeo);
+                var sb = new THREE.Mesh(sbGeo, matConcrete);
+                sb.position.set(sfEnd.x + sfEnd.rx * (as * archLat), sfEnd.y + 0.35, sfEnd.z + sfEnd.rz * (as * archLat));
+                sb.rotation.y = sfEnd.rotY;
+                chunkGroup.add(sb);
+              });
+            }
+            // Overhead Steel Lateral Wind-Bracing Struts connecting Left & Right Arch Ribs!
+            [5, 8, 10, 12, 15].forEach(function (bi2) {
+              var bf = frames[bi2];
+              var u2 = (bi2 - 1) / (steps - 2);
+              var bh = Math.sin(u2 * Math.PI) * 19.0;
+              if (bh > 11.5) {
+                var strutGeo = new THREE.BoxGeometry(archLat * 2 + 0.6, 0.72, 0.72);
+                disposableGeos.push(strutGeo);
+                var strut = new THREE.Mesh(strutGeo, matBridgeArchRed);
+                strut.position.set(bf.x, bf.y + 0.85 + bh, bf.z);
+                strut.rotation.y = bf.rotY;
+                chunkGroup.add(strut);
+              }
+            });
+          }
+
+          // River fishing boat drifting gently beneath the bridge
+          var bGrp = buildCoastalBoat();
+          bGrp.position.set(midFrame.x + midFrame.rx * 48, -0.08, midFrame.z + midFrame.rz * 48);
+          bGrp.rotation.y = midFrame.rotY + 0.4;
+          chunkGroup.add(bGrp);
+          chunkBoats.push({ mesh: bGrp, baseY: -0.08, phase: chunkIdx * 1.7 });
+        }
+
+        // Continuous Wide Sparkling Curved River Water + Submerged Riverbed across EVERY chunk of the river bridge!
+        // (Eliminates all skybox void & hard water edges!)
+        var riverWaterRibbon = buildCurvedRibbonGeometry(frames, -340, 340, function (f) { return -f.y - 0.35; }, 16, 0.045, false);
+        addGeoMesh(riverWaterRibbon, matRiverWater, false);
+        var riverbedRibbon = buildCurvedRibbonGeometry(frames, -360, 360, function (f) { return -f.y - 3.6; }, 4, 0.02, false);
+        addGeoMesh(riverbedRibbon, matRiverbed, false);
+
+        // Smooth Continuous Terraced Riverbanks (NO sudden vertical cliff cutting across the river water!)
+        var zStartS = zone.startKm * METERS_PER_KM;
+        var zEndS = zone.endKm * METERS_PER_KM;
+        var zSpan = Math.max(1, zEndS - zStartS);
+        var bankProfile = function (f, t) {
+          var u = Math.max(0, Math.min(1, (f.s - zStartS) / zSpan));
+          // Smooth 0..1 water-channel mask: 0 on land approach ends, 1 across middle river span
+          var enterRamp = smoothstep(0.08, 0.24, u);
+          var exitRamp = 1.0 - smoothstep(0.76, 0.92, u);
+          var waterMask = enterRamp * exitRamp;
+          var riverY = t > 0.66 ? (-1.4 + (t - 0.66) * 14.0) : -3.4;
+          var landY = (f.y - 0.55) * Math.max(0, 1 - t * 2.8) + Math.max(-0.2, 0.6 + t * 4.5) * Math.min(1, t * 2.0);
+          return landY * (1 - waterMask) + riverY * waterMask + Math.sin(f.s * 0.025 + t * 4) * 0.45 * (1 - waterMask * 0.8);
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, bankProfile), matPlainsGrass, true);
+        addGeoMesh(buildCurvedTerrainSide(frames, 1, bankProfile), matPlainsGrass, true);
+      }
+
+      // 5E. PAMBAN OPEN-SEA CAUSEWAY BRIDGE (OCEAN ON BOTH SIDES!)
+      else if (zone.type === "sea_bridge") {
+        buildEngineeredBridgeStructure(true);
+
+        // Massive Curved Open-Sea Ocean Surface stretching 420m on BOTH left and right sides!
+        var openSeaRibbon = buildCurvedRibbonGeometry(frames, -420, 420, function (f) { return -f.y - 0.25; }, 22, 0.035, false);
+        addGeoMesh(openSeaRibbon, matSeaWater, false);
+
+        // Ships / fishing trawlers on both sides of the sea bridge!
+        for (var sb = -1; sb <= 1; sb += 2) {
+          var boat = buildCoastalBoat();
+          boat.position.set(midFrame.x + midFrame.rx * (sb * (52 + rand() * 55)), 0.05, midFrame.z + midFrame.rz * (sb * (52 + rand() * 55)));
+          boat.rotation.y = midFrame.rotY + sb * 0.7;
+          chunkGroup.add(boat);
+          chunkBoats.push({ mesh: boat, baseY: 0.05, phase: chunkIdx * 2.1 + sb });
+        }
+      }
+
+      // 5F. MOUNTAIN ROCK TUNNEL (VAULTED ARCH + GLOWING AMBER LIGHTS + TOWERING GRANITE HILLS OVERHEAD!)
+      else if (zone.type === "tunnel") {
+        // Check which frame range in this chunk is inside the enclosed tunnel barrel
+        var barrelFrames = [];
+        for (var bi = 0; bi < frames.length; bi++) {
+          if (frames[bi].inTunnelBarrel) barrelFrames.push(frames[bi]);
+        }
+
+        if (barrelFrames.length >= 2) {
+          // 1. Vaulted Horse-Shoe Tunnel Concrete/Rock Interior Arch (12.6m half-width, 9.2m tall — massive bus clearance!)
+          var archPts = [];
+          var archSegs = 12;
+          for (var ai = 0; ai <= archSegs; ai++) {
+            var ang = Math.PI - (ai / archSegs) * Math.PI; // left floor -> crown -> right floor
+            var ar = Math.cos(ang) * (ROAD_HALF_W + 1.55);
+            var ay = Math.max(-0.1, Math.sin(ang) * 9.6);
+            if (ai === 0) { ar = -(ROAD_HALF_W + 1.55); ay = -0.1; }
+            if (ai === archSegs) { ar = (ROAD_HALF_W + 1.55); ay = -0.1; }
+            archPts.push({ r: ar, y: ay });
+          }
+          addGeoMesh(buildExtrudedProfileGeometry(barrelFrames, archPts, 0.055), matTunnelLining, false);
+
+          // 2. Sculpted Towering Mountain Ridge Massif arching right OVER the tunnel!
+          var hillProfile = [];
+          var hSegs = 10;
+          for (var hi = 0; hi <= hSegs; hi++) {
+            var u = hi / hSegs; // 0 (far left) -> 0.5 (peak over tunnel) -> 1 (far right)
+            var hr = -145 + u * 290;
+            var dome = Math.sin(u * Math.PI);
+            var hy = -2.5 + dome * dome * 34 + (hi % 2 === 0 ? 2.4 : -1.2);
+            // Guarantee mountain roof stays above tunnel vault (y >= 11.2 near center)
+            if (Math.abs(hr) < 16) hy = Math.max(hy, 14.5 + (1 - Math.abs(hr) / 16) * 16);
+            hillProfile.push({ r: hr, y: hy });
+          }
+          addGeoMesh(buildExtrudedProfileGeometry(barrelFrames, hillProfile, 0.025), matMountainRock, false);
+
+          // 3. Glowing Warm Amber Sodium Tunnel Ceiling Luminaires every ~26m!
+          for (var li = 1; li < barrelFrames.length - 1; li += 2) {
+            var lf = barrelFrames[li];
+            for (var ls = -1; ls <= 1; ls += 2) {
+              var lampGeo = new THREE.BoxGeometry(0.65, 0.24, 3.2);
+              disposableGeos.push(lampGeo);
+              var lamp = new THREE.Mesh(lampGeo, matTunnelLight);
+              lamp.position.set(lf.x + lf.rx * (ls * 4.8), lf.y + 8.65, lf.z + lf.rz * (ls * 4.8));
+              lamp.rotation.y = lf.rotY;
+              chunkGroup.add(lamp);
+            }
+          }
+
+          // 4. Concrete Monumental Tunnel Portals at Entrance & Exit!
+          var firstB = barrelFrames[0];
+          var lastB = barrelFrames[barrelFrames.length - 1];
+          if (firstB.tunnelProgress < 0.08) {
+            addTunnelPortal(chunkGroup, disposableGeos, firstB, zone.name, zone.tamil);
+          }
+          if (lastB.tunnelProgress > 0.92) {
+            addTunnelPortal(chunkGroup, disposableGeos, lastB, zone.name + " EXIT", "DAYLIGHT AHEAD • DRIVE SAFE");
+          }
+        }
+
+        // Flanking steep rocky hills outside the barrel on approach/exit
+        var tunnelSideProfile = function (f, t) {
+          var boost = f.inTunnelBarrel ? 26 : 16;
+          return f.y - 0.8 + Math.pow(t, 0.72) * boost + Math.sin(f.s * 0.045 + t * 6) * 2.8;
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, tunnelSideProfile), matMountainRock, false);
+        addGeoMesh(buildCurvedTerrainSide(frames, 1, tunnelSideProfile), matMountainRock, false);
+      }
+
+      // 5G. ECR BAY OF BENGAL / INDIAN OCEAN SEA COAST HIGHWAY!
+      else if (zone.type === "sea_coast" || zone.type === "finish") {
+        // North side (-1): Lush Green Coastal Hills rising gently with palm groves
+        var northCoastProfile = function (f, t) {
+          return f.y - 0.35 + Math.pow(t, 0.85) * 14.5 + Math.sin(f.s * 0.025 + t * 4) * 1.8;
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, northCoastProfile), matHillForest, false);
+
+        // South side (+1): Reinforced Coastal Riprap Sea-Wall dropping onto Golden Sandy Beach & Submerged Seabed!
+        var beachProfile = function (f, t) {
+          if (t < 0.14) return f.y - 0.45 - (t / 0.14) * 1.65;
+          if (t < 0.34) return 0.42 - ((t - 0.14) / 0.20) * 0.75; // Golden dry-to-wet sandy beach sloping to water!
+          return -0.35 - (t - 0.34) * 2.2; // Submerged seabed
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, 1, beachProfile), matBeachSand, false);
+
+        // Vast Shimmering Turquoise Ocean / Sea Plane stretching 480m to the South horizon!
+        var oceanRibbon = buildCurvedRibbonGeometry(frames, ROAD_HALF_W + 22, ROAD_HALF_W + 480, function (f) { return -f.y + 0.05; }, 16, 0.03);
+        addGeoMesh(oceanRibbon, matSeaWater, false);
+
+        // Animated White Rolling Surf Foam Lines hugging the curved beach shore!
+        for (var fi = 0; fi < 2; fi++) {
+          var foamOff = ROAD_HALF_W + 25 + fi * 12;
+          var foamGeo = buildCurvedRibbonGeometry(frames, foamOff, foamOff + 3.8, function (f) { return -f.y + 0.11; }, 1, 0.05);
+          disposableGeos.push(foamGeo);
+          var foamMesh = new THREE.Mesh(foamGeo, matSurfFoam);
+          chunkGroup.add(foamMesh);
+          chunkFoams.push({ mesh: foamMesh, baseX: foamMesh.position.x, baseZ: foamMesh.position.z, nx: midFrame.rx, nz: midFrame.rz, phase: chunkIdx * 0.8 + fi * 2.2 });
+        }
+
+        // Moored Tamil Nadu Coastal Fishing Boat gently bobbing on the sea waves!
+        if (chunkIdx % 2 === 0) {
+          var seaBoat = buildCoastalBoat();
+          var bDist = ROAD_HALF_W + 58 + rand() * 48;
+          seaBoat.position.set(midFrame.x + midFrame.rx * bDist, 0.22, midFrame.z + midFrame.rz * bDist);
+          seaBoat.rotation.y = midFrame.rotY + 0.65;
+          chunkGroup.add(seaBoat);
+          chunkBoats.push({ mesh: seaBoat, baseY: 0.22, phase: chunkIdx * 1.3 });
+        }
+
+        // Iconic Red-and-White Striped Coastal Lighthouse every ~6 KM along sea stretches!
+        if (chunkIdx % 3 === 1) {
+          var lh = buildCoastalLighthouse();
+          lh.position.set(midFrame.x + midFrame.rx * (ROAD_HALF_W + 17), 0.5, midFrame.z + midFrame.rz * (ROAD_HALF_W + 17));
+          chunkGroup.add(lh);
+        }
+      }
+
+      // 5H. DENSE TROPICAL FOREST / SCENIC HILLS / GATEWAY TERRAIN
+      else {
+        var isForest = (zone.type === "forest");
+        var hillHeight = isForest ? 18.5 : (zone.type === "hills_bend" ? 22.0 : 9.5);
+        var terrMat = isForest ? matHillForest : matPlainsGrass;
+        var greenProfile = function (f, t, latDist, sign) {
+          var h = Math.pow(t, 0.85) * hillHeight;
+          var wave = Math.sin(f.s * 0.022 + sign * 1.4 + t * 5) * (isForest ? 2.6 : 1.6);
+          return f.y - 0.35 + h + wave * t;
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, greenProfile), terrMat, false);
+        addGeoMesh(buildCurvedTerrainSide(frames, 1, greenProfile), terrMat, false);
+      }
+
+      // 5I. GPU-INSTANCED ROADSIDE TREES, DENSE FOREST CANOPY & COCONUT PALMS
+      if (zone.type !== "sea_bridge") {
+        var treeList = [];
+        var palmList = [];
+        var boulderList = [];
+        var isDenseForest = (zone.type === "forest");
+        var isCoast = (zone.type === "sea_coast" || zone.type === "finish");
+        var stepInc = isDenseForest ? 1 : 2;
+        var rowsPerSide = isDenseForest ? (isMobile ? 3 : 4) : (isMobile ? 1 : 2);
+
+        for (var ti = 0; ti < steps; ti += stepInc) {
+          var tf = frames[ti];
+          if (tf.inTunnelBarrel || tf.overRiverWater) continue;
+
+          for (var side = -1; side <= 1; side += 2) {
+            // On sea coast, South side (+1) has iconic beach coconut palms along the shore only!
+            if (isCoast && side === 1) {
+              if (ti % 2 === 0) {
+                var palmLat = ROAD_HALF_W + 7.5 + rand() * 8.0;
+                palmList.push({
+                  x: tf.x + tf.rx * palmLat,
+                  y: Math.max(0.35, tf.y - 1.25),
+                  z: tf.z + tf.rz * palmLat,
+                  s: 0.92 + rand() * 0.42,
+                  r: rand() * Math.PI * 2
+                });
+              }
+              continue;
+            }
+
+            for (var rIdx = 0; rIdx < rowsPerSide; rIdx++) {
+              var lat = ROAD_HALF_W + 5.5 + rIdx * (isDenseForest ? 10.5 : 14.0) + rand() * 6.5;
+              var latT = Math.min(1, (lat - ROAD_HALF_W) / 165);
+              var estY = tf.y - 0.25 + Math.pow(latT, 0.85) * (isDenseForest ? 16 : 12);
+              var px = tf.x + tf.rx * (side * lat) + (rand() - 0.5) * 4.5;
+              var pz = tf.z + tf.rz * (side * lat) + (rand() - 0.5) * 4.5;
+              var sc = (isDenseForest ? 0.95 : 0.82) + rand() * 0.65;
+
+              if (isCoast || rand() < (isDenseForest ? 0.24 : 0.44)) {
+                palmList.push({ x: px, y: estY, z: pz, s: sc, r: rand() * Math.PI * 2 });
+              } else {
+                treeList.push({ x: px, y: estY, z: pz, s: sc, r: rand() * Math.PI * 2 });
+              }
+            }
+            if ((isDenseForest || zone.type === "tunnel" || zone.type === "hills_bend") && rand() < 0.35) {
+              var bLat = ROAD_HALF_W + 4.8 + rand() * 14;
+              boulderList.push({
+                x: tf.x + tf.rx * (side * bLat),
+                y: tf.y + 0.4,
+                z: tf.z + tf.rz * (side * bLat),
+                s: 0.65 + rand() * 1.35,
+                r: rand() * Math.PI * 2
+              });
+            }
+          }
+        }
+
+        if (treeList.length > 0) {
+          var tCount = treeList.length;
+          var tTrunk = new THREE.InstancedMesh(geoTreeTrunk, matBark, tCount);
+          var tCrown1 = new THREE.InstancedMesh(geoTreeCrown1, matTreeCrown1, tCount);
+          var tCrown2 = useOrganicNature ? null : new THREE.InstancedMesh(geoTreeCrown2, matTreeCrown2, tCount);
+          var foliageTints = [0xe4edd4, 0xd4e4c2, 0xc7dab4, 0xebf0d2, 0xcfdcc0];
+          for (var j = 0; j < tCount; j++) {
+            var tp = treeList[j];
+            if (useOrganicNature) {
+              var sy = tp.s * (0.92 + (j % 4) * 0.07);
+              dummy.position.set(tp.x, tp.y - 0.15, tp.z);
+              dummy.rotation.set(0, tp.r, 0);
+              dummy.scale.set(tp.s, sy, tp.s);
+              dummy.updateMatrix();
+              tTrunk.setMatrixAt(j, dummy.matrix);
+              tCrown1.setMatrixAt(j, dummy.matrix);
+              tempColor.setHex(foliageTints[j % foliageTints.length]);
+              tCrown1.setColorAt(j, tempColor);
+            } else {
+              dummy.position.set(tp.x, tp.y + 2.6 * tp.s, tp.z);
+              dummy.rotation.set(0, tp.r, 0);
+              dummy.scale.set(tp.s, tp.s, tp.s);
+              dummy.updateMatrix();
+              tTrunk.setMatrixAt(j, dummy.matrix);
+
+              dummy.position.set(tp.x, tp.y + 6.3 * tp.s, tp.z);
+              dummy.scale.set(tp.s * 1.18, tp.s * 0.86, tp.s * 1.18);
+              dummy.updateMatrix();
+              tCrown1.setMatrixAt(j, dummy.matrix);
+
+              dummy.position.set(tp.x + 0.8 * tp.s, tp.y + 7.9 * tp.s, tp.z - 0.6 * tp.s);
+              dummy.scale.set(tp.s * 0.94, tp.s * 0.78, tp.s * 0.94);
+              dummy.updateMatrix();
+              tCrown2.setMatrixAt(j, dummy.matrix);
+
+              tempColor.setHSL(0.35 + (j % 5) * 0.014, 0.56, 0.24 + (j % 4) * 0.035);
+              tCrown1.setColorAt(j, tempColor);
+            }
+          }
+          tTrunk.instanceMatrix.needsUpdate = true;
+          tCrown1.instanceMatrix.needsUpdate = true;
+          if (tCrown1.instanceColor) tCrown1.instanceColor.needsUpdate = true;
+          tTrunk.frustumCulled = false;
+          tCrown1.frustumCulled = false;
+          chunkGroup.add(tTrunk, tCrown1);
+          if (tCrown2) {
+            tCrown2.instanceMatrix.needsUpdate = true;
+            tCrown2.frustumCulled = false;
+            chunkGroup.add(tCrown2);
+          }
+        }
+
+        if (palmList.length > 0) {
+          var pCount = palmList.length;
+          var pTrunk = new THREE.InstancedMesh(geoPalmTrunk, matPalmBark, pCount);
+          var pHead = new THREE.InstancedMesh(geoPalmHead, matPalmLeaf, pCount);
+          var pTop = useOrganicNature ? null : new THREE.InstancedMesh(geoPalmTop, matTreeCrown2, pCount);
+          for (var jp = 0; jp < pCount; jp++) {
+            var pp = palmList[jp];
+            if (useOrganicNature) {
+              var psy = pp.s * (0.94 + (jp % 4) * 0.06);
+              dummy.position.set(pp.x, pp.y - 0.15, pp.z);
+              dummy.rotation.set(0, pp.r, 0);
+              dummy.scale.set(pp.s, psy, pp.s);
+              dummy.updateMatrix();
+              pTrunk.setMatrixAt(jp, dummy.matrix);
+              pHead.setMatrixAt(jp, dummy.matrix);
+            } else {
+              dummy.position.set(pp.x, pp.y + 5.5 * pp.s, pp.z);
+              dummy.rotation.set(0.06, pp.r, 0.05);
+              dummy.scale.set(pp.s, pp.s, pp.s);
+              dummy.updateMatrix();
+              pTrunk.setMatrixAt(jp, dummy.matrix);
+
+              dummy.position.set(pp.x + 0.38 * pp.s, pp.y + 10.9 * pp.s, pp.z + 0.28 * pp.s);
+              dummy.rotation.set(Math.PI, pp.r, 0);
+              dummy.scale.set(pp.s, pp.s, pp.s);
+              dummy.updateMatrix();
+              pHead.setMatrixAt(jp, dummy.matrix);
+
+              dummy.position.set(pp.x + 0.38 * pp.s, pp.y + 11.7 * pp.s, pp.z + 0.28 * pp.s);
+              dummy.rotation.set(0, pp.r + 0.5, 0);
+              dummy.scale.set(pp.s, pp.s, pp.s);
+              dummy.updateMatrix();
+              pTop.setMatrixAt(jp, dummy.matrix);
+            }
+          }
+          pTrunk.instanceMatrix.needsUpdate = true;
+          pHead.instanceMatrix.needsUpdate = true;
+          pTrunk.frustumCulled = false;
+          pHead.frustumCulled = false;
+          chunkGroup.add(pTrunk, pHead);
+          if (pTop) {
+            pTop.instanceMatrix.needsUpdate = true;
+            pTop.frustumCulled = false;
+            chunkGroup.add(pTop);
+          }
+        }
+
+        if (boulderList.length > 0) {
+          var bInst = new THREE.InstancedMesh(geoBoulder, matMountainRock, boulderList.length);
+          for (var jb = 0; jb < boulderList.length; jb++) {
+            var bp = boulderList[jb];
+            dummy.position.set(bp.x, bp.y, bp.z);
+            dummy.rotation.set(bp.r, bp.r * 0.7, 0);
+            dummy.scale.set(bp.s * 1.25, bp.s * 0.72, bp.s);
+            dummy.updateMatrix();
+            bInst.setMatrixAt(jb, dummy.matrix);
+          }
+          bInst.instanceMatrix.needsUpdate = true;
+          bInst.frustumCulled = false;
+          chunkGroup.add(bInst);
+        }
+      }
+
+      // 5J. MEDIAN HIGHWAY COBRA-HEAD STREETLIGHTS (Every 50m, skipped inside rock tunnels!)
+      var lampFrames = [];
+      for (var lmi = 2; lmi < steps; lmi += 5) {
+        if (!frames[lmi].inTunnelBarrel) lampFrames.push(frames[lmi]);
+      }
+      if (lampFrames.length > 0) {
+        var lCount = lampFrames.length;
+        var lPoles = new THREE.InstancedMesh(geoLampPole, matPole, lCount);
+        var lArms = new THREE.InstancedMesh(geoLampArm, matPole, lCount);
+        var lHead1 = new THREE.InstancedMesh(geoLampHead, matLampGlow, lCount);
+        var lHead2 = new THREE.InstancedMesh(geoLampHead, matLampGlow, lCount);
+        for (var li2 = 0; li2 < lCount; li2++) {
+          var lf2 = lampFrames[li2];
+          dummy.position.set(lf2.x, lf2.y + 5.3, lf2.z);
+          dummy.rotation.set(0, lf2.rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          lPoles.setMatrixAt(li2, dummy.matrix);
+
+          dummy.position.set(lf2.x, lf2.y + 10.6, lf2.z);
+          dummy.rotation.set(0, lf2.rotY + Math.PI * 0.5, 0);
+          dummy.updateMatrix();
+          lArms.setMatrixAt(li2, dummy.matrix);
+
+          dummy.position.set(lf2.x + lf2.rx * 2.1, lf2.y + 10.46, lf2.z + lf2.rz * 2.1);
+          dummy.updateMatrix();
+          lHead1.setMatrixAt(li2, dummy.matrix);
+
+          dummy.position.set(lf2.x - lf2.rx * 2.1, lf2.y + 10.46, lf2.z - lf2.rz * 2.1);
+          dummy.updateMatrix();
+          lHead2.setMatrixAt(li2, dummy.matrix);
+        }
+        lPoles.instanceMatrix.needsUpdate = true;
+        lArms.instanceMatrix.needsUpdate = true;
+        lHead1.instanceMatrix.needsUpdate = true;
+        lHead2.instanceMatrix.needsUpdate = true;
+        lPoles.frustumCulled = false;
+        lArms.frustumCulled = false;
+        lHead1.frustumCulled = false;
+        lHead2.frustumCulled = false;
+        chunkGroup.add(lPoles, lArms, lHead1, lHead2);
+      }
+
+      // 5K. REFLECTIVE YELLOW/BLACK CHEVRON BEND SIGNS ON OUTER CURVE OF REAL BENDS!
+      var chevFrames = [];
+      for (var ci2 = 1; ci2 < steps; ci2 += 3) {
+        var cf = frames[ci2];
+        if (cf.inTunnelBarrel) continue;
+        if (Math.abs(cf.curvature) > 0.0014) {
+          // Outer side of the bend is opposite the curvature sign
+          var outerSide = cf.curvature > 0 ? -1 : 1;
+          chevFrames.push({ f: cf, side: outerSide });
+        }
+      }
+      if (chevFrames.length > 0) {
+        var chP = new THREE.InstancedMesh(geoChevPost, matPole, chevFrames.length);
+        var chB = new THREE.InstancedMesh(geoChevBoard, matChevron, chevFrames.length);
+        for (var cj = 0; cj < chevFrames.length; cj++) {
+          var cItem = chevFrames[cj];
+          var cff = cItem.f;
+          var cx = cff.x + cff.rx * (cItem.side * (ROAD_HALF_W + 1.55));
+          var cz = cff.z + cff.rz * (cItem.side * (ROAD_HALF_W + 1.55));
+          dummy.position.set(cx, cff.y + 1.1, cz);
+          dummy.rotation.set(0, cff.rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          chP.setMatrixAt(cj, dummy.matrix);
+
+          dummy.position.set(cx, cff.y + 2.35, cz);
+          dummy.rotation.set(0, cff.rotY + Math.PI * 0.5, 0);
+          dummy.updateMatrix();
+          chB.setMatrixAt(cj, dummy.matrix);
+        }
+        chP.instanceMatrix.needsUpdate = true;
+        chB.instanceMatrix.needsUpdate = true;
+        chP.frustumCulled = false;
+        chB.frustumCulled = false;
+        chunkGroup.add(chP, chB);
+      }
+
+      // 5L. AUTHENTIC TAMIL NADU YELLOW-TOP KILOMETER MILESTONE STONES (Every 1 KM = 100m!)
+      for (var kmOff = 0; kmOff < 2; kmOff++) {
+        var kmNum = chunkIdx * 2 + kmOff;
+        if (kmNum < 1 || kmNum > TOTAL_KM) continue;
+        var kmFrame = frames[kmOff === 0 ? 0 : Math.floor(steps * 0.5)];
+        if (kmFrame.inTunnelBarrel) continue;
+        var stGeo = new THREE.BoxGeometry(0.42, 1.55, 1.15);
+        disposableGeos.push(stGeo);
+        var stoneMat = new THREE.MeshStandardMaterial({ map: makeKmStoneTex(kmNum), roughness: 0.65 });
+        var stMesh = new THREE.Mesh(stGeo, stoneMat);
+        stMesh.position.set(
+          kmFrame.x + kmFrame.rx * (ROAD_HALF_W + 1.65),
+          kmFrame.y + 0.78,
+          kmFrame.z + kmFrame.rz * (ROAD_HALF_W + 1.65)
+        );
+        stMesh.rotation.y = kmFrame.rotY + Math.PI * 0.5;
+        chunkGroup.add(stMesh);
+      }
+
+      // 5M. MONUMENTAL GREEN NHAI OVERHEAD SIGN GANTRIES AT EVERY ZONE START & KM 0 / KM 500!
+      if (chunkIdx === 0) {
+        addHighwayGantryAtFrame(
+          chunkGroup, disposableGeos, frames[2],
+          "#065f46", "#facc15",
+          "சென்னை 500 கி.மீ விரைவுச்சாலை • CHENNAI 500 KM START",
+          "BENDS • RIVER BRIDGES • MOUNTAIN TUNNELS • FOREST • BAY OF BENGAL SEA"
+        );
+      } else {
+        // Place a clean zone entrance gantry whenever a new scenic zone begins inside this chunk!
+        for (var zi = 0; zi < FEATURE_ZONES.length; zi++) {
+          var fz = FEATURE_ZONES[zi];
+          var zStartS = fz.startKm * METERS_PER_KM;
+          if (zStartS >= s0 && zStartS < s1 && fz.startKm > 0.5) {
+            var gf = sampleRoad(Math.min(s1 - 10, zStartS + 18));
+            if (!gf.inTunnelBarrel) {
+              var gBg = fz.type === "sea_coast" || fz.type === "sea_bridge" ? "#0369a1"
+                : (fz.type === "tunnel" ? "#9a3412"
+                  : (fz.type === "finish" ? "#b45309" : "#065f46"));
+              addHighwayGantryAtFrame(
+                chunkGroup, disposableGeos, gf,
+                gBg, "#facc15",
+                "KM " + Math.round(fz.startKm) + " • " + fz.name.toUpperCase(),
+                fz.tamil + "  |  " + fz.sub
+              );
+            }
+          }
+        }
+      }
+
+      // KM 500 Grand Finish Arch & Coastal Victory Turnaround Plaza!
+      if (chunkIdx === TOTAL_CHUNKS - 1) {
+        addHighwayGantryAtFrame(
+          chunkGroup, disposableGeos, frames[steps - 3],
+          "#b45309", "#fef08a",
+          "KM 500 • CHENNAI TO CAPE COMORIN COMPLETE!",
+          "500 KM SCENIC EXPRESSWAY • INDIAN OCEAN TERMINUS"
+        );
+      }
+
+      // 5N. ICONIC TAMIL NADU HERO LANDMARKS & LIVING ROADSIDE VILLAGES!
+      var heroKey = HERO_LANDMARK_CHUNKS[chunkIdx] || null;
+      if (heroKey) {
+        buildTamilNaduHeroLandmark(
+          heroKey, chunkGroup, disposableGeos, frames, midFrame,
+          chunkMists, chunkRotors, chunkGates
+        );
+      } else if (
+        chunkIdx > 0 &&
+        chunkIdx < TOTAL_CHUNKS - 2 &&
+        zone.type !== "river_bridge" &&
+        zone.type !== "sea_bridge" &&
+        zone.type !== "tunnel" &&
+        chunkIdx % 2 === 1
+      ) {
+        // Living Tamil Nadu Village / Town settlement between every city (never empty space!)
+        buildRoadsideTamilVillage(chunkGroup, disposableGeos, frames, chunkIdx, zone, rand);
+      }
+
+      rootGroup.add(chunkGroup);
+      for (var cf2 = 0; cf2 < chunkFoams.length; cf2++) animatedFoamStrips.push(chunkFoams[cf2]);
+      for (var cb2 = 0; cb2 < chunkBoats.length; cb2++) animatedSeaBoats.push(chunkBoats[cb2]);
+      for (var cm2 = 0; cm2 < chunkMists.length; cm2++) animatedMistClouds.push(chunkMists[cm2]);
+      for (var cr2 = 0; cr2 < chunkRotors.length; cr2++) animatedHeliRotors.push(chunkRotors[cr2]);
+      for (var cg2 = 0; cg2 < chunkGates.length; cg2++) animatedHqGates.push(chunkGates[cg2]);
+
+      return {
+        index: chunkIdx,
+        group: chunkGroup,
+        geos: disposableGeos,
+        foams: chunkFoams,
+        boats: chunkBoats,
+        mists: chunkMists,
+        rotors: chunkRotors,
+        gates: chunkGates
+      };
+    }
+
+    // ==========================================================================
+    // 5N-1. LIVING TAMIL NADU ROADSIDE VILLAGES, TEA SHOPS, PADDY FIELDS & FUEL
+    // ==========================================================================
+    function buildRoadsideTamilVillage(parent, geoList, frames, chunkIdx, zone, rand) {
+      var midF = frames[Math.floor(frames.length * 0.5)];
+      if (!midF || midF.inTunnelBarrel || midF.overRiverWater) return;
+      // On sea coast, place village strictly on North landward side (-1); inland alternates nicely
+      var vSide = (zone.type === "sea_coast" || zone.type === "finish") ? -1 : ((chunkIdx % 4 === 1) ? -1 : 1);
+      var vInfo = VILLAGE_NAMES[chunkIdx % VILLAGE_NAMES.length];
+
+      var vGrp = new THREE.Group();
+      var baseLat = ROAD_HALF_W + 24;
+      var baseY = midF.y + 0.25;
+      vGrp.position.set(midF.x + midF.rx * (vSide * baseLat), baseY, midF.z + midF.rz * (vSide * baseLat));
+      vGrp.rotation.y = midF.rotY + (vSide < 0 ? Math.PI : 0);
+
+      // Leveled warm village earth plinth so houses & tea shop sit cleanly without floating on slopes!
+      var plinthGeo = new THREE.BoxGeometry(44, 3.6, 78);
+      geoList.push(plinthGeo);
+      var plinth = new THREE.Mesh(plinthGeo, matPlainsGrass);
+      plinth.position.set(8, -1.85, 0);
+      vGrp.add(plinth);
+
+      // 1. Bilingual Tamil Nadu Village Name Welcome Arch/Signboard facing highway
+      var boardGeo = new THREE.BoxGeometry(0.32, 2.3, 6.2);
+      var postGeo = new THREE.CylinderGeometry(0.14, 0.16, 4.2, 6);
+      geoList.push(boardGeo, postGeo);
+      var vSignMat = new THREE.MeshBasicMaterial({ map: makeSmallBoardTex("#065f46", "#ffffff", vInfo.en.toUpperCase(), vInfo.ta) });
+      var vSign = new THREE.Mesh(boardGeo, vSignMat);
+      vSign.position.set(-10.5, 3.4, -26);
+      var p1 = new THREE.Mesh(postGeo, matPole); p1.position.set(-10.5, 2.0, -28.4);
+      var p2 = new THREE.Mesh(postGeo, matPole); p2.position.set(-10.5, 2.0, -23.6);
+      vGrp.add(vSign, p1, p2);
+
+      // 2. Authentic Tamil Nadu Roadside Tea Shop ("TEA • BUN • VADA")
+      var shopWallGeo = new THREE.BoxGeometry(5.2, 3.2, 6.8);
+      var awningGeo = new THREE.BoxGeometry(2.6, 0.18, 7.4);
+      var shopSignGeo = new THREE.PlaneGeometry(5.6, 1.35);
+      geoList.push(shopWallGeo, awningGeo, shopSignGeo);
+      var shopWall = new THREE.Mesh(shopWallGeo, matVillageWalls[0]);
+      shopWall.position.set(-4.5, 1.6, -15);
+      var awning = new THREE.Mesh(awningGeo, matPetrolBlue);
+      awning.position.set(-7.8, 2.75, -15);
+      awning.rotation.z = 0.25;
+      var shopSign = new THREE.Mesh(shopSignGeo, matTeaShopSign);
+      shopSign.position.set(-7.15, 3.35, -15);
+      shopSign.rotation.y = -Math.PI / 2;
+      var shopGlow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.35, 3.8), matWarmWindow);
+      shopGlow.position.set(-7.15, 1.5, -15);
+      geoList.push(shopGlow.geometry);
+      vGrp.add(shopWall, awning, shopSign, shopGlow);
+
+      // 3. Village Bus Stop Shelter with Yellow-Blue Roof
+      var shelterRoofGeo = new THREE.BoxGeometry(3.2, 0.26, 6.4);
+      var shelterBackGeo = new THREE.BoxGeometry(0.22, 2.6, 6.2);
+      geoList.push(shelterRoofGeo, shelterBackGeo);
+      var sRoof = new THREE.Mesh(shelterRoofGeo, matGoldEmblem);
+      sRoof.position.set(-8.6, 2.85, -3);
+      var sBack = new THREE.Mesh(shelterBackGeo, matPetrolBlue);
+      sBack.position.set(-7.2, 1.4, -3);
+      vGrp.add(sRoof, sBack);
+
+      // 4. Cluster of Traditional Odu Veedu (Terracotta Roof) & Modern Pastel Tamil Houses
+      var houseCoords = [
+        { x: 4, z: -24, tiled: true, col: 0 },
+        { x: 14, z: -14, tiled: false, col: 1 },
+        { x: 4, z: -5, tiled: true, col: 2 },
+        { x: 15, z: 6, tiled: true, col: 3 },
+        { x: 4, z: 16, tiled: false, col: 4 }
+      ];
+      for (var hi = 0; hi < houseCoords.length; hi++) {
+        var hc = houseCoords[hi];
+        var wall = new THREE.Mesh(geoHouseWall, matVillageWalls[(hc.col + chunkIdx) % matVillageWalls.length]);
+        wall.position.set(hc.x, 1.8, hc.z);
+        vGrp.add(wall);
+        if (hc.tiled) {
+          var roof = new THREE.Mesh(geoHouseRoof, matTerracottaRoof);
+          roof.position.set(hc.x, 4.65, hc.z);
+          roof.rotation.y = Math.PI * 0.25;
+          vGrp.add(roof);
+        } else {
+          // Flat Tamil concrete terrace with parapet wall
+          var paraGeo = new THREE.BoxGeometry(7.1, 0.65, 5.9);
+          geoList.push(paraGeo);
+          var para = new THREE.Mesh(paraGeo, matConcrete);
+          para.position.set(hc.x, 3.85, hc.z);
+          vGrp.add(para);
+        }
+        var winGeo = new THREE.BoxGeometry(0.14, 1.0, 1.4);
+        geoList.push(winGeo);
+        var winM = new THREE.Mesh(winGeo, matWarmWindow);
+        winM.position.set(hc.x - 3.42, 1.9, hc.z);
+        vGrp.add(winM);
+      }
+
+      // 5. Village Sacred Landmark (rotates Temple -> Church -> Mosque across Tamil Nadu!)
+      var faithKind = chunkIdx % 3;
+      if (faithKind === 0) {
+        // Traditional Tamil Village Temple with red-white striped compound wall & colorful gopuram!
+        var tWallGeo = new THREE.BoxGeometry(9.6, 2.2, 9.6);
+        var tTier1 = new THREE.BoxGeometry(4.4, 2.4, 4.4);
+        var tTier2 = new THREE.BoxGeometry(3.2, 2.1, 3.2);
+        var tTier3 = new THREE.ConeGeometry(2.1, 2.8, 4);
+        geoList.push(tWallGeo, tTier1, tTier2, tTier3);
+        var tw = new THREE.Mesh(tWallGeo, matTempleStripe); tw.position.set(5, 1.1, 29);
+        var g1 = new THREE.Mesh(tTier1, matGraniteTemple); g1.position.set(5, 3.4, 29);
+        var g2 = new THREE.Mesh(tTier2, matRedStripe); g2.position.set(5, 5.6, 29);
+        var g3 = new THREE.Mesh(tTier3, matGoldEmblem); g3.position.set(5, 8.0, 29); g3.rotation.y = Math.PI * 0.25;
+        vGrp.add(tw, g1, g2, g3);
+      } else if (faithKind === 1) {
+        // White Village Church with Bell Tower & Golden Cross
+        var cBody = new THREE.BoxGeometry(6.8, 4.4, 9.2);
+        var cSpire = new THREE.ConeGeometry(1.7, 5.8, 6);
+        geoList.push(cBody, cSpire);
+        var cb = new THREE.Mesh(cBody, matWhiteTower); cb.position.set(5, 2.2, 29);
+        var cs = new THREE.Mesh(cSpire, matWhiteTower); cs.position.set(2.4, 7.2, 29);
+        vGrp.add(cb, cs);
+      } else {
+        // Village Mosque with White Dome & Twin Minarets
+        var mBody = new THREE.BoxGeometry(8.2, 4.0, 8.2);
+        var mDome = new THREE.SphereGeometry(2.6, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        var mMin = new THREE.CylinderGeometry(0.45, 0.55, 8.5, 8);
+        geoList.push(mBody, mDome, mMin);
+        var mb = new THREE.Mesh(mBody, matWhiteTower); mb.position.set(5, 2.0, 29);
+        var md = new THREE.Mesh(mDome, matTreeCrown2); md.position.set(5, 4.0, 29);
+        var mn1 = new THREE.Mesh(mMin, matWhiteTower); mn1.position.set(1.2, 4.2, 25.2);
+        var mn2 = new THREE.Mesh(mMin, matWhiteTower); mn2.position.set(1.2, 4.2, 32.8);
+        vGrp.add(mb, md, mn1, mn2);
+      }
+
+      // 6. Lush Green Terraced Rice Paddy Field & Grazing Kangayam Cows adjacent to village!
+      var paddyGeo = new THREE.PlaneGeometry(34, 46);
+      paddyGeo.rotateX(-Math.PI / 2);
+      geoList.push(paddyGeo);
+      var paddy = new THREE.Mesh(paddyGeo, matPaddyField);
+      paddy.position.set(28, 0.12, 8);
+      vGrp.add(paddy);
+
+      for (var cw = 0; cw < 3; cw++) {
+        var cowBody = new THREE.Mesh(geoCowBody, matWhiteTower);
+        var cx = 14 + cw * 4.5 + (rand() - 0.5) * 2;
+        var cz = -20 + cw * 6;
+        cowBody.position.set(cx, 0.72, cz);
+        cowBody.rotation.y = rand() * Math.PI * 2;
+        var cowHead = new THREE.Mesh(geoCowHead, matWhiteTower);
+        cowHead.position.set(cx + 0.85, 0.96, cz);
+        vGrp.add(cowBody, cowHead);
+      }
+
+      // 7. Highway Petrol Bunk (IndianOil / HP style Canopy) every 5th village!
+      if (chunkIdx % 10 === 5) {
+        var canGeo = new THREE.BoxGeometry(10.5, 0.9, 13.5);
+        var colG = new THREE.CylinderGeometry(0.32, 0.36, 5.2, 8);
+        var pumpG = new THREE.BoxGeometry(0.9, 1.85, 0.7);
+        var pSignG = new THREE.PlaneGeometry(11.8, 1.4);
+        geoList.push(canGeo, colG, pumpG, pSignG);
+        var canopy = new THREE.Mesh(canGeo, matPetrolOrange);
+        canopy.position.set(-4, 5.4, 14);
+        var fSign = new THREE.Mesh(pSignG, matPetrolSign);
+        fSign.position.set(-9.3, 5.45, 14);
+        fSign.rotation.y = -Math.PI / 2;
+        vGrp.add(canopy, fSign);
+        for (var pc = -1; pc <= 1; pc += 2) {
+          var col = new THREE.Mesh(colG, matWhiteTower);
+          col.position.set(-4, 2.6, 14 + pc * 4.2);
+          var pump = new THREE.Mesh(pumpG, matPetrolBlue);
+          pump.position.set(-4, 0.95, 14 + pc * 2.1);
+          vGrp.add(col, pump);
+        }
+      }
+
+      parent.add(vGrp);
+    }
+
+    // ==========================================================================
+    // 5N-2. ICONIC REAL TAMIL NADU HERO LANDMARKS & SHERU BHAI CENTRAL HQ
+    // ==========================================================================
+    function buildTamilNaduHeroLandmark(heroKey, parent, geoList, frames, midF, chunkMists, chunkRotors, chunkGates) {
+      if (!midF) return;
+
+      // Helper to add disposable box/cylinder/cone cleanly to a group
+      function mkBox(grp, w, h, d, mat, x, y, z, ry) {
+        var g = new THREE.BoxGeometry(w, h, d);
+        geoList.push(g);
+        var m = new THREE.Mesh(g, mat);
+        m.position.set(x, y, z);
+        if (ry) m.rotation.y = ry;
+        grp.add(m);
+        return m;
+      }
+      function mkCyl(grp, rt, rb, h, segs, mat, x, y, z) {
+        var g = new THREE.CylinderGeometry(rt, rb, h, segs);
+        geoList.push(g);
+        var m = new THREE.Mesh(g, mat);
+        m.position.set(x, y, z);
+        grp.add(m);
+        return m;
+      }
+
+      // ----------------------------------------------------------------------
+      // A. MAHABALIPURAM SHORE TEMPLE + KRISHNA'S BUTTER BALL (Chunk 4, KM 9)
+      // ----------------------------------------------------------------------
+      if (heroKey === "mahabalipuram") {
+        // 1. Shore Temple perched on the Golden Beach overlooking Bay of Bengal (+South side!)
+        var stGrp = new THREE.Group();
+        var stLat = ROAD_HALF_W + 24;
+        stGrp.position.set(midF.x + midF.rx * stLat, 0.2, midF.z + midF.rz * stLat);
+        stGrp.rotation.y = midF.rotY;
+        // Granite courtyard plinth & compound wall
+        mkBox(stGrp, 24, 2.2, 32, matGraniteDark, 0, 1.1, 0);
+        // Tall 5-tier Pallava East Shore Vimana Tower
+        for (var t = 0; t < 5; t++) {
+          var s = 9.2 - t * 1.45;
+          mkBox(stGrp, s, 2.6, s, matGraniteTemple, 1.5, 3.5 + t * 2.5, 4);
+        }
+        mkCyl(stGrp, 0.3, 1.6, 2.8, 8, matGraniteTemple, 1.5, 16.8, 4);
+        // Smaller twin West Vimana Tower
+        for (var t2 = 0; t2 < 4; t2++) {
+          var s2 = 6.6 - t2 * 1.25;
+          mkBox(stGrp, s2, 2.1, s2, matGraniteTemple, -2.5, 3.2 + t2 * 2.0, -7);
+        }
+        mkCyl(stGrp, 0.25, 1.2, 2.2, 8, matGraniteTemple, -2.5, 11.8, -7);
+        // Landmark sign facing highway
+        var stSignGeo = new THREE.PlaneGeometry(11, 2.8);
+        geoList.push(stSignGeo);
+        var stSign = new THREE.Mesh(stSignGeo, new THREE.MeshBasicMaterial({ map: makeSmallBoardTex("#78350f", "#fef08a", "MAHABALIPURAM SHORE TEMPLE", "மாமல்லபுரம் கடற்கரை கோவில் • UNESCO") }));
+        stSign.position.set(-11.5, 4.6, 0);
+        stSign.rotation.y = -Math.PI / 2;
+        stGrp.add(stSign);
+        parent.add(stGrp);
+
+        // 2. Krishna's Butter Ball (Giant balanced granite boulder on North rocky hill!)
+        var kbGrp = new THREE.Group();
+        var kbLat = -(ROAD_HALF_W + 22);
+        kbGrp.position.set(midF.x + midF.rx * kbLat, midF.y + 1.2, midF.z + midF.rz * kbLat);
+        var slopeRockGeo = new THREE.CylinderGeometry(7.5, 12.5, 5.5, 8);
+        var butterGeo = new THREE.DodecahedronGeometry(4.4, 2);
+        geoList.push(slopeRockGeo, butterGeo);
+        var slopeRock = new THREE.Mesh(slopeRockGeo, matGraniteDark);
+        slopeRock.position.y = 1.8;
+        slopeRock.rotation.z = 0.24;
+        var butterBall = new THREE.Mesh(butterGeo, matGraniteTemple);
+        butterBall.position.set(0.8, 7.6, 0);
+        butterBall.scale.set(1.08, 1.12, 1.0);
+        kbGrp.add(slopeRock, butterBall);
+        parent.add(kbGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // B. GINGEE GRANITE HILL FORT (Chunk 42, KM 85)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "gingee_fort") {
+        var gfGrp = new THREE.Group();
+        var gfLat = -(ROAD_HALF_W + 46);
+        gfGrp.position.set(midF.x + midF.rx * gfLat, midF.y + 12, midF.z + midF.rz * gfLat);
+        gfGrp.rotation.y = midF.rotY;
+        // Towering granite peak base
+        mkCyl(gfGrp, 18, 34, 22, 8, matMountainRock, 0, -6, 0);
+        // Crenellated granite rampart walls & 4 bastions
+        mkBox(gfGrp, 28, 6.5, 36, matGraniteDark, 0, 7.5, 0);
+        [[-14, -18], [14, -18], [-14, 18], [14, 18]].forEach(function (c) {
+          mkCyl(gfGrp, 3.6, 4.2, 10.5, 8, matGraniteDark, c[0], 9.2, c[1]);
+        });
+        // Iconic stepped Kalyana Mahal Watchtower
+        for (var kt = 0; kt < 5; kt++) {
+          var kw = 9.5 - kt * 1.4;
+          mkBox(gfGrp, kw, 3.2, kw, matGraniteTemple, 0, 12.2 + kt * 3.1, 0);
+        }
+        parent.add(gfGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // C. THANJAVUR BRIHADEESWARAR BIG TEMPLE (Chunk 85, KM 171)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "thanjavur") {
+        var tjGrp = new THREE.Group();
+        var tjLat = -(ROAD_HALF_W + 44);
+        tjGrp.position.set(midF.x + midF.rx * tjLat, midF.y + 0.5, midF.z + midF.rz * tjLat);
+        tjGrp.rotation.y = midF.rotY;
+
+        // Lush Cauvery Delta Green Paddy Fields surrounding the Big Temple!
+        var dPaddyGeo = new THREE.PlaneGeometry(115, 130);
+        dPaddyGeo.rotateX(-Math.PI / 2);
+        geoList.push(dPaddyGeo);
+        var dPaddy = new THREE.Mesh(dPaddyGeo, matPaddyField);
+        dPaddy.position.set(0, -0.35, 0);
+        tjGrp.add(dPaddy);
+
+        // Grand Red-and-White Striped Chola Temple Enclosure Courtyard
+        mkBox(tjGrp, 58, 2.2, 74, matGraniteDark, 0, 1.0, 0);
+        mkBox(tjGrp, 58, 4.2, 2.0, matTempleStripe, 0, 3.8, -36);
+        mkBox(tjGrp, 58, 4.2, 2.0, matTempleStripe, 0, 3.8, 36);
+        mkBox(tjGrp, 2.0, 4.2, 72, matTempleStripe, -28, 3.8, 0);
+        mkBox(tjGrp, 2.0, 4.2, 72, matTempleStripe, 28, 3.8, 0);
+
+        // Monumental 11-tier Towering Golden-Granite Vimana (44m Tall Chola Masterpiece!)
+        mkBox(tjGrp, 20, 7.5, 20, matGraniteTemple, -6, 5.8, 0);
+        for (var vt = 0; vt < 10; vt++) {
+          var vw = 18.2 - vt * 1.38;
+          mkBox(tjGrp, vw, 2.85, vw, matGraniteTemple, -6, 10.8 + vt * 2.75, 0);
+        }
+        // Iconic Octagonal Monolith Shikara Dome + Gleaming Golden Kalasam Spire!
+        mkCyl(tjGrp, 4.4, 5.2, 4.6, 8, matGraniteTemple, -6, 40.2, 0);
+        var kalG = new THREE.ConeGeometry(1.3, 4.2, 8);
+        geoList.push(kalG);
+        var kal = new THREE.Mesh(kalG, matGoldEmblem);
+        kal.position.set(-6, 44.4, 0);
+        tjGrp.add(kal);
+
+        // Front Pillared Nandi Mandapam + Sculpted Granite Nandi Statue
+        mkBox(tjGrp, 10, 5.2, 10, matGraniteTemple, 12, 4.4, 0);
+        mkBox(tjGrp, 3.8, 2.6, 5.4, matGraniteDark, 12, 3.2, 0);
+        // Twin Gateway Rajarajan Gopuram facing the highway!
+        for (var gt = 0; gt < 4; gt++) {
+          mkBox(tjGrp, 7.2 - gt * 1.1, 2.8, 13.5 - gt * 1.6, matGraniteTemple, 26, 4.8 + gt * 2.7, 0);
+        }
+
+        // Golden Heritage Signboard facing the expressway
+        var tjSignGeo = new THREE.PlaneGeometry(16, 3.4);
+        geoList.push(tjSignGeo);
+        var tjSign = new THREE.Mesh(tjSignGeo, new THREE.MeshBasicMaterial({ map: makeSmallBoardTex("#7c2d12", "#fef08a", "THANJAVUR BRIHADEESWARAR BIG TEMPLE", "தஞ்சாவூர் பெரிய கோவில் • UNESCO CHOLA HERITAGE") }));
+        tjSign.position.set(30.5, 6.2, 0);
+        tjSign.rotation.y = Math.PI / 2;
+        tjGrp.add(tjSign);
+        parent.add(tjGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // D. TRICHY ROCKFORT HILL TEMPLE & KALLANAI GRAND ANICUT DAM (Chunk 94, KM 189)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "trichy_kallanai") {
+        // 1. Trichy Rockfort Monolith & Summit Ucchi Pillayar Temple on North side (-1)
+        var rfGrp = new THREE.Group();
+        var rfLat = -(ROAD_HALF_W + 58);
+        rfGrp.position.set(midF.x + midF.rx * rfLat, -1.5, midF.z + midF.rz * rfLat);
+        rfGrp.rotation.y = midF.rotY;
+        var rockGeo = new THREE.DodecahedronGeometry(28, 1);
+        geoList.push(rockGeo);
+        var rock = new THREE.Mesh(rockGeo, matMountainRock);
+        rock.scale.set(1.25, 1.38, 1.15);
+        rock.position.y = 18;
+        rfGrp.add(rock);
+        // Summit Temple & Illuminated Golden Gopuram
+        mkBox(rfGrp, 12, 5.5, 12, matWhiteTower, 0, 48.5, 0);
+        mkBox(rfGrp, 12.6, 1.6, 12.6, matTempleStripe, 0, 46.2, 0);
+        var rfTop = new THREE.ConeGeometry(4.4, 7.2, 4);
+        geoList.push(rfTop);
+        var rfSpire = new THREE.Mesh(rfTop, matGoldEmblem);
+        rfSpire.position.set(0, 54.8, 0);
+        rfSpire.rotation.y = Math.PI * 0.25;
+        rfGrp.add(rfSpire);
+        parent.add(rfGrp);
+
+        // 2. MONUMENTAL ENGINEERED KALLANAI (GRAND ANICUT) STONE & CONCRETE SLUICE DAM (+South side of Cauvery!)
+        var damGrp = new THREE.Group();
+        var damLat = ROAD_HALF_W + 46;
+        damGrp.position.set(midF.x + midF.rx * damLat, -0.45, midF.z + midF.rz * damLat);
+        damGrp.rotation.y = midF.rotY;
+
+        // Wide submerged concrete stilling basin & stepped granite foundation apron (prevents floating edges!)
+        mkBox(damGrp, 28, 2.2, 126, matDarkConcrete, 2.5, -0.6, 0);
+        // Massive battered granite masonry gravity dam core + raised crest roadway & concrete parapet walls
+        mkBox(damGrp, 12.4, 8.6, 118, matGraniteDark, 0, 4.1, 0);
+        mkBox(damGrp, 13.6, 1.2, 120, matConcrete, 0, 8.8, 0);
+        mkBox(damGrp, 0.55, 1.15, 118, matConcrete, -6.2, 9.85, 0);
+        mkBox(damGrp, 0.55, 1.15, 118, matConcrete, 6.2, 9.85, 0);
+
+        // Twin Flared Concrete Abutment Wing-Wall Embankments anchoring both dam ends cleanly into the banks!
+        [-61, 61].forEach(function (endZ) {
+          mkBox(damGrp, 24, 11.2, 12, matGraniteTemple, -1.5, 5.2, endZ);
+          mkBox(damGrp, 18, 1.0, 13, matConcrete, -1.5, 10.9, endZ);
+        });
+
+        // Elevated Upstream Emerald Reservoir Water Basin held high behind the dam (-X upstream side!)
+        var resWaterGeo = new THREE.PlaneGeometry(82, 118);
+        geoList.push(resWaterGeo);
+        var resWater = new THREE.Mesh(resWaterGeo, matRiverWater);
+        resWater.rotation.x = -Math.PI / 2;
+        resWater.position.set(-46.5, 6.6, 0);
+        damGrp.add(resWater);
+
+        // Sloped Concrete Spillway Ogee Apron on Downstream (+X) Face
+        var apronGeo = new THREE.BoxGeometry(10.5, 1.4, 112);
+        geoList.push(apronGeo);
+        var apron = new THREE.Mesh(apronGeo, matDarkConcrete);
+        apron.position.set(8.8, 2.7, 0);
+        apron.rotation.z = -0.58;
+        damGrp.add(apron);
+
+        // 8 Arched Masonry Sluice Piers, Steel Radial Crest Gates, Overhead Hoist Gantry Deck & Cascading Water Chutes!
+        for (var si = -4; si <= 4; si++) {
+          var sz = si * 12.6;
+          // Heavy curved granite cutwater sluice pier + hoist tower column
+          mkBox(damGrp, 15.2, 11.4, 2.8, matGraniteTemple, 0.8, 5.5, sz);
+          mkBox(damGrp, 2.4, 4.2, 2.4, matConcrete, 4.2, 12.2, sz);
+          if (si < 4) {
+            var bayZ = sz + 6.3;
+            // Dark painted steel radial sluice shutter gate partially raised
+            mkBox(damGrp, 0.65, 3.8, 9.6, matBearingPad, 4.4, 7.0, bayZ);
+            // Sloped foaming white water spillway cascade rushing down the ogee chute!
+            var spillGeo = new THREE.PlaneGeometry(9.4, 9.8);
+            geoList.push(spillGeo);
+            var spill = new THREE.Mesh(spillGeo, matWaterfall);
+            spill.position.set(8.6, 3.9, bayZ);
+            spill.rotation.y = Math.PI / 2;
+            spill.rotation.x = 0.56;
+            damGrp.add(spill);
+          }
+        }
+        // Continuous Overhead Steel Hoist Gantry Walkway Bridge connecting all dam sluice gate towers
+        mkBox(damGrp, 3.2, 0.65, 108, matBridgeSteel, 4.2, 14.3, 0);
+        mkBox(damGrp, 0.16, 1.1, 108, matGuardrailSteel, 5.7, 15.1, 0);
+        mkBox(damGrp, 0.16, 1.1, 108, matGuardrailSteel, 2.7, 15.1, 0);
+
+        // Crisp Bilingual Granite Dam Nameplate Monument visible from the Cauvery Bridge!
+        var damBoardGeo = new THREE.BoxGeometry(0.65, 3.2, 22.0);
+        geoList.push(damBoardGeo);
+        var damBoard = new THREE.Mesh(damBoardGeo, matGraniteDark);
+        damBoard.position.set(-6.6, 11.4, 0);
+        var damSignFace = new THREE.Mesh(
+          new THREE.PlaneGeometry(21.2, 2.8),
+          new THREE.MeshBasicMaterial({ map: makeSmallBoardTex("#065f46", "#facc15", "KALLANAI GRAND ANICUT DAM", "கல்லணை அணை • CAUVERY RESERVOIR • 2ND CENTURY CHOLA") })
+        );
+        damSignFace.position.set(-6.98, 11.4, 0);
+        damSignFace.rotation.y = -Math.PI / 2;
+        damGrp.add(damBoard, damSignFace);
+
+        // Rising foaming river spray mist along dam stilling basin
+        var sprayGeo = new THREE.BoxGeometry(8.5, 2.4, 104);
+        geoList.push(sprayGeo);
+        var spray = new THREE.Mesh(sprayGeo, matMist);
+        spray.position.set(13.2, 1.1, 0);
+        damGrp.add(spray);
+        chunkMists.push({ mesh: spray, baseY: 1.1, phase: 1.2 });
+        parent.add(damGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // E. VELANKANNI WHITE COASTAL BASILICA (Chunk 100, KM 201)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "velankanni") {
+        var vbGrp = new THREE.Group();
+        var vbLat = -(ROAD_HALF_W + 34);
+        vbGrp.position.set(midF.x + midF.rx * vbLat, midF.y + 0.6, midF.z + midF.rz * vbLat);
+        vbGrp.rotation.y = midF.rotY;
+        mkBox(vbGrp, 28, 1.4, 42, matConcrete, 0, 0.7, 0);
+        // Main gleaming white neo-Gothic Nave
+        mkBox(vbGrp, 16, 13.5, 32, matWhiteTower, 0, 8.1, 0);
+        // Twin Gothic Front Spires
+        [-6.2, 6.2].forEach(function (sx) {
+          mkBox(vbGrp, 4.4, 21, 4.4, matWhiteTower, sx, 11.5, 14);
+          var spG = new THREE.ConeGeometry(2.6, 11.5, 6);
+          geoList.push(spG);
+          var sp = new THREE.Mesh(spG, matWhiteTower);
+          sp.position.set(sx, 27.5, 14);
+          vbGrp.add(sp);
+        });
+        // Central Crossing Dome + Golden Cross
+        var domeG = new THREE.SphereGeometry(5.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        geoList.push(domeG);
+        var dome = new THREE.Mesh(domeG, matWhiteTower);
+        dome.position.set(0, 14.8, -2);
+        mkBox(vbGrp, 0.55, 4.8, 0.55, matGoldEmblem, 0, 21.8, -2);
+        mkBox(vbGrp, 2.6, 0.55, 0.55, matGoldEmblem, 0, 22.8, -2);
+        vbGrp.add(dome);
+        parent.add(vbGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // F. SIRUMALAI & COURTALLAM MULTI-TIER GHAT WATERFALLS (Chunks 116 & 193)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "sirumalai_falls" || heroKey === "courtallam_falls") {
+        var wfGrp = new THREE.Group();
+        var wfLat = -(ROAD_HALF_W + 32);
+        wfGrp.position.set(midF.x + midF.rx * wfLat, midF.y - 0.5, midF.z + midF.rz * wfLat);
+        wfGrp.rotation.y = midF.rotY;
+
+        // Towering Mossy Granite Ghat Cliff Massif behind the waterfall
+        mkBox(wfGrp, 26, 44, 58, matMountainRock, -16, 20, 0);
+        mkBox(wfGrp, 18, 22, 42, matHillForest, -6, 9, -22);
+        mkBox(wfGrp, 18, 22, 42, matHillForest, -6, 9, 22);
+
+        // 3 Cascading Animated White Waterfall Ribbons tumbling down the cliff!
+        var fallsSpec = [
+          { z: -7.5, w: 6.4, h: 36, y: 18.5, x: -2.4 },
+          { z: 0.5,  w: 8.6, h: 40, y: 20.5, x: -2.0 },
+          { z: 9.0,  w: 5.2, h: 32, y: 16.5, x: -2.6 }
+        ];
+        for (var wi = 0; wi < fallsSpec.length; wi++) {
+          var fs = fallsSpec[wi];
+          var wfGeo = new THREE.PlaneGeometry(fs.w, fs.h);
+          geoList.push(wfGeo);
+          var wfMesh = new THREE.Mesh(wfGeo, matWaterfall);
+          wfMesh.position.set(fs.x, fs.y, fs.z);
+          wfMesh.rotation.y = Math.PI / 2;
+          wfMesh.rotation.x = 0.08;
+          wfGrp.add(wfMesh);
+        }
+
+        // Turquoise Plunge Pool & Rising Animated Waterfall Mist Plumes!
+        var poolGeo = new THREE.CylinderGeometry(16, 17, 1.2, 14);
+        geoList.push(poolGeo);
+        var pool = new THREE.Mesh(poolGeo, matPlungePool);
+        pool.position.set(6, 0.2, 0);
+        wfGrp.add(pool);
+
+        for (var mi = 0; mi < 4; mi++) {
+          var mGeo = new THREE.DodecahedronGeometry(3.8 + mi * 0.7, 1);
+          geoList.push(mGeo);
+          var mist = new THREE.Mesh(mGeo, matMist);
+          mist.position.set(1.5 + mi * 1.4, 2.4 + (mi % 2) * 1.6, -7 + mi * 5.2);
+          wfGrp.add(mist);
+          chunkMists.push({ mesh: mist, baseY: mist.position.y, phase: mi * 1.4 });
+        }
+
+        // Scenic Falls Signboard
+        var wfTitle = heroKey === "courtallam_falls" ? "COURTALLAM WESTERN GHATS FALLS" : "SIRUMALAI GHAT WATERFALLS";
+        var wfTa = heroKey === "courtallam_falls" ? "குற்றாலம் மெயின் அருவி" : "சிறுமலை அருவி • இயற்கை வனம்";
+        var wfSignGeo = new THREE.PlaneGeometry(13, 2.8);
+        geoList.push(wfSignGeo);
+        var wfSign = new THREE.Mesh(wfSignGeo, new THREE.MeshBasicMaterial({ map: makeSmallBoardTex("#0369a1", "#ffffff", wfTitle, wfTa) }));
+        wfSign.position.set(17.5, 4.6, 14);
+        wfSign.rotation.y = Math.PI / 2;
+        wfGrp.add(wfSign);
+        parent.add(wfGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // G. SHERU BHAI'S HEAVILY SECURED CENTRAL TAMIL NADU HEADQUARTERS (Chunk 133, KM 267)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "sheru_hq") {
+        var hqGrp = new THREE.Group();
+        var hqLat = -(ROAD_HALF_W + 52);
+        var hqWorldX = midF.x + midF.rx * hqLat;
+        var hqWorldZ = midF.z + midF.rz * hqLat;
+        hqGrp.position.set(hqWorldX, midF.y + 0.35, hqWorldZ);
+        hqGrp.rotation.y = midF.rotY;
+
+        // 1. Massive Leveled Concrete & Granite Royal Compound Terrace + Paved VIP Access Apron
+        mkBox(hqGrp, 86, 4.2, 92, matDarkConcrete, 0, -2.0, 0);
+        mkBox(hqGrp, 28, 0.45, 22, matAsphalt, 36, 0.08, 0); // Access apron joining highway edge
+
+        // 2. Fortified High-Security Perimeter Compound Wall with Gold Crown Coping
+        mkBox(hqGrp, 84, 4.8, 1.4, matConcrete, 0, 2.4, -45);
+        mkBox(hqGrp, 84, 4.8, 1.4, matConcrete, 0, 2.4, 45);
+        mkBox(hqGrp, 1.4, 4.8, 90, matConcrete, -42, 2.4, 0);
+        // Front perimeter wall split for Security Checkpoint Gatehouse!
+        mkBox(hqGrp, 1.4, 4.8, 34, matConcrete, 42, 2.4, -28);
+        mkBox(hqGrp, 1.4, 4.8, 34, matConcrete, 42, 2.4, 28);
+        mkBox(hqGrp, 84.4, 0.45, 1.7, matGoldEmblem, 0, 4.95, -45);
+        mkBox(hqGrp, 84.4, 0.45, 1.7, matGoldEmblem, 0, 4.95, 45);
+
+        // 3. 4 Fortified Corner Security Watchtowers with Searchlight Cabins
+        [[-41, -44], [-41, 44], [41, -44], [41, 44]].forEach(function (wc) {
+          mkBox(hqGrp, 5.2, 12.5, 5.2, matHqDark, wc[0], 6.25, wc[1]);
+          mkBox(hqGrp, 6.2, 3.2, 6.2, matHqGlass, wc[0], 13.8, wc[1]);
+          mkBox(hqGrp, 6.8, 0.65, 6.8, matGoldEmblem, wc[0], 15.6, wc[1]);
+        });
+
+        // 4. Security Checkpoint Gatehouse + Auto-Lifting Red/White Security Barrier!
+        mkBox(hqGrp, 6.4, 5.2, 5.4, matHqDark, 40, 2.6, -9.2);
+        mkBox(hqGrp, 6.4, 5.2, 5.4, matHqDark, 40, 2.6, 9.2);
+        mkBox(hqGrp, 5.8, 3.4, 24.5, matHqDark, 40, 8.6, 0);
+        var hqBannerGeo = new THREE.PlaneGeometry(21.5, 2.8);
+        geoList.push(hqBannerGeo);
+        var hqBanner = new THREE.Mesh(hqBannerGeo, matHqBanner);
+        hqBanner.position.set(43.05, 8.6, 0);
+        hqBanner.rotation.y = Math.PI / 2;
+        hqGrp.add(hqBanner);
+
+        // Animated Boom Barrier pivoting smoothly open when player approaches KM 267!
+        var gatePivot = new THREE.Group();
+        gatePivot.position.set(42.2, 1.45, -6.2);
+        var boomGeo = new THREE.BoxGeometry(0.28, 0.28, 12.2);
+        geoList.push(boomGeo);
+        var boomMesh = new THREE.Mesh(boomGeo, matRedStripe);
+        boomMesh.position.set(0, 0, 6.1);
+        gatePivot.add(boomMesh);
+        hqGrp.add(gatePivot);
+        var gateWorldX = midF.x + midF.rx * (-(ROAD_HALF_W + 10));
+        var gateWorldZ = midF.z + midF.rz * (-(ROAD_HALF_W + 10));
+        chunkGates.push({ pivot: gatePivot, wx: gateWorldX, wz: gateWorldZ, curAngle: 0 });
+
+        // 5. Monumental Sheru Bhai HQ Glass-and-Gold Command Tower (38m Tall!)
+        mkBox(hqGrp, 24, 34, 28, matHqGlass, -12, 17, 0);
+        // Sculpted dark steel & gold horizontal skyscraper mullions
+        for (var fl = 0; fl < 6; fl++) {
+          mkBox(hqGrp, 25.0, 0.75, 29.0, fl % 2 === 0 ? matGoldEmblem : matHqDark, -12, 5.5 + fl * 5.2, 0);
+        }
+        // Giant 3D Glowing Golden Lion Crown Emblem mounted proudly on front of HQ Tower!
+        var lionBackGeo = new THREE.CylinderGeometry(5.2, 5.2, 0.8, 12);
+        lionBackGeo.rotateZ(Math.PI / 2);
+        geoList.push(lionBackGeo);
+        var lionBack = new THREE.Mesh(lionBackGeo, matHqDark);
+        lionBack.position.set(0.4, 25, 0);
+        var lionManeGeo = new THREE.TorusGeometry(3.8, 0.85, 8, 14);
+        lionManeGeo.rotateY(Math.PI / 2);
+        geoList.push(lionManeGeo);
+        var lionMane = new THREE.Mesh(lionManeGeo, matGoldEmblem);
+        lionMane.position.set(0.95, 25, 0);
+        var lionFaceGeo = new THREE.DodecahedronGeometry(2.4, 0);
+        geoList.push(lionFaceGeo);
+        var lionFace = new THREE.Mesh(lionFaceGeo, matGoldEmblem);
+        lionFace.position.set(1.2, 25, 0);
+        hqGrp.add(lionBack, lionMane, lionFace);
+
+        // 6. Rooftop Helipad ("H") + Royal Black-and-Gold Sheru Helicopter with Spinning Rotor!
+        mkCyl(hqGrp, 8.8, 9.2, 0.8, 16, matDarkConcrete, -12, 34.4, 0);
+        mkBox(hqGrp, 1.2, 0.12, 7.6, matGoldEmblem, -15, 34.86, 0);
+        mkBox(hqGrp, 1.2, 0.12, 7.6, matGoldEmblem, -9, 34.86, 0);
+        mkBox(hqGrp, 6.2, 0.12, 1.2, matGoldEmblem, -12, 34.86, 0);
+        // Helicopter fuselage & tail boom
+        mkBox(hqGrp, 3.2, 2.2, 6.4, matHqDark, -12, 36.6, 0);
+        mkBox(hqGrp, 2.8, 1.3, 2.4, matHqGlass, -12, 36.9, 2.8);
+        mkBox(hqGrp, 0.75, 0.75, 6.6, matGoldEmblem, -12, 36.8, -5.8);
+        var rotorHub = new THREE.Group();
+        rotorHub.position.set(-12, 38.2, 0.4);
+        var b1G = new THREE.BoxGeometry(11.6, 0.12, 0.45);
+        var b2G = new THREE.BoxGeometry(0.45, 0.12, 11.6);
+        geoList.push(b1G, b2G);
+        rotorHub.add(new THREE.Mesh(b1G, matGoldEmblem), new THREE.Mesh(b2G, matGoldEmblem));
+        hqGrp.add(rotorHub);
+        chunkRotors.push(rotorHub);
+
+        // 7. VIP Glass Vehicle Showroom (North Wing), Private Residence Villa (South Wing) & Royal Fountain!
+        // VIP Showroom
+        mkBox(hqGrp, 18, 6.4, 22, matHqGlass, 10, 3.2, -25);
+        mkBox(hqGrp, 19, 0.9, 23, matGoldEmblem, 10, 6.8, -25);
+        // Sheru Private Residence Villa
+        mkBox(hqGrp, 18, 7.8, 22, matWhiteTower, 10, 3.9, 25);
+        mkBox(hqGrp, 19.2, 1.2, 23.2, matTerracottaRoof, 10, 8.2, 25);
+        // Central Royal Fountain Courtyard
+        mkCyl(hqGrp, 7.2, 7.8, 1.4, 16, matWhiteTower, 18, 0.7, 0);
+        mkCyl(hqGrp, 6.4, 6.4, 0.4, 16, matPlungePool, 18, 1.3, 0);
+        mkCyl(hqGrp, 1.4, 2.2, 4.5, 10, matGoldEmblem, 18, 2.8, 0);
+        parent.add(hqGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // H. KANYAKUMARI VIVEKANANDA ROCK MEMORIAL & 133-FT THIRUVALLUVAR STATUE (Chunk 248, KM 497)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "kanyakumari") {
+        // 1. Vivekananda Rock Memorial Island off the South Indian Ocean shore!
+        var vkGrp = new THREE.Group();
+        var vkLat = ROAD_HALF_W + 76;
+        vkGrp.position.set(midF.x + midF.rx * vkLat, -0.2, midF.z + midF.rz * vkLat);
+        vkGrp.rotation.y = midF.rotY;
+        mkCyl(vkGrp, 18, 26, 6.5, 10, matMountainRock, 0, 2.2, 0);
+        mkBox(vkGrp, 16, 6.2, 16, matTerracottaRoof, 0, 8.4, 0);
+        mkBox(vkGrp, 11, 3.6, 11, matGraniteTemple, 0, 13.0, 0);
+        var vkDomeG = new THREE.SphereGeometry(4.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+        geoList.push(vkDomeG);
+        var vkDome = new THREE.Mesh(vkDomeG, matTerracottaRoof);
+        vkDome.position.set(0, 14.8, 0);
+        var vkSpireG = new THREE.ConeGeometry(1.1, 4.2, 8);
+        geoList.push(vkSpireG);
+        var vkSpire = new THREE.Mesh(vkSpireG, matGoldEmblem);
+        vkSpire.position.set(0, 20.6, 0);
+        vkGrp.add(vkDome, vkSpire);
+        parent.add(vkGrp);
+
+        // 2. Towering 133-ft Thiruvalluvar Granite Statue on adjacent sea rock!
+        var tvGrp = new THREE.Group();
+        var tvLat = ROAD_HALF_W + 96;
+        tvGrp.position.set(midF.x + midF.rx * tvLat + midF.tx * 34, -0.2, midF.z + midF.rz * tvLat + midF.tz * 34);
+        tvGrp.rotation.y = midF.rotY;
+        mkCyl(tvGrp, 11, 18, 6.0, 10, matMountainRock, 0, 2.0, 0);
+        // 38-ft Sculpted Atharapeedam Pedestal
+        mkBox(tvGrp, 11, 10.5, 11, matGraniteTemple, 0, 10.0, 0);
+        // 95-ft Standing Poet-Saint Statue Silhouette
+        mkBox(tvGrp, 6.2, 22.0, 4.6, matGraniteDark, 0, 26.2, 0);
+        var tvHeadG = new THREE.SphereGeometry(2.4, 10, 8);
+        geoList.push(tvHeadG);
+        var tvHead = new THREE.Mesh(tvHeadG, matGraniteDark);
+        tvHead.position.set(0, 39.2, 0);
+        var tvBunG = new THREE.SphereGeometry(1.1, 8, 6);
+        geoList.push(tvBunG);
+        var tvBun = new THREE.Mesh(tvBunG, matGraniteDark);
+        tvBun.position.set(0, 41.8, -0.5);
+        tvGrp.add(tvHead, tvBun);
+        parent.add(tvGrp);
+      }
+    }
+
+    function addTunnelPortal(parent, geoList, f, title, subtitle) {
+      var pGrp = new THREE.Group();
+      pGrp.position.set(f.x, f.y, f.z);
+      pGrp.rotation.y = f.rotY;
+
+      // Heavy Reinforced Concrete Tunnel Portal Headwall framing the arch cleanly
+      var colGeo = new THREE.BoxGeometry(3.2, 11.8, 2.8);
+      var lintelGeo = new THREE.BoxGeometry(28.8, 3.6, 2.8);
+      var signGeo = new THREE.PlaneGeometry(24.5, 2.6);
+      geoList.push(colGeo, lintelGeo, signGeo);
+
+      var cL = new THREE.Mesh(colGeo, matConcrete);
+      cL.position.set(-(ROAD_HALF_W + 2.4), 5.9, 0);
+      var cR = new THREE.Mesh(colGeo, matConcrete);
+      cR.position.set(ROAD_HALF_W + 2.4, 5.9, 0);
+      var lintel = new THREE.Mesh(lintelGeo, matDarkConcrete);
+      lintel.position.set(0, 10.6, 0);
+
+      var signMat = new THREE.MeshBasicMaterial({ map: makeGantrySignTex("#9a3412", "#facc15", title.toUpperCase(), subtitle), side: THREE.DoubleSide });
+      var sFront = new THREE.Mesh(signGeo, signMat);
+      sFront.position.set(0, 10.7, -1.48);
+      sFront.rotation.y = Math.PI;
+      var sBack = new THREE.Mesh(signGeo, signMat);
+      sBack.position.set(0, 10.7, 1.48);
+
+      // Blinking-style amber portal warning beacons
+      var bGeo = new THREE.BoxGeometry(1.1, 0.45, 0.35);
+      geoList.push(bGeo);
+      var b1 = new THREE.Mesh(bGeo, matTunnelLight); b1.position.set(-10.5, 8.8, -1.52);
+      var b2 = new THREE.Mesh(bGeo, matTunnelLight); b2.position.set(10.5, 8.8, -1.52);
+      pGrp.add(cL, cR, lintel, sFront, sBack, b1, b2);
+      parent.add(pGrp);
+    }
+
+    function addHighwayGantryAtFrame(parent, geoList, f, bgHex, borderHex, title, subtitle) {
+      var gGrp = new THREE.Group();
+      gGrp.position.set(f.x, f.y, f.z);
+      gGrp.rotation.y = f.rotY;
+
+      var spanHalf = ROAD_HALF_W + 1.55;
+      // Engineered Galvanized Steel Twin-Chord Truss Portal Gantry (exact authentic Indian NHAI style!)
+      var plinthGeo = new THREE.BoxGeometry(1.45, 1.2, 1.85);
+      var colGeo = new THREE.CylinderGeometry(0.28, 0.34, 10.4, 8);
+      var chordGeo = new THREE.BoxGeometry(spanHalf * 2 + 0.6, 0.34, 0.34);
+      var boardGeo = new THREE.BoxGeometry(19.0, 3.25, 0.42);
+      // True 6:1 board matching 1536x256 canvas texture (ZERO squashed or stretched city nameplates!)
+      var faceGeo = new THREE.PlaneGeometry(18.6, 3.10);
+      geoList.push(plinthGeo, colGeo, chordGeo, boardGeo, faceGeo);
+
+      [-1, 1].forEach(function (side) {
+        var sx = side * spanHalf;
+        var plinth = new THREE.Mesh(plinthGeo, matConcrete);
+        plinth.position.set(sx, 0.55, 0);
+        var cFront = new THREE.Mesh(colGeo, matBridgeSteel);
+        cFront.position.set(sx, 5.7, 0.46);
+        var cBack = new THREE.Mesh(colGeo, matBridgeSteel);
+        cBack.position.set(sx, 5.7, -0.46);
+        gGrp.add(plinth, cFront, cBack);
+      });
+
+      // Top & bottom horizontal truss chords spanning cleanly over all 4 highway lanes
+      var chordTop = new THREE.Mesh(chordGeo, matBridgeSteel);
+      chordTop.position.set(0, 10.65, 0);
+      var chordBot = new THREE.Mesh(chordGeo, matBridgeSteel);
+      chordBot.position.set(0, 7.65, 0);
+
+      var board = new THREE.Mesh(boardGeo, matDarkConcrete);
+      board.position.set(0, 9.15, 0);
+
+      var signMat = new THREE.MeshBasicMaterial({ map: makeGantrySignTex(bgHex, borderHex, title, subtitle) });
+      var faceBack = new THREE.Mesh(faceGeo, signMat);
+      faceBack.position.set(0, 9.15, -0.24);
+      faceBack.rotation.y = Math.PI;
+      var faceFront = new THREE.Mesh(faceGeo, signMat);
+      faceFront.position.set(0, 9.15, 0.24);
+
+      gGrp.add(chordTop, chordBot, board, faceBack, faceFront);
+      parent.add(gGrp);
+    }
+
+    function buildCoastalBoat() {
+      var b = new THREE.Group();
+      var hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 7.6), matWhiteTower);
+      var stripe = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.28, 7.7), matRedStripe);
+      stripe.position.y = 0.25;
+      var cabin = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.25, 2.8), matDarkConcrete);
+      cabin.position.set(0, 1.1, -0.7);
+      var mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.8, 5), matPole);
+      mast.position.set(0, 2.6, 1.2);
+      b.add(hull, stripe, cabin, mast);
+      return b;
+    }
+
+    function buildCoastalLighthouse() {
+      var lh = new THREE.Group();
+      for (var i = 0; i < 6; i++) {
+        var rBot = 2.6 - i * 0.22;
+        var rTop = 2.6 - (i + 1) * 0.22;
+        var band = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, 4.2, 10), i % 2 === 0 ? matWhiteTower : matRedStripe);
+        band.position.y = 2.1 + i * 4.2;
+        lh.add(band);
+      }
+      var lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.8, 10), matLampGlow);
+      lantern.position.y = 26.6;
+      var cap = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.2, 10), matRedStripe);
+      cap.position.y = 29.1;
+      lh.add(lantern, cap);
+      return lh;
+    }
+
+    function disposeChunk(chunk) {
+      if (!chunk) return;
+      rootGroup.remove(chunk.group);
+      for (var i = 0; i < chunk.geos.length; i++) {
+        try { chunk.geos[i].dispose(); } catch (e) {}
+      }
+      if (chunk.foams && chunk.foams.length) {
+        animatedFoamStrips = animatedFoamStrips.filter(function (item) {
+          return chunk.foams.indexOf(item) === -1;
+        });
+      }
+      if (chunk.boats && chunk.boats.length) {
+        animatedSeaBoats = animatedSeaBoats.filter(function (item) {
+          return chunk.boats.indexOf(item) === -1;
+        });
+      }
+      if (chunk.mists && chunk.mists.length) {
+        animatedMistClouds = animatedMistClouds.filter(function (item) {
+          return chunk.mists.indexOf(item) === -1;
+        });
+      }
+      if (chunk.rotors && chunk.rotors.length) {
+        animatedHeliRotors = animatedHeliRotors.filter(function (item) {
+          return chunk.rotors.indexOf(item) === -1;
+        });
+      }
+      if (chunk.gates && chunk.gates.length) {
+        animatedHqGates = animatedHqGates.filter(function (item) {
+          return chunk.gates.indexOf(item) === -1;
+        });
+      }
+    }
+
+    // ==========================================================================
+    // 6. STREAMING CURVED-SPLINE HIGHWAY TRAFFIC (8 LIVE VEHICLES FOLLOWING BENDS)
+    // ==========================================================================
+    var trafficPool = [];
+    function initHighwayTraffic() {
+      var specs = [
+        { laneLat: 6.2,  dir: 1,  speed: 28, kind: "bus",   color: 0xb91c1c, sOff: 95 },
+        { laneLat: 3.1,  dir: 1,  speed: 36, kind: "car",   color: 0xe2e8f0, sOff: 220 },
+        { laneLat: 6.4,  dir: 1,  speed: 24, kind: "lorry", color: 0xd97706, sOff: 410 },
+        { laneLat: 3.2,  dir: 1,  speed: 38, kind: "car",   color: 0x0284c7, sOff: 620 },
+        { laneLat: -6.2, dir: -1, speed: 29, kind: "bus",   color: 0x047857, sOff: 180 },
+        { laneLat: -3.2, dir: -1, speed: 37, kind: "car",   color: 0xdc2626, sOff: 340 },
+        { laneLat: -6.4, dir: -1, speed: 23, kind: "lorry", color: 0x1d4ed8, sOff: 530 },
+        { laneLat: -3.1, dir: -1, speed: 34, kind: "car",   color: 0xfacc15, sOff: 720 }
+      ];
+      for (var i = 0; i < specs.length; i++) {
+        var sp = specs[i];
+        var mesh = buildSimpleStreamVehicle(sp.kind, sp.color);
+        mesh.visible = false;
+        rootGroup.add(mesh);
+        trafficPool.push({
+          mesh: mesh,
+          laneLat: sp.laneLat,
+          dir: sp.dir,
+          speed: sp.speed,
+          s: sp.sOff
+        });
+      }
+    }
+
+    function buildSimpleStreamVehicle(kind, hex) {
+      var g = new THREE.Group();
+      var bodyMat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.35 });
+      var glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.14, metalness: 0.65 });
+      var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88 });
+      var headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+      var tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+      var w = kind === "car" ? 2.05 : 2.55;
+      var h = kind === "car" ? 1.45 : (kind === "bus" ? 3.25 : 3.05);
+      var l = kind === "car" ? 4.6 : (kind === "bus" ? 10.6 : 9.4);
+
+      var body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.72, l), bodyMat);
+      body.position.y = 0.52 + h * 0.36;
+      g.add(body);
+
+      if (kind === "car") {
+        var cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, h * 0.45, l * 0.52), glassMat);
+        cab.position.set(0, 0.52 + h * 0.86, -0.2);
+        g.add(cab);
+      } else if (kind === "bus") {
+        var winStrip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 1.05, l * 0.84), glassMat);
+        winStrip.position.set(0, 2.35, 0.1);
+        var roofAc = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.32, 3.6), matWhiteTower);
+        roofAc.position.set(0, 0.52 + h * 0.72 + 0.16, 0.2);
+        g.add(winStrip, roofAc);
+      } else {
+        var cargo = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 2.2, l * 0.68), matConcrete);
+        cargo.position.set(0, 2.0, -1.2);
+        g.add(cargo);
+      }
+
+      // Crisp LED headlights & taillights
+      var hl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.76, 0.22, 0.08), headMat);
+      hl.position.set(0, 0.92, l * 0.5 + 0.03);
+      var tl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.76, 0.22, 0.08), tailMat);
+      tl.position.set(0, 0.95, -l * 0.5 - 0.03);
+      g.add(hl, tl);
+
+      var wGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.32, 10);
+      wGeo.rotateZ(Math.PI / 2);
+      var wzs = kind === "car" ? [-1.45, 1.45] : [-3.3, 3.1];
+      for (var wi = 0; wi < wzs.length; wi++) {
+        for (var ws = -1; ws <= 1; ws += 2) {
+          var wh = new THREE.Mesh(wGeo, wheelMat);
+          wh.position.set(ws * (w * 0.5), 0.44, wzs[wi]);
+          g.add(wh);
+        }
+      }
+      return g;
+    }
+
+    initHighwayTraffic();
+
+    // Preload the first 3 chunks at Chennai Gateway so the road is IMMEDIATELY visible from Chennai CMBT!
+    function ensureChunksAroundS(playerS, immediate) {
+      var baseIdx = Math.floor(Math.max(0, Math.min(TOTAL_S - 1, playerS)) / CHUNK_LEN);
+      var behind = 2;
+      var ahead = isMobile ? 4 : 6;
+      var minIdx = Math.max(0, baseIdx - behind);
+      var maxIdx = Math.min(TOTAL_CHUNKS - 1, baseIdx + ahead);
+
+      // Remove chunks outside window
+      activeChunks.forEach(function (chunk, idx) {
+        if (idx < minIdx || idx > maxIdx) {
+          disposeChunk(chunk);
+          activeChunks.delete(idx);
+        }
+      });
+
+      // Build missing chunks (max 1 per frame unless immediate preload!)
+      var builtCount = 0;
+      // Prioritize closest chunks to player first
+      var order = [];
+      for (var idx = minIdx; idx <= maxIdx; idx++) order.push(idx);
+      order.sort(function (a, b) { return Math.abs(a - baseIdx) - Math.abs(b - baseIdx); });
+
+      for (var i = 0; i < order.length; i++) {
+        var cIdx = order[i];
+        if (!activeChunks.has(cIdx)) {
+          activeChunks.set(cIdx, buildChunk(cIdx));
+          builtCount++;
+          if (!immediate && builtCount >= 1) break;
+        }
+      }
+    }
+
+    // Build opening 3 chunks immediately so looking East from Chennai CMBT shows the curving 500 KM Highway & Bridge!
+    ensureChunksAroundS(0, true);
+
+    // ==========================================================================
+    // 7. PER-FRAME UPDATE (STREAMING CHUNKS, SEA WAVES, FLOWING RIVERS & TRAFFIC)
+    // ==========================================================================
+    var lastTunnelFactor = 0;
+
+    function update(dt, now, focusX, focusZ) {
+      var onCorridor = (focusX >= START_X - 420 && focusX <= START_X + TOTAL_S + 200);
+      rootGroup.visible = onCorridor || activeChunks.has(0);
+
+      if (focusX >= START_X - 380) {
+        var curS = Math.max(0, Math.min(TOTAL_S, focusX - START_X));
+        ensureChunksAroundS(curS, false);
+      } else {
+        // Keep opening 2 chunks visible when near Chennai CMBT, unload deep highway chunks
+        if (activeChunks.size > 3) ensureChunksAroundS(0, false);
+      }
+
+      // Animate sparkling Ocean Waves, Flowing Rivers & Cascading Waterfalls smoothly!
+      seaTex.offset.x = (now * 0.000045) % 1;
+      seaTex.offset.y = (now * 0.000032) % 1;
+      riverTex.offset.y = (now * 0.00018) % 1;
+      waterfallTex.offset.y = (now * 0.00085) % 1;
+
+      for (var fi = 0; fi < animatedFoamStrips.length; fi++) {
+        var fm = animatedFoamStrips[fi];
+        var wave = Math.sin(now * 0.0022 + fm.phase) * 2.2;
+        fm.mesh.position.set(fm.baseX + fm.nx * wave, 0, fm.baseZ + fm.nz * wave);
+      }
+      for (var bi = 0; bi < animatedSeaBoats.length; bi++) {
+        var bt = animatedSeaBoats[bi];
+        bt.mesh.position.y = bt.baseY + Math.sin(now * 0.0024 + bt.phase) * 0.16;
+        bt.mesh.rotation.z = Math.sin(now * 0.0019 + bt.phase) * 0.045;
+      }
+      for (var mi = 0; mi < animatedMistClouds.length; mi++) {
+        var mc = animatedMistClouds[mi];
+        mc.mesh.position.y = mc.baseY + Math.sin(now * 0.0026 + mc.phase) * 0.75;
+        var ms = 0.92 + Math.sin(now * 0.002 + mc.phase) * 0.14;
+        mc.mesh.scale.set(ms, ms, ms);
+      }
+      for (var ri = 0; ri < animatedHeliRotors.length; ri++) {
+        animatedHeliRotors[ri].rotation.y += dt * 11.5;
+      }
+      for (var gi = 0; gi < animatedHqGates.length; gi++) {
+        var gt = animatedHqGates[gi];
+        var distSq = (focusX - gt.wx) * (focusX - gt.wx) + (focusZ - gt.wz) * (focusZ - gt.wz);
+        var targetAng = distSq < 68 * 68 ? -Math.PI * 0.44 : 0;
+        gt.curAngle += (targetAng - gt.curAngle) * Math.min(1, dt * 4.5);
+        gt.pivot.rotation.x = gt.curAngle;
+      }
+
+      // Update Curved-Spline AI Highway Traffic smoothly around the player (with automatic player-ahead braking & bump-yield!)
+      var showTraffic = focusX >= START_X - 180;
+      var pS = Math.max(0, Math.min(TOTAL_S, focusX - START_X));
+      var nowMs = typeof now === "number" ? now : performance.now();
+      for (var ti = 0; ti < trafficPool.length; ti++) {
+        var tv = trafficPool[ti];
+        tv.mesh.visible = showTraffic;
+        if (!showTraffic) continue;
+
+        var yieldNow = nowMs < (tv.yieldUntil || 0);
+        if (!yieldNow && tv.mesh.position) {
+          var tdx = focusX - tv.mesh.position.x;
+          var tdz = focusZ - tv.mesh.position.z;
+          var distSq = tdx * tdx + tdz * tdz;
+          if (distSq < 15.5 * 15.5) {
+            var tfCheck = sampleRoad(tv.s);
+            var fwdDot = (tdx * tfCheck.tx + tdz * tfCheck.tz) * tv.dir;
+            var latDot = Math.abs(tdx * tfCheck.rx + tdz * tfCheck.rz);
+            if ((fwdDot > -4.0 && fwdDot < 15.0 && latDot < 3.8) || distSq < 5.6 * 5.6) {
+              yieldNow = true;
+            }
+          }
+        }
+
+        if (!yieldNow) {
+          tv.s += tv.dir * tv.speed * dt;
+        }
+        // Recycle traffic smoothly into a 900m window around the player
+        if (tv.s < pS - 360) tv.s = Math.min(TOTAL_S - 20, pS + 520 + (ti * 47) % 180);
+        if (tv.s > pS + 680) tv.s = Math.max(20, pS - 260 - (ti * 39) % 140);
+        if (tv.s < 20) tv.s = Math.min(TOTAL_S - 40, pS + 420);
+        if (tv.s > TOTAL_S - 20) tv.s = Math.max(40, pS - 240);
+
+        var tf = sampleRoad(tv.s);
+        tv.mesh.position.set(
+          tf.x + tf.rx * tv.laneLat,
+          tf.y + 0.04,
+          tf.z + tf.rz * tv.laneLat
+        );
+        tv.mesh.rotation.y = tv.dir > 0 ? tf.rotY : (tf.rotY + Math.PI);
+        tv.mesh.rotation.x = tv.dir > 0 ? -tf.slopeY * 0.85 : tf.slopeY * 0.85;
+      }
+
+      // Smoothly compute whether the camera/player is inside a Mountain Rock Tunnel
+      var q = queryRoadAtWorld(focusX, focusZ);
+      var targetTunnel = (q && q.absLateral <= ROAD_HALF_W + 2 && q.frame.inTunnelBarrel) ? 1 : 0;
+      lastTunnelFactor += (targetTunnel - lastTunnelFactor) * Math.min(1, dt * 6.5);
+      return {
+        onHighway: !!(q && q.absLateral <= ROAD_HALF_W + 18 && focusX >= START_X - 10),
+        tunnelFactor: lastTunnelFactor,
+        query: q
+      };
+    }
+
+    // ==========================================================================
+    // 8. PUBLIC API FOR DRIVING PHYSICS, COLLISIONS, ELEVATION & QUICK-JUMPS
+    // ==========================================================================
+    function getElevationAt(wx, wz) {
+      if (wx < START_X - 24) return null;
+      var q = queryRoadAtWorld(wx, wz);
+      if (!q) return null;
+      if (q.absLateral <= ROAD_HALF_W + 4.5) {
+        return q.frame.y;
+      }
+      return q.frame.y;
+    }
+
+    function getSlopeAt(wx, wz) {
+      if (wx < START_X - 12) return 0;
+      var q = queryRoadAtWorld(wx, wz);
+      if (!q || q.absLateral > ROAD_HALF_W + 3) return 0;
+      return q.frame.slopeY;
+    }
+
+    // Keeps vehicles & walkers cleanly inside concrete crash barriers, bridge parapets & tunnel walls!
+    function constrainToRoad(wx, wz, radius) {
+      if (wx < START_X + 2) return null;
+      var q = queryRoadAtWorld(wx, wz);
+      if (!q) return null;
+      var maxLat = BARRIER_INNER - (radius || 1.2);
+      var hit = false;
+      var outX = wx;
+      var outZ = wz;
+      // Outer crash barriers
+      if (q.lateral > maxLat) {
+        var push = q.lateral - maxLat;
+        outX -= q.frame.rx * push;
+        outZ -= q.frame.rz * push;
+        hit = true;
+      } else if (q.lateral < -maxLat) {
+        var pushL = -maxLat - q.lateral;
+        outX += q.frame.rx * pushL;
+        outZ += q.frame.rz * pushL;
+        hit = true;
+      }
+      // Central Jersey barrier collision (leaves opening at s < 22 for seamless turn-in)
+      var medHalf = 0.72 + (radius || 1.1);
+      if (q.s > 22 && Math.abs(q.lateral) < medHalf) {
+        var sign = q.lateral >= 0 ? 1 : -1;
+        var medPush = medHalf - Math.abs(q.lateral);
+        outX += q.frame.rx * (sign * medPush);
+        outZ += q.frame.rz * (sign * medPush);
+        hit = true;
+      }
+      // Stop cleanly at KM 500 sea cliff terminus
+      if (q.s >= TOTAL_S - 14) {
+        var backF = sampleRoad(TOTAL_S - 14);
+        outX = backF.x + backF.rx * Math.max(-maxLat, Math.min(maxLat, q.lateral));
+        outZ = backF.z + backF.rz * Math.max(-maxLat, Math.min(maxLat, q.lateral));
+        hit = true;
+      }
+      return { x: outX, z: outZ, hit: hit, frame: q.frame };
+    }
+
+    function getZoneLabelAt(wx, wz) {
+      if (wx < START_X - 8) return null;
+      var q = queryRoadAtWorld(wx, wz);
+      if (!q || q.absLateral > ROAD_HALF_W + 45) return null;
+      var kmStr = (Math.round(q.frame.km * 10) / 10).toFixed(1);
+      return "KM " + kmStr + " / 500 · " + q.frame.zone.name;
+    }
+
+    function getAnchorForKm(km, label) {
+      var s = Math.max(10, Math.min(TOTAL_S - 40, km * METERS_PER_KM));
+      var f = sampleRoad(s);
+      // Spawn cleanly in the right-hand Eastbound driving lane (+5.6m lateral offset) facing straight down the curve!
+      var laneLat = 5.6;
+      return {
+        x: f.x + f.rx * laneLat,
+        y: f.y,
+        z: f.z + f.rz * laneLat,
+        rotY: f.rotY,
+        s: s,
+        label: label || ("KM " + Math.round(km) + " · " + f.zone.name)
+      };
+    }
+
+    function preloadAtWorld(wx) {
+      if (wx >= START_X - 240) {
+        var s = Math.max(0, Math.min(TOTAL_S, wx - START_X));
+        ensureChunksAroundS(s, true);
+      }
+    }
+
+    function getTrafficPool() {
+      return trafficPool;
+    }
+
+    function getDiscoverySpotAt(wx, wz) {
+      if (wx < START_X - 20) return null;
+      var q = queryRoadAtWorld(wx, wz);
+      if (!q || q.absLateral > ROAD_HALF_W + 90) return null;
+      var km = q.frame.km;
+      for (var i = 0; i < DISCOVERY_SPOTS.length; i++) {
+        var sp = DISCOVERY_SPOTS[i];
+        if (Math.abs(km - sp.km) <= sp.radiusKm) return sp;
+      }
+      return null;
+    }
+
+    return {
+      START_X: START_X,
+      TOTAL_S: TOTAL_S,
+      TOTAL_KM: TOTAL_KM,
+      MAX_X: START_X + TOTAL_S + 80,
+      DISCOVERY_SPOTS: DISCOVERY_SPOTS,
+      sampleRoad: sampleRoad,
+      queryRoadAtWorld: queryRoadAtWorld,
+      update: update,
+      getElevationAt: getElevationAt,
+      getSlopeAt: getSlopeAt,
+      constrainToRoad: constrainToRoad,
+      getZoneLabelAt: getZoneLabelAt,
+      getDiscoverySpotAt: getDiscoverySpotAt,
+      getAnchorForKm: getAnchorForKm,
+      preloadAtWorld: preloadAtWorld,
+      getTrafficPool: getTrafficPool
+    };
+  }
+
+  global.createSheruChennai500KmHighway = createSheruChennai500KmHighway;
+})(typeof window !== "undefined" ? window : globalThis);
