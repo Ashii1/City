@@ -172,7 +172,7 @@
     function sampleCenterY(s) {
       if (s <= 0) return 0.22;
       var km = s / METERS_PER_KM;
-      var base = 0.22;
+      var base = 0.22 + 0.16 * smoothstep(0, 36, s);
       var zone = getZoneAtKm(km);
       var localStart = zone.startKm * METERS_PER_KM;
       var localEnd = zone.endKm * METERS_PER_KM;
@@ -218,7 +218,7 @@
         var hEnv = smoothstep(0, hRamp, dIn) * smoothstep(0, hRamp, dOut);
         return base + (2.6 + Math.sin(s * 0.0085) * 2.1) * hEnv + roll * (1 - hEnv * 0.5);
       }
-      return Math.max(0.22, base + roll * 0.5);
+      return Math.max(base, base + roll * 0.5);
     }
 
     function sampleRoad(s) {
@@ -1105,6 +1105,41 @@
       var roadGeo = buildCurvedRibbonGeometry(frames, -ROAD_HALF_W, ROAD_HALF_W, 0, 1, 0.068, false);
       addGeoMesh(roadGeo, matAsphalt, true);
 
+      // On chunk 0 (s = 0..200m), add a flared entry apron tapering smoothly from NH-44's 36m width (18m half-width)
+      // down to the 500 KM expressway's 22.4m width over the first 48m so there is ZERO abrupt step or wall!
+      var sideFrames = frames;
+      if (chunkIdx === 0) {
+        var flareSteps = 6;
+        var fPos = new Float32Array((flareSteps + 1) * 2 * 3);
+        var fUv = new Float32Array((flareSteps + 1) * 2 * 2);
+        var fIdx = [];
+        for (var fi0 = 0; fi0 <= flareSteps; fi0++) {
+          var tFl = fi0 / flareSteps;
+          var sf0 = sampleRoad(tFl * 48);
+          var hw = 18.0 + (ROAD_HALF_W - 18.0) * (tFl * tFl * (3 - 2 * tFl));
+          var bi0 = fi0 * 2;
+          fPos[bi0 * 3] = sf0.x + sf0.rx * (-hw);
+          fPos[bi0 * 3 + 1] = sf0.y - 0.005;
+          fPos[bi0 * 3 + 2] = sf0.z + sf0.rz * (-hw);
+          fUv[bi0 * 2] = 0; fUv[bi0 * 2 + 1] = tFl * 3.0;
+          fPos[(bi0 + 1) * 3] = sf0.x + sf0.rx * hw;
+          fPos[(bi0 + 1) * 3 + 1] = sf0.y - 0.005;
+          fPos[(bi0 + 1) * 3 + 2] = sf0.z + sf0.rz * hw;
+          fUv[(bi0 + 1) * 2] = 1; fUv[(bi0 + 1) * 2 + 1] = tFl * 3.0;
+          if (fi0 < flareSteps) {
+            fIdx.push(bi0, bi0 + 1, bi0 + 2, bi0 + 1, bi0 + 3, bi0 + 2);
+          }
+        }
+        var flareGeo = new THREE.BufferGeometry();
+        flareGeo.setAttribute("position", new THREE.BufferAttribute(fPos, 3));
+        flareGeo.setAttribute("uv", new THREE.BufferAttribute(fUv, 2));
+        flareGeo.setIndex(fIdx);
+        flareGeo.computeVertexNormals();
+        addGeoMesh(flareGeo, matAsphalt, true);
+        // Start side kerbs & guardrails cleanly after the 40m NH-44 merge flare!
+        sideFrames = frames.slice(4);
+      }
+
       // 5B. Sculpted Highway Side Parapet Walls (Bridges) OR Concrete Kerbs + Galvanized W-Beam Guardrails (Land)
       var deckDepth = isBridgeZone ? -0.52 : -1.15;
       var barrierTopY = isBridgeZone ? 1.02 : 0.42;
@@ -1122,8 +1157,8 @@
         { r: ROAD_HALF_W + 1.05, y: barrierTopY },
         { r: ROAD_HALF_W + 1.05, y: deckDepth }
       ];
-      addGeoMesh(buildExtrudedProfileGeometry(frames, sideApronProfileL, 0.05, false), matConcrete, true);
-      addGeoMesh(buildExtrudedProfileGeometry(frames, sideApronProfileR, 0.05, false), matConcrete, true);
+      addGeoMesh(buildExtrudedProfileGeometry(sideFrames, sideApronProfileL, 0.05, false), matConcrete, true);
+      addGeoMesh(buildExtrudedProfileGeometry(sideFrames, sideApronProfileR, 0.05, false), matConcrete, true);
 
       // Steel Safety Handrails on Bridges OR W-Beam Highway Crash Guardrails on Land Roads!
       if (isBridgeZone) {
@@ -1176,14 +1211,14 @@
             { r: gr + 0.05, y: 0.56 },
             { r: gr - 0.05, y: 0.56 }
           ];
-          addGeoMesh(buildExtrudedProfileGeometry(frames, wBeamProfile, 0.08, false), matGuardrailSteel, false);
+          addGeoMesh(buildExtrudedProfileGeometry(sideFrames, wBeamProfile, 0.08, false), matGuardrailSteel, false);
         });
         var postGeo = new THREE.BoxGeometry(0.12, 0.92, 0.12);
         disposableGeos.push(postGeo);
-        var gPosts = new THREE.InstancedMesh(postGeo, matPole, (steps + 1) * 2);
+        var gPosts = new THREE.InstancedMesh(postGeo, matPole, sideFrames.length * 2);
         var gpIdx = 0;
-        for (var gi2 = 0; gi2 <= steps; gi2++) {
-          var gf2 = frames[gi2];
+        for (var gi2 = 0; gi2 < sideFrames.length; gi2++) {
+          var gf2 = sideFrames[gi2];
           for (var gs = -1; gs <= 1; gs += 2) {
             dummy.position.set(gf2.x + gf2.rx * (gs * (ROAD_HALF_W + 0.68)), gf2.y + 0.44, gf2.z + gf2.rz * (gs * (ROAD_HALF_W + 0.68)));
             dummy.rotation.set(0, gf2.rotY, 0);
@@ -2770,27 +2805,34 @@
     }
 
     // ==========================================================================
-    // 6. STREAMING CURVED-SPLINE HIGHWAY TRAFFIC (8 LIVE VEHICLES FOLLOWING BENDS)
+    // 6. STREAMING CURVED-SPLINE HIGHWAY TRAFFIC (COLORFUL PRIVATE LED BUSES,
+    //    YELLOW TNSTC LOCAL GOV BUSES, CARS & LORRIES FOLLOWING BENDS!)
     // ==========================================================================
     var trafficPool = [];
     function initHighwayTraffic() {
       var specs = [
-        { laneLat: 6.2,  dir: 1,  speed: 28, kind: "bus",   color: 0xb91c1c, sOff: 95 },
-        { laneLat: 3.1,  dir: 1,  speed: 36, kind: "car",   color: 0xe2e8f0, sOff: 220 },
-        { laneLat: 6.4,  dir: 1,  speed: 24, kind: "lorry", color: 0xd97706, sOff: 410 },
-        { laneLat: 3.2,  dir: 1,  speed: 38, kind: "car",   color: 0x0284c7, sOff: 620 },
-        { laneLat: -6.2, dir: -1, speed: 29, kind: "bus",   color: 0x047857, sOff: 180 },
-        { laneLat: -3.2, dir: -1, speed: 37, kind: "car",   color: 0xdc2626, sOff: 340 },
-        { laneLat: -6.4, dir: -1, speed: 23, kind: "lorry", color: 0x1d4ed8, sOff: 530 },
-        { laneLat: -3.1, dir: -1, speed: 34, kind: "car",   color: 0xfacc15, sOff: 720 }
+        { laneLat: 6.2,  dir: 1,  speed: 31, kind: "private_bus", color: 0x1d4ed8, lightA: 0x38bdf8, lightB: 0xf43f5e, rimHex: 0xfacc15, sOff: 85 },
+        { laneLat: 3.1,  dir: 1,  speed: 37, kind: "car",         color: 0xe2e8f0, sOff: 190 },
+        { laneLat: 6.2,  dir: 1,  speed: 28, kind: "local_bus",   color: 0xf5c410, sOff: 310 },
+        { laneLat: 6.2,  dir: 1,  speed: 32, kind: "private_bus", color: 0x059669, lightA: 0x84cc16, lightB: 0x22d3ee, rimHex: 0xfde047, sOff: 460 },
+        { laneLat: 6.4,  dir: 1,  speed: 24, kind: "lorry",       color: 0xd97706, sOff: 590 },
+        { laneLat: 6.2,  dir: 1,  speed: 33, kind: "private_bus", color: 0xea580c, lightA: 0xec4899, lightB: 0x38bdf8, rimHex: 0xf8fafc, sOff: 720 },
+        { laneLat: -6.2, dir: -1, speed: 32, kind: "private_bus", color: 0x6d28d9, lightA: 0xf472b6, lightB: 0x22d3ee, rimHex: 0xfacc15, sOff: 140 },
+        { laneLat: -3.2, dir: -1, speed: 38, kind: "car",         color: 0xdc2626, sOff: 270 },
+        { laneLat: -6.2, dir: -1, speed: 29, kind: "local_bus",   color: 0xf5c410, sOff: 390 },
+        { laneLat: -6.2, dir: -1, speed: 33, kind: "private_bus", color: 0xdb2777, lightA: 0x3b82f6, lightB: 0xfacc15, rimHex: 0xfde047, sOff: 530 },
+        { laneLat: -6.4, dir: -1, speed: 23, kind: "lorry",       color: 0x1d4ed8, sOff: 660 },
+        { laneLat: -6.2, dir: -1, speed: 31, kind: "private_bus", color: 0x0d9488, lightA: 0xfb7185, lightB: 0x22d3ee, rimHex: 0xfacc15, sOff: 790 }
       ];
       for (var i = 0; i < specs.length; i++) {
         var sp = specs[i];
-        var mesh = buildSimpleStreamVehicle(sp.kind, sp.color);
+        var mesh = buildSimpleStreamVehicle(sp.kind, sp.color, sp);
         mesh.visible = false;
         rootGroup.add(mesh);
         trafficPool.push({
           mesh: mesh,
+          kind: sp.kind,
+          color: sp.color,
           laneLat: sp.laneLat,
           dir: sp.dir,
           speed: sp.speed,
@@ -2799,17 +2841,24 @@
       }
     }
 
-    function buildSimpleStreamVehicle(kind, hex) {
+    function buildSimpleStreamVehicle(kind, hex, sp) {
       var g = new THREE.Group();
-      var bodyMat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.35 });
-      var glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.14, metalness: 0.65 });
+      var isBus = kind === "bus" || kind === "private_bus" || kind === "local_bus";
+      var isPriv = kind === "private_bus";
+      var isLocal = kind === "local_bus";
+      var bodyMat = new THREE.MeshStandardMaterial({ color: hex, roughness: isPriv ? 0.22 : 0.32, metalness: isPriv ? 0.42 : 0.35 });
+      var glassMat = new THREE.MeshStandardMaterial({
+        color: isPriv ? 0x040609 : (isLocal ? 0x1e3448 : 0x0f172a),
+        roughness: isPriv ? 0.05 : 0.14,
+        metalness: isPriv ? 0.35 : 0.65
+      });
       var wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88 });
-      var headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+      var headMat = new THREE.MeshBasicMaterial({ color: isPriv && sp && sp.lightA ? sp.lightA : 0xfef9c3 });
       var tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
 
       var w = kind === "car" ? 2.05 : 2.55;
-      var h = kind === "car" ? 1.45 : (kind === "bus" ? 3.25 : 3.05);
-      var l = kind === "car" ? 4.6 : (kind === "bus" ? 10.6 : 9.4);
+      var h = kind === "car" ? 1.45 : (isBus ? 3.30 : 3.05);
+      var l = kind === "car" ? 4.6 : (isBus ? 11.2 : 9.4);
 
       var body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.72, l), bodyMat);
       body.position.y = 0.52 + h * 0.36;
@@ -2819,6 +2868,78 @@
         var cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, h * 0.45, l * 0.52), glassMat);
         cab.position.set(0, 0.52 + h * 0.86, -0.2);
         g.add(cab);
+      } else if (isPriv) {
+        // Colorful Multi-Light Private Luxury Tourist Coach with Glossy Jet-Black Glass & Glowing Neon LEDs!
+        var pGlass = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 1.18, l * 0.88), glassMat);
+        pGlass.position.set(0, 2.34, 0.15);
+        var pFrontGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.90, 1.56, 0.12), glassMat);
+        pFrontGlass.position.set(0, 2.15, l * 0.5 + 0.02);
+        var pAc = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.28, 3.6), matWhiteTower);
+        pAc.position.set(0, 0.52 + h * 0.72 + 0.14, 0.2);
+
+        var colA = (sp && sp.lightA) || 0x38bdf8;
+        var colB = (sp && sp.lightB) || 0xa855f7;
+        var ledMatA = new THREE.MeshBasicMaterial({ color: colA });
+        var ledMatB = new THREE.MeshBasicMaterial({ color: colB });
+        var fogMatY = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        var stripeMatW = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        // Roofline, window-line, underglow & front chin LED bars + 3 crisp white lower side stripes!
+        for (var ls = -1; ls <= 1; ls += 2) {
+          var rBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, l * 0.92), ledMatA);
+          rBar.position.set(ls * (w * 0.5 + 0.03), 2.95, 0);
+          var wBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, l * 0.86), ledMatB);
+          wBar.position.set(ls * (w * 0.5 + 0.04), 1.66, 0.1);
+          var uBar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, l * 0.86), ledMatB);
+          uBar.position.set(ls * (w * 0.45), 0.26, 0);
+          var sStr = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, l * 0.78), stripeMatW);
+          sStr.position.set(ls * (w * 0.5 + 0.03), 0.96, 0);
+          g.add(rBar, wBar, uBar, sStr);
+        }
+        var fBrow = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 0.07, 0.07), ledMatA);
+        fBrow.position.set(0, 2.94, l * 0.5 + 0.04);
+        var fChin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 0.09, 0.09), ledMatA);
+        fChin.position.set(0, 0.30, l * 0.5 + 0.04);
+        var fFog = new THREE.Mesh(new THREE.BoxGeometry(w * 0.80, 0.14, 0.08), fogMatY);
+        fFog.position.set(0, 0.56, l * 0.5 + 0.04);
+        var rGlow = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, 0.08, 0.08), ledMatB);
+        rGlow.position.set(0, 2.95, -l * 0.5 - 0.04);
+        g.add(pGlass, pFrontGlass, pAc, fBrow, fChin, fFog, rGlow);
+        g.userData.streamNeon = {
+          matA: ledMatA,
+          matB: ledMatB,
+          cA: new THREE.Color(colA),
+          cB: new THREE.Color(colB),
+          tmp: new THREE.Color()
+        };
+      } else if (isLocal) {
+        // Yellow & Metallic Charcoal TNSTC 188 ECR Government Local Bus!
+        var charMat = new THREE.MeshStandardMaterial({ color: 0x3b4452, roughness: 0.34, metalness: 0.36 });
+        var navyMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.40 });
+        var chromeBarMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.82 });
+        var ledOrgMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+        var ecrMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+        var upperBelt = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 1.30, l + 0.02), charMat);
+        upperBelt.position.set(0, 2.38, 0);
+        var lGlass = new THREE.Mesh(new THREE.BoxGeometry(w + 0.07, 0.96, l * 0.84), glassMat);
+        lGlass.position.set(0, 2.28, 0.1);
+        var lFrontGlass = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 1.48, 0.10), glassMat);
+        lFrontGlass.position.set(0, 2.12, l * 0.5 + 0.02);
+        var navyLine = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.14, l * 0.98), navyMat);
+        navyLine.position.set(0, 1.12, 0);
+        var ledSign = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.26, 0.06), ledOrgMat);
+        ledSign.position.set(0, 2.74, l * 0.5 + 0.06);
+        var ecrBadge = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.06), ecrMat);
+        ecrBadge.position.set(0, 2.48, l * 0.5 + 0.07);
+        for (var gs = -1; gs <= 1; gs += 2) {
+          [1.88, 2.02, 2.16].forEach(function (by) {
+            var bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, l * 0.82), chromeBarMat);
+            bar.position.set(gs * (w * 0.5 + 0.05), by, 0.1);
+            g.add(bar);
+          });
+        }
+        g.add(upperBelt, lGlass, lFrontGlass, navyLine, ledSign, ecrBadge);
       } else if (kind === "bus") {
         var winStrip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 1.05, l * 0.84), glassMat);
         winStrip.position.set(0, 2.35, 0.1);
@@ -2840,12 +2961,22 @@
 
       var wGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.32, 10);
       wGeo.rotateZ(Math.PI / 2);
+      var rimGeo = new THREE.CylinderGeometry(0.27, 0.27, 0.35, 10);
+      rimGeo.rotateZ(Math.PI / 2);
+      var rimMat = isPriv && sp && sp.rimHex
+        ? new THREE.MeshStandardMaterial({ color: sp.rimHex, roughness: 0.32, metalness: 0.4 })
+        : (isLocal ? new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }) : null);
       var wzs = kind === "car" ? [-1.45, 1.45] : [-3.3, 3.1];
       for (var wi = 0; wi < wzs.length; wi++) {
         for (var ws = -1; ws <= 1; ws += 2) {
           var wh = new THREE.Mesh(wGeo, wheelMat);
           wh.position.set(ws * (w * 0.5), 0.44, wzs[wi]);
           g.add(wh);
+          if (rimMat) {
+            var rm = new THREE.Mesh(rimGeo, rimMat);
+            rm.position.set(ws * (w * 0.5), 0.44, wzs[wi]);
+            g.add(rm);
+          }
         }
       }
       return g;
@@ -2853,11 +2984,11 @@
 
     initHighwayTraffic();
 
-    // Preload the first 3 chunks at Chennai Gateway so the road is IMMEDIATELY visible from Chennai CMBT!
+    // Preload extended continuous chunks ahead so the road stretches unbroken to the horizon!
     function ensureChunksAroundS(playerS, immediate) {
       var baseIdx = Math.floor(Math.max(0, Math.min(TOTAL_S - 1, playerS)) / CHUNK_LEN);
-      var behind = 2;
-      var ahead = isMobile ? 4 : 6;
+      var behind = 3;
+      var ahead = isMobile ? 6 : 8;
       var minIdx = Math.max(0, baseIdx - behind);
       var maxIdx = Math.min(TOTAL_CHUNKS - 1, baseIdx + ahead);
 
@@ -2869,9 +3000,8 @@
         }
       });
 
-      // Build missing chunks (max 1 per frame unless immediate preload!)
+      // Build missing chunks (up to 2 per frame when driving fast so road ahead NEVER visibly cuts off!)
       var builtCount = 0;
-      // Prioritize closest chunks to player first
       var order = [];
       for (var idx = minIdx; idx <= maxIdx; idx++) order.push(idx);
       order.sort(function (a, b) { return Math.abs(a - baseIdx) - Math.abs(b - baseIdx); });
@@ -2881,12 +3011,12 @@
         if (!activeChunks.has(cIdx)) {
           activeChunks.set(cIdx, buildChunk(cIdx));
           builtCount++;
-          if (!immediate && builtCount >= 1) break;
+          if (!immediate && builtCount >= 2) break;
         }
       }
     }
 
-    // Build opening 3 chunks immediately so looking East from Chennai CMBT shows the curving 500 KM Highway & Bridge!
+    // Build opening chunks immediately so looking East from Chennai CMBT shows the continuous curving 500 KM Highway & Bridge!
     ensureChunksAroundS(0, true);
 
     // ==========================================================================
@@ -2895,15 +3025,15 @@
     var lastTunnelFactor = 0;
 
     function update(dt, now, focusX, focusZ) {
-      var onCorridor = (focusX >= START_X - 420 && focusX <= START_X + TOTAL_S + 200);
+      var onCorridor = (focusX >= START_X - 950 && focusX <= START_X + TOTAL_S + 200);
       rootGroup.visible = onCorridor || activeChunks.has(0);
 
-      if (focusX >= START_X - 380) {
+      if (focusX >= START_X - 680) {
         var curS = Math.max(0, Math.min(TOTAL_S, focusX - START_X));
         ensureChunksAroundS(curS, false);
       } else {
-        // Keep opening 2 chunks visible when near Chennai CMBT, unload deep highway chunks
-        if (activeChunks.size > 3) ensureChunksAroundS(0, false);
+        // Keep opening chunks visible when near Chennai CMBT, unload deep highway chunks
+        if (activeChunks.size > 6) ensureChunksAroundS(0, false);
       }
 
       // Animate sparkling Ocean Waves, Flowing Rivers & Cascading Waterfalls smoothly!
@@ -2980,6 +3110,12 @@
         );
         tv.mesh.rotation.y = tv.dir > 0 ? tf.rotY : (tf.rotY + Math.PI);
         tv.mesh.rotation.x = tv.dir > 0 ? -tf.slopeY * 0.85 : tf.slopeY * 0.85;
+        if (tv.mesh.userData && tv.mesh.userData.streamNeon) {
+          var sn = tv.mesh.userData.streamNeon;
+          var pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.0024 + ti * 1.3);
+          sn.matA.color.copy(sn.cA).lerp(sn.cB, pulse);
+          sn.matB.color.copy(sn.cB).lerp(sn.cA, pulse);
+        }
       }
 
       // Smoothly compute whether the camera/player is inside a Mountain Rock Tunnel

@@ -1243,10 +1243,15 @@
           // Anatomical seated joint deltas multiplied onto each bone's verified bind-pose rest quaternion:
           // LeftUpLeg / RightUpLeg have +Y pointing down in rest pose, so +X bends thighs HORIZONTALLY FORWARD,
           // and LeftLeg / RightLeg -X bends shins STRAIGHT DOWN onto the cabin floor & pedals!
+          var seatSpec = this.seatSpec || null;
           var hipFlex = 1.48;
-          var hipSplay = 0.06;
+          var hipSplay = 0.08;
+          var hipYaw = 0;
           var kneeBend = -1.42;
           var spineLean = 0.05;
+          var spine1Lean = 0.025;
+          var spine2Lean = 0.02;
+          var headPitch = 0;
           var armPitch = -0.34;
           var armYaw = 0.14;
           var armRaise = 1.34;
@@ -1255,23 +1260,27 @@
           var foreBend = 0.22;
 
           if (mode === "car") {
-            // Reclined luxury SUV bucket-seat driving posture; knees under dash, hands gripping wheel at 9 & 3
-            hipFlex = 1.42;
-            hipSplay = 0.07;
-            kneeBend = -1.30;
-            spineLean = -0.08;
-            armPitch = -0.38;
-            armYaw = 0.16;
-            armRaise = 1.38;
+            // Per-vehicle seated driving posture (supports low reclined Ferrari 458, XUV 7XO SUV, MPV, Traveller, Mini Truck, Eicher, Lorry!)
+            hipFlex = (seatSpec && typeof seatSpec.hipFlex === "number") ? seatSpec.hipFlex : 1.44;
+            hipSplay = (seatSpec && typeof seatSpec.hipSplay === "number") ? seatSpec.hipSplay : 0.08;
+            kneeBend = (seatSpec && typeof seatSpec.kneeBend === "number") ? seatSpec.kneeBend : -1.30;
+            spineLean = (seatSpec && typeof seatSpec.spineLean === "number") ? seatSpec.spineLean : -0.08;
+            spine1Lean = spineLean * 0.55;
+            spine2Lean = spineLean < -0.10 ? 0.08 : 0.02;
+            headPitch = spineLean < -0.10 ? 0.16 : 0.04;
+            armPitch = (seatSpec && typeof seatSpec.armPitch === "number") ? seatSpec.armPitch : -0.38;
+            armYaw = 0.15;
+            armRaise = (seatSpec && typeof seatSpec.armRaise === "number") ? seatSpec.armRaise : 1.36;
             forePitch = 0.08;
             foreYaw = 0.16;
-            foreBend = 0.26;
+            foreBend = (seatSpec && typeof seatSpec.foreBend === "number") ? seatSpec.foreBend : 0.24;
           } else if (mode === "bus") {
             // Upright Volvo coach captain-seat driving posture; feet on bus pedals, hands on large coach wheel
             hipFlex = 1.50;
-            hipSplay = 0.06;
+            hipSplay = 0.08;
             kneeBend = -1.44;
             spineLean = 0.03;
+            spine1Lean = 0.015;
             armPitch = -0.36;
             armYaw = 0.15;
             armRaise = 1.36;
@@ -1279,32 +1288,39 @@
             foreYaw = 0.15;
             foreBend = 0.20;
           } else if (mode === "bike") {
-            // Forward-leaning sportbike posture; legs straddling tank, hands reaching clip-on handlebars
-            hipFlex = 1.08;
-            hipSplay = 0.20;
-            kneeBend = -1.32;
-            spineLean = 0.24;
-            armPitch = -0.44;
-            armYaw = 0.18;
-            armRaise = 1.44;
-            forePitch = 0.04;
-            foreYaw = 0.12;
-            foreBend = 0.16;
+            // Authentic Sport-Bike riding posture: pelvis planted in saddle, knees hugging fuel tank,
+            // boots on rear-set footpegs, torso leaned forward, BOTH hands firmly locked onto handlebar grips!
+            hipFlex = 0.96;
+            hipSplay = 0.40;
+            hipYaw = 0.14;
+            kneeBend = -1.68;
+            spineLean = 0.36;
+            spine1Lean = 0.24;
+            spine2Lean = 0.14;
+            headPitch = -0.52;
+            armPitch = -0.68;
+            armYaw = -0.32;
+            armRaise = 0.88;
+            forePitch = 0.16;
+            foreYaw = 0.18;
+            foreBend = 0.12;
           } else if (mode === "cycle") {
             pedal = speed > 0.6 ? Math.sin(tSec * 9.5) * 0.42 : 0;
             hipFlex = 0.96;
-            hipSplay = 0.12;
-            kneeBend = -1.12;
-            spineLean = 0.16;
-            armPitch = -0.40;
-            armYaw = 0.16;
-            armRaise = 1.38;
+            hipSplay = 0.22;
+            kneeBend = -1.16;
+            spineLean = 0.20;
+            spine1Lean = 0.12;
+            headPitch = -0.20;
+            armPitch = -0.36;
+            armYaw = 0.06;
+            armRaise = 1.32;
             forePitch = 0.05;
-            foreYaw = 0.12;
-            foreBend = 0.14;
+            foreYaw = 0.10;
+            foreBend = 0.16;
           } else if (mode === "boat") {
             hipFlex = 1.34;
-            hipSplay = 0.09;
+            hipSplay = 0.10;
             kneeBend = -1.25;
             spineLean = 0.04;
             armPitch = -0.32;
@@ -1312,7 +1328,7 @@
             armRaise = 1.32;
           } else if (mode === "sit") {
             hipFlex = 1.52;
-            hipSplay = 0.05;
+            hipSplay = 0.07;
             kneeBend = -1.46;
             spineLean = 0.02;
             armPitch = -0.18;
@@ -1326,19 +1342,31 @@
           // Keep pelvis level & upright against seat backrest (prevents idle hip sway from twisting seated driver)
           setBoneFromRest("Hips", 0, 0, 0);
           setBoneFromRest("Spine", spineLean, 0, 0);
-          setBoneFromRest("Spine1", spineLean * 0.5, 0, 0);
-          setBoneFromRest("Spine2", 0.02, 0, 0);
-          setBoneFromRest("LeftUpLeg", hipFlex + pedal, 0, -hipSplay);
-          setBoneFromRest("RightUpLeg", hipFlex - pedal, 0, hipSplay);
+          setBoneFromRest("Spine1", spine1Lean, 0, 0);
+          setBoneFromRest("Spine2", spine2Lean, 0, 0);
+          // Positive rz on LeftUpLeg / negative rz on RightUpLeg abducts thighs OUTWARD to straddle bike tank cleanly!
+          setBoneFromRest("LeftUpLeg", hipFlex + pedal, hipYaw, hipSplay);
+          setBoneFromRest("RightUpLeg", hipFlex - pedal, -hipYaw, -hipSplay);
           setBoneFromRest("LeftLeg", kneeBend - Math.max(0, -pedal) * 0.42, 0, 0);
           setBoneFromRest("RightLeg", kneeBend - Math.max(0, pedal) * 0.42, 0, 0);
-          // Subtle steering arm motion as driver turns the wheel left/right
-          var lSteerLift = -st * 0.18;
-          var rSteerLift = st * 0.18;
-          setBoneFromRest("LeftArm", armPitch + lSteerLift, armYaw, armRaise);
-          setBoneFromRest("RightArm", armPitch + rSteerLift, -armYaw, -armRaise);
-          setBoneFromRest("LeftForeArm", forePitch, foreYaw, foreBend);
-          setBoneFromRest("RightForeArm", forePitch, -foreYaw, -foreBend);
+          // Live steering arm tracking: on bikes, push outside arm forward & bend inside elbow as handlebars turn!
+          if (mode === "bike" || mode === "cycle") {
+            var lBikeReach = st * 0.24;
+            var rBikeReach = -st * 0.24;
+            var lBikeBend = Math.max(0, st) * 0.22;
+            var rBikeBend = Math.max(0, -st) * 0.22;
+            setBoneFromRest("LeftArm", armPitch + lBikeReach, armYaw + st * 0.08, armRaise);
+            setBoneFromRest("RightArm", armPitch + rBikeReach, -armYaw + st * 0.08, -armRaise);
+            setBoneFromRest("LeftForeArm", forePitch, foreYaw, foreBend + lBikeBend);
+            setBoneFromRest("RightForeArm", forePitch, -foreYaw, -(foreBend + rBikeBend));
+          } else {
+            var lSteerLift = -st * 0.18;
+            var rSteerLift = st * 0.18;
+            setBoneFromRest("LeftArm", armPitch + lSteerLift, armYaw, armRaise);
+            setBoneFromRest("RightArm", armPitch + rSteerLift, -armYaw, -armRaise);
+            setBoneFromRest("LeftForeArm", forePitch, foreYaw, foreBend);
+            setBoneFromRest("RightForeArm", forePitch, -foreYaw, -foreBend);
+          }
           if (mode === "sit") {
             var baseHeadYaw = typeof opts.headLookYaw === "number" ? opts.headLookYaw : 0;
             var seedOff = (opts.passengerIndex || 0) * 1.37;
@@ -1346,7 +1374,7 @@
             var gentleNod = Math.sin((now || 0) * 0.0011 + seedOff * 0.7) * 0.035;
             setBoneFromRest("Head", gentleNod, baseHeadYaw + gentleLook, 0);
           } else {
-            setBoneFromRest("Head", 0, -st * 0.28, 0);
+            setBoneFromRest("Head", headPitch, -st * 0.28, 0);
           }
           return true;
         },
@@ -1732,33 +1760,38 @@
             }
           },
 
-          applyPose: function (mode, speed, steer, now, emoteName, emoteActive) {
+          applyPose: function (mode, speed, steer, now, emoteName, emoteActive, phaseOrSeat, seatSpecArg) {
             this.lastManualPoseAt = now || (typeof performance !== "undefined" ? performance.now() : Date.now());
             var m = mode || "walk";
             var sp = typeof speed === "number" ? speed : 0;
             var st = typeof steer === "number" ? steer : 0;
+            var seatSpec = (seatSpecArg && typeof seatSpecArg === "object")
+              ? seatSpecArg
+              : ((phaseOrSeat && typeof phaseOrSeat === "object") ? phaseOrSeat : null);
             if (this.contactShadow) {
               this.contactShadow.visible = (m === "walk" && (this.avatarState === "ready" || this.isPlayer));
             }
 
             if (m === "car") {
-              // Seat realistic rigged GLB human squarely ON the Luxury SUV cognac leather bucket cushion
-              // (cushion top y=0.71 -> pelvis y=0.02 + 1.02*0.72 = 0.75m, head top 1.36m at headrest, ZERO roof clipping!)
-              this.root.scale.set(0.72, 0.72, 0.72);
-              this.root.position.set(-0.44, 0.02, 0.01);
+              // Per-vehicle exact seat alignment (Ferrari 458 LHD low bucket, XUV 7XO/MPV RHD, Traveller, Mini Truck, Eicher, Lorry!)
+              var cs = (seatSpec && typeof seatSpec.scale === "number") ? seatSpec.scale : 0.68;
+              var cx = (seatSpec && typeof seatSpec.x === "number") ? seatSpec.x : -0.38;
+              var cy = (seatSpec && typeof seatSpec.y === "number") ? seatSpec.y : -0.04;
+              var cz = (seatSpec && typeof seatSpec.z === "number") ? seatSpec.z : 0.06;
+              this.root.scale.set(cs, cs, cs);
+              this.root.position.set(cx, cy, cz);
             } else if (m === "bus") {
               // Seat realistic rigged GLB human squarely ON the Indian RHD Volvo captain seat cushion
-              // (cushion top y=1.53 -> pelvis y=0.72 + 1.02*0.82 = 1.56m, feet on 1.16m floor, head right at 2.26m headrest!)
               this.root.scale.set(0.82, 0.82, 0.82);
               this.root.position.set(-0.46, 0.72, 3.22);
             } else if (m === "bike") {
-              // Sport-bike saddle (0, 0.98, -0.28): pelvis planted cleanly on saddle with hands gripping handlebars
-              this.root.scale.set(0.80, 0.80, 0.80);
-              this.root.position.set(0, 0.16, -0.28);
+              // Sport-bike rider saddle: hips planted forward in saddle pocket behind fuel tank so hands grip handlebars cleanly!
+              this.root.scale.set(0.78, 0.78, 0.78);
+              this.root.position.set(0, -0.02, -0.04);
             } else if (m === "cycle") {
               // Bicycle saddle (0, 1.12, -0.40): pelvis aligned to real saddle
               this.root.scale.set(0.82, 0.82, 0.82);
-              this.root.position.set(0, 0.28, -0.40);
+              this.root.position.set(0, 0.22, -0.34);
             } else if (m === "boat") {
               this.root.scale.set(this.baseScale, this.baseScale, this.baseScale);
               this.root.position.set(0, 0.04, -0.52);
@@ -1773,7 +1806,7 @@
               if (m === "car" || m === "bus") {
                 this.nameTagSprite.position.set(0, 2.35, 0);
               } else if (m === "bike" || m === "cycle") {
-                this.nameTagSprite.position.set(0, 2.18, 0);
+                this.nameTagSprite.position.set(0, 2.15, 0);
               } else {
                 this.nameTagSprite.position.set(0, 2.06, 0);
               }
@@ -1783,6 +1816,7 @@
               this.animator.mode = m;
               this.animator.speed = sp;
               this.animator.steer = st;
+              this.animator.seatSpec = seatSpec;
               if (m === "climb") {
                 this.animator.playState("idle", 0.12);
                 this.animator.setTimeScale(1.0);

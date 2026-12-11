@@ -149,16 +149,16 @@
   <!-- Clean Minimal Top Bar (Situation-Aware — No Permanent Clutter) -->
   <header class="fixed top-3 inset-x-3 z-30 pointer-events-none flex items-start justify-between gap-2">
     <!-- Top-Left: Quiet Location + Places Button (full room on mobile because profile bar sits cleanly on Row 2!) -->
-    <div class="pointer-events-auto flex items-center gap-2 min-w-0">
-      <button id="toggle-search-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3.5 py-2 flex items-center gap-2 text-left hover:border-amber-400/50 transition cursor-pointer max-w-[calc(100vw-108px)] sm:max-w-[300px]">
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 text-xs font-extrabold text-white whitespace-nowrap">
-            <span class="hidden sm:inline">Sheru City</span>
-            <span class="hidden sm:inline text-slate-500">·</span>
-            <span id="roam-zone-badge" class="text-amber-300 font-bold truncate max-w-[140px] sm:max-w-[175px]">Royal Plaza</span>
+    <div class="pointer-events-auto flex items-center gap-2 min-w-0 flex-1">
+      <button id="toggle-search-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3.5 py-2 flex items-center gap-2 text-left hover:border-amber-400/50 transition cursor-pointer max-w-full sm:max-w-[300px] min-w-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 text-xs font-extrabold text-white whitespace-nowrap min-w-0">
+            <span class="hidden sm:inline shrink-0">Sheru City</span>
+            <span class="hidden sm:inline text-slate-500 shrink-0">·</span>
+            <span id="roam-zone-badge" class="text-amber-300 font-bold truncate">Royal Plaza</span>
           </div>
         </div>
-        <span class="text-[11px] font-bold text-slate-300 border-l border-white/15 pl-2 whitespace-nowrap">Places</span>
+        <span class="text-[11px] font-bold text-slate-300 border-l border-white/15 pl-2 whitespace-nowrap shrink-0">Places</span>
       </button>
     </div>
 
@@ -653,81 +653,253 @@
     </div>
   </section>
 
-  <!-- 6-Vehicle Tamil Nadu Fleet Garage Modal (All 6 Vehicles from Video: Bus · MPV · Traveller · Mini Truck · Eicher · Lorry + XUV & Bike!) -->
-  <div id="vehicle-garage-modal" class="hidden fixed inset-0 z-50 bg-slate-950/78 backdrop-blur-md flex items-center justify-center p-3">
-    <div class="w-full max-w-xl max-h-[88vh] overflow-y-auto hud-surface rounded-2xl border border-white/15 p-4 sm:p-5 text-slate-100 flex flex-col gap-3.5 shadow-2xl">
-      <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <div>
-          <div class="h-0.5 w-8 bg-amber-400 mb-1.5"></div>
-          <h2 class="text-base sm:text-lg font-black text-white tracking-tight">Choose Your Vehicle</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">6 Tamil Nadu Fleet Vehicles · Bus · MPV · Traveller · Mini Truck · Eicher · 10-Wheeler Lorry</p>
+  <!-- Interactive Live 3D Visual Bus & Fleet Garage Showroom (Unobstructed Center 3D Viewport — Drag 360° to Inspect Real Bus Look!) -->
+  <div id="vehicle-garage-modal" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-between">
+    <!-- Top Slim Showroom Bar -->
+    <div class="pointer-events-auto mx-auto mt-3 w-[95vw] max-w-2xl hud-surface rounded-2xl border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xl">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-4 rounded-sm bg-amber-400 shrink-0"></span>
+          <h2 class="text-sm sm:text-base font-black text-white tracking-tight truncate">Tamil Nadu Bus Garage</h2>
         </div>
-        <button id="close-vehicle-garage-btn" type="button" aria-label="Close garage" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer">✕</button>
+        <p id="garage-active-subtitle" class="text-[11px] font-semibold text-amber-300/95 truncate mt-0.5">Private Volvo · Drag screen to spin 360°</p>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <button type="button" data-garage-veh="bus" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">Passenger Bus</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 border border-white/50 shrink-0"></span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="garage-preview-lights-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/60 text-[11px] font-extrabold text-amber-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Lights</button>
+        <button id="garage-preview-door-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/85 border border-white/20 text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Doors</button>
+        <button id="garage-preview-inside-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/85 border border-white/20 text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Inside</button>
+        <button id="close-vehicle-garage-btn" type="button" aria-label="Close garage" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-black text-white cursor-pointer flex items-center justify-center">✕</button>
+      </div>
+    </div>
+
+    <!-- Bottom Live Visual Bus Selector & Paint Customizer Dock (Center 60%+ stays 100% open to see the live 3D bus!) -->
+    <div class="pointer-events-auto w-full bg-slate-950/92 border-t border-white/15 px-3 pt-2 pb-3 shadow-[0_-12px_40px_rgba(0,0,0,0.65)]">
+      <div class="max-w-4xl mx-auto flex flex-col gap-2">
+        <!-- Category Filter Strip (Spotlights ALL 4 Buses + Full Fleet) -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-lg border border-white/15">
+            <button type="button" data-garage-filter="all" class="garage-filter-btn px-2.5 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer transition">All (12)</button>
+            <button type="button" data-garage-filter="buses" class="garage-filter-btn px-2.5 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer transition">Buses (4)</button>
+            <button type="button" data-garage-filter="fleet" class="garage-filter-btn px-2.5 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer transition">Cars &amp; Trucks</button>
           </div>
-          <span class="text-[10px] text-slate-400 leading-snug">TNSTC Coach · Walk Inside · Passengers</span>
-        </button>
-        <button type="button" data-garage-veh="mpv" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">MPV</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-slate-700 border border-sky-300/60 shrink-0"></span>
+          <span class="text-[10px] font-bold text-slate-400 hidden sm:inline">Live 3D Previews · Tap any vehicle to inspect</span>
+        </div>
+
+        <!-- Horizontal Visual Vehicle Cards Strip (Real 3D Studio Previews!) -->
+        <div class="flex items-stretch gap-2 overflow-x-auto pb-1">
+          <button type="button" data-garage-veh="covai_blue_bus" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 via-sky-950/80 to-slate-900 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="TNSTC 32 Kovai Bus 3D Preview" />
+              <div class="garage-thumb-fallback w-[88px] h-[26px] rounded-md bg-sky-400 border border-white/60 relative overflow-visible">
+                <div class="absolute top-0 left-0 right-0 h-[10px] rounded-t-md bg-slate-800 border-b border-yellow-300"></div>
+                <div class="absolute bottom-[4px] left-[4px] right-[4px] h-[3px] bg-yellow-300"></div>
+                <div class="absolute -bottom-[3px] left-[13px] w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[13px] w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Gov Town 32</div>
+              <div class="text-[9px] text-sky-300 leading-tight truncate">TNSTC Kovai · Blue</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="local_bus" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-900 to-slate-800 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="TNSTC 188 ECR Local Bus 3D Preview" />
+              <div class="garage-thumb-fallback w-[88px] h-[26px] rounded-md bg-yellow-400 border border-yellow-200/50 relative overflow-visible">
+                <div class="absolute top-0 left-0 right-0 h-[10px] rounded-t-md bg-slate-700 border-b border-slate-950"></div>
+                <div class="absolute top-[3px] left-[5px] right-[5px] h-[6px] bg-slate-900/85"></div>
+                <div class="absolute bottom-[4px] left-[4px] right-[4px] h-[2px] bg-blue-900"></div>
+                <div class="absolute -bottom-[3px] left-[13px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[13px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Gov Local 188</div>
+              <div class="text-[9px] text-amber-300 leading-tight truncate">TNSTC Yellow · ECR</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="private_bus" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 via-red-950/70 to-blue-950/80 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Private Volvo Bus 3D Preview" />
+              <div class="garage-thumb-fallback w-[88px] h-[26px] rounded-md bg-gradient-to-r from-red-600 to-red-500 border border-red-300/40 relative shadow-[0_3px_10px_rgba(59,130,246,0.9)]">
+                <div class="absolute top-[3px] left-[4px] right-[4px] h-[8px] rounded-sm bg-slate-950 border-b border-yellow-300/80"></div>
+                <div class="absolute bottom-[3px] left-[6px] right-[18px] h-[3px] bg-white/90 rounded-full"></div>
+                <div class="absolute -bottom-[3px] left-[13px] w-2.5 h-2.5 rounded-full bg-yellow-400 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[13px] w-2.5 h-2.5 rounded-full bg-yellow-400 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Private Volvo</div>
+              <div class="text-[9px] text-cyan-300 leading-tight truncate">Krithika · LED Lights</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="bus" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 to-rose-950/60 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="SETC Volvo 9600 Bus 3D Preview" />
+              <div class="garage-thumb-fallback w-[88px] h-[26px] rounded-md bg-rose-800 border border-amber-300/40 relative">
+                <div class="absolute top-[3px] left-[4px] right-[4px] h-[8px] rounded-sm bg-slate-950"></div>
+                <div class="absolute bottom-[4px] left-[5px] right-[5px] h-[2.5px] bg-amber-400"></div>
+                <div class="absolute -bottom-[3px] left-[13px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[13px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">SETC Volvo</div>
+              <div class="text-[9px] text-rose-300 leading-tight truncate">TN Volvo 9600 AC</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="mpv" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="MPV 3D Preview" />
+              <div class="garage-thumb-fallback w-[62px] h-[18px] rounded-md bg-slate-700 border border-sky-400/40 relative">
+                <div class="absolute top-[2px] left-[10px] right-[12px] h-[6px] rounded-sm bg-sky-950"></div>
+                <div class="absolute -bottom-[3px] left-[9px] w-2.5 h-2.5 rounded-full bg-slate-300 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[9px] w-2.5 h-2.5 rounded-full bg-slate-300 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">MPV</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">7-Seater Cruiser</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="traveller" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Traveller 3D Preview" />
+              <div class="garage-thumb-fallback w-[68px] h-[21px] rounded-md bg-stone-100 border border-teal-500/60 relative">
+                <div class="absolute top-[3px] left-[6px] right-[8px] h-[7px] rounded-sm bg-slate-900"></div>
+                <div class="absolute bottom-[4px] left-[4px] right-[4px] h-[2px] bg-teal-600"></div>
+                <div class="absolute -bottom-[3px] left-[10px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[10px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Traveller</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">Force Tourist Van</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="minitruck" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Mini Truck 3D Preview" />
+              <div class="garage-thumb-fallback w-[60px] h-[18px] flex items-end gap-0.5 relative">
+                <div class="w-[36px] h-[12px] rounded-sm bg-amber-100 border border-slate-400"></div>
+                <div class="w-[22px] h-[18px] rounded-t-md bg-amber-50 border border-slate-400"></div>
+                <div class="absolute -bottom-[3px] left-[8px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[6px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Mini Truck</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">Tata Ace Flatbed</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="eicher" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Eicher Cargo Truck 3D Preview" />
+              <div class="garage-thumb-fallback w-[68px] h-[20px] flex items-end gap-0.5 relative">
+                <div class="w-[44px] h-[18px] rounded-sm bg-amber-700 border border-amber-400/50"></div>
+                <div class="w-[22px] h-[20px] rounded-t-md bg-orange-600 border border-orange-300/50"></div>
+                <div class="absolute -bottom-[3px] left-[10px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[6px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Eicher</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">Cargo Truck</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="lorry" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="10W Lorry 3D Preview" />
+              <div class="garage-thumb-fallback w-[78px] h-[22px] flex items-end gap-0.5 relative">
+                <div class="w-[52px] h-[20px] rounded-sm bg-emerald-800 border border-orange-400/70"></div>
+                <div class="w-[24px] h-[22px] rounded-t-md bg-orange-500 border border-yellow-300/70"></div>
+                <div class="absolute -bottom-[3px] left-[8px] w-2.5 h-2.5 rounded-full bg-amber-300 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] left-[20px] w-2.5 h-2.5 rounded-full bg-amber-300 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[7px] w-2.5 h-2.5 rounded-full bg-amber-300 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">10W Lorry</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">Heavy Goods</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="mahindra_xuv7xo" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="XUV 7XO 3D Preview" />
+              <div class="garage-thumb-fallback w-[62px] h-[17px] rounded-md bg-stone-300 border border-white/60 relative">
+                <div class="absolute top-[2px] left-[12px] right-[12px] h-[5px] rounded-sm bg-slate-900"></div>
+                <div class="absolute -bottom-[3px] left-[9px] w-2.5 h-2.5 rounded-full bg-slate-500 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[9px] w-2.5 h-2.5 rounded-full bg-slate-500 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">XUV 7XO</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">Luxury SUV</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="ferrari_car" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[120px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 via-red-950/60 to-slate-900 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Ferrari 458 3D Preview" />
+              <div class="garage-thumb-fallback w-[66px] h-[14px] rounded-full bg-red-600 border border-amber-300/70 relative">
+                <div class="absolute top-[1px] left-[16px] right-[18px] h-[5px] rounded-full bg-slate-950"></div>
+                <div class="absolute -bottom-[3px] left-[10px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[10px] w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Ferrari 458</div>
+              <div class="text-[9px] text-red-300 leading-tight truncate">3D Supercar</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="bike" data-garage-cat="fleet" class="garage-veh-btn shrink-0 w-[112px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-slate-950 border border-white/10 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Sport Bike 3D Preview" />
+              <div class="garage-thumb-fallback w-[46px] h-[14px] rounded-full bg-sky-500/80 border border-white/40 relative">
+                <div class="absolute -bottom-[3px] left-[4px] w-3 h-3 rounded-full bg-slate-300 border-2 border-slate-950"></div>
+                <div class="absolute -bottom-[3px] right-[4px] w-3 h-3 rounded-full bg-slate-300 border-2 border-slate-950"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-white leading-tight truncate">Sport Bike</div>
+              <div class="text-[9px] text-slate-400 leading-tight truncate">Street Racer</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Live Bus Color Swatches + Primary Drive CTA -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <div id="garage-bus-color-row" class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">Paint</span>
+            <span id="garage-bus-color-name" class="text-[10px] font-bold text-cyan-300 min-w-[78px]">Racing Red</span>
+            <div id="garage-bus-color-swatches" class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-bus-color="0x5b8be6" title="Kovai Sky Blue" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-sky-500 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0xf5c410" title="TNSTC Yellow" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-yellow-400 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0xdc1420" title="Racing Red" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-yellow-400 bg-red-600 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0x6d28d9" title="Royal Violet" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-violet-600 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0x059669" title="Peacock Emerald" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-emerald-600 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0xea580c" title="Sunset Orange" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-orange-600 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0x1d4ed8" title="Electric Blue" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-blue-600 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0xdb2777" title="Neon Magenta" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-pink-600 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0x181c24" title="Midnight Black" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-slate-900 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0xe8edf4" title="Pearl White" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-slate-100 cursor-pointer transition hover:scale-110"></button>
+              <button type="button" data-bus-color="0x921424" title="Ruby Crimson" class="bus-color-swatch w-5 h-5 rounded-full border-2 border-white/30 bg-rose-800 cursor-pointer transition hover:scale-110"></button>
+            </div>
           </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Midnight Navy · 7-Seater Highway Cruiser</span>
-        </button>
-        <button type="button" data-garage-veh="traveller" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">Traveller</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-stone-100 border border-teal-600 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Force Tempo · High-Roof Tourist Van</span>
-        </button>
-        <button type="button" data-garage-veh="minitruck" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">Mini Truck</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-50 border border-slate-500 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Tata Ace · Compact Slatted Flatbed</span>
-        </button>
-        <button type="button" data-garage-veh="eicher" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">Eicher</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-orange-600 border border-white/50 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Medium Cargo Truck · Strapped Load</span>
-        </button>
-        <button type="button" data-garage-veh="lorry" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">Lorry</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-700 border border-orange-400 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">10-Wheeler Goods Carrier · Tandem Axle</span>
-        </button>
-        <button type="button" data-garage-veh="mahindra_xuv7xo" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">XUV 7XO</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-stone-300 border border-slate-500 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Champagne Silver · Luxury SUV</span>
-        </button>
-        <button type="button" data-garage-veh="bike" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-white">Sport Bike</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-sky-500 border border-white/50 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Agile Street Motorcycle</span>
-        </button>
-        <button type="button" data-garage-veh="walk" class="garage-veh-btn text-left p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/12 transition cursor-pointer flex flex-col gap-1">
-          <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-black text-amber-300">On Foot</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white/50 shrink-0"></span>
-          </div>
-          <span class="text-[10px] text-slate-400 leading-snug">Explore City &amp; Board Vehicles</span>
-        </button>
+          <button id="garage-drive-now-btn" type="button" class="ml-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black tracking-wide shadow-xl border border-amber-100/80 active:scale-95 transition cursor-pointer whitespace-nowrap">
+            Drive This Bus
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -748,12 +920,13 @@
   </div>
 
   <!-- Slim Bus Driver Cabin Controls Strip (Tucked cleanly just above bottom-center cluster — ZERO top-screen clutter!) -->
-  <div id="bus-cockpit-bar" class="hidden fixed bottom-[62px] sm:bottom-[68px] left-1/2 -translate-x-1/2 z-40 hud-surface rounded-xl px-1.5 py-1 flex items-center gap-1 select-none shadow-xl border border-white/15">
+  <div id="bus-cockpit-bar" class="hidden fixed bottom-[62px] sm:bottom-[68px] left-1/2 -translate-x-1/2 z-40 hud-surface rounded-xl px-1.5 py-1 flex items-center gap-1 max-w-[96vw] overflow-x-auto select-none shadow-xl border border-white/15">
     <button id="bus-sw-door" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/15 text-[10px] font-extrabold text-slate-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Door</button>
     <button id="bus-sw-lights" type="button" class="px-2 py-1 rounded-lg bg-amber-400/25 border border-amber-300/60 text-[10px] font-extrabold text-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Lights</button>
     <button id="bus-sw-wipers" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/15 text-[10px] font-extrabold text-slate-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Wipers</button>
     <button id="bus-sw-fan" type="button" class="px-2 py-1 rounded-lg bg-orange-400/25 border border-orange-300/60 text-[10px] font-extrabold text-orange-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Fan</button>
-    <div class="h-3.5 w-px bg-white/15"></div>
+    <button id="bus-sw-color" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/20 text-[10px] font-extrabold text-white active:scale-95 transition cursor-pointer whitespace-nowrap flex items-center gap-1"><span id="bus-sw-color-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-red-600 border border-white/70"></span>Color</button>
+    <div class="h-3.5 w-px bg-white/15 shrink-0"></div>
     <button id="bus-walk-inside-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black active:scale-95 transition cursor-pointer whitespace-nowrap">Walk Inside</button>
   </div>
 
@@ -792,29 +965,47 @@
   </div>
 
   <!-- Ergonomic Precision Driving HUD (Silky Smooth Steering Wheel + Oversized Steer Buttons + Responsive Pedals) -->
-  <div id="vehicle-drive-hud" class="hidden fixed inset-x-0 bottom-3 sm:bottom-5 z-30 pointer-events-none flex items-end justify-between px-3 sm:px-6 select-none">
-    <!-- Left Zone: Precision Steering Wheel + Tactile Left/Right Buttons -->
-    <div class="pointer-events-auto flex flex-col items-center gap-2">
-      <div id="car-wheel-wrap" class="relative w-[112px] h-[112px] sm:w-32 sm:h-32 rounded-full bg-slate-950/75 border-2 border-white/25 shadow-2xl flex items-center justify-center touch-none cursor-grab active:cursor-grabbing active:border-amber-400/80 transition-colors">
-        <svg id="car-steering-wheel-svg" viewBox="0 0 120 120" class="w-[102px] h-[102px] sm:w-[120px] sm:h-[120px] pointer-events-none" style="transform: rotate(0deg);">
-          <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="13" />
-          <circle cx="60" cy="60" r="50" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="14 6" opacity="0.6" />
-          <path d="M54 8 L66 8 L63 19 L57 19 Z" fill="#f59e0b" />
-          <line x1="12" y1="60" x2="46" y2="60" stroke="#475569" stroke-width="10" stroke-linecap="round" />
-          <line x1="74" y1="60" x2="108" y2="60" stroke="#475569" stroke-width="10" stroke-linecap="round" />
-          <line x1="60" y1="74" x2="60" y2="108" stroke="#475569" stroke-width="11" stroke-linecap="round" />
-          <circle cx="60" cy="60" r="16" fill="#0f172a" stroke="#f59e0b" stroke-width="3" />
-          <circle cx="60" cy="60" r="5" fill="#f59e0b" />
-        </svg>
+  <div id="vehicle-drive-hud" class="hidden fixed inset-x-0 bottom-3 sm:bottom-5 z-30 pointer-events-none flex items-end justify-between px-3 sm:px-6 select-none touch-none">
+    <!-- Left Zone: Real Multi-Turn Rotary Steering Wheel (±360° with Center Horn!) OR Tactile Arrows -->
+    <div id="veh-steer-zone" class="pointer-events-auto flex flex-col items-start gap-2 touch-none">
+      <!-- Compact Steering Mode Toggle + Live Steering Angle Bar + Degree Readout -->
+      <div class="flex items-center gap-1.5">
+        <div class="hud-surface rounded-lg p-0.5 flex items-center gap-0.5 border border-white/15">
+          <button id="steer-mode-wheel-btn" type="button" class="px-2 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer transition">Wheel</button>
+          <button id="steer-mode-arrows-btn" type="button" class="px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer transition">Arrows</button>
+        </div>
+        <div class="w-16 h-2 rounded-full bg-slate-950/85 border border-white/15 relative overflow-hidden">
+          <div class="absolute left-1/2 top-0 bottom-0 w-px bg-white/35"></div>
+          <div id="veh-steer-bar-dot" class="absolute top-0 bottom-0 w-3 rounded-full bg-amber-400 shadow-[0_0_6px_#facc15]" style="left: calc(50% - 6px);"></div>
+        </div>
+        <span id="veh-steer-deg" class="text-[10px] font-black text-slate-200 tabular-nums min-w-[30px] text-right">0°</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="veh-steer-left-btn" type="button" aria-label="Steer Left" class="w-16 h-12 rounded-xl bg-slate-950/88 border border-white/25 active:bg-amber-400 active:text-slate-950 active:scale-95 text-white font-black text-xl flex items-center justify-center shadow-lg touch-none cursor-pointer transition">◀</button>
-        <button id="veh-steer-right-btn" type="button" aria-label="Steer Right" class="w-16 h-12 rounded-xl bg-slate-950/88 border border-white/25 active:bg-amber-400 active:text-slate-950 active:scale-95 text-white font-black text-xl flex items-center justify-center shadow-lg touch-none cursor-pointer transition">▶</button>
+
+      <!-- Real Multi-Turn Rotary Steering Wheel (Responsive Multi-Touch + Center HORN!) -->
+      <div id="car-wheel-wrap" class="relative w-[138px] h-[138px] sm:w-[152px] sm:h-[152px] rounded-full bg-slate-950/85 border-2 border-white/25 shadow-2xl flex items-center justify-center touch-none cursor-grab active:cursor-grabbing active:border-amber-400/90 transition-colors">
+        <svg id="car-steering-wheel-svg" viewBox="0 0 120 120" class="w-[128px] h-[128px] sm:w-[142px] sm:h-[142px] pointer-events-none" style="transform: rotate(0deg);">
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#0f172a" stroke-width="15" />
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#334155" stroke-width="10" />
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="10 8" opacity="0.55" />
+          <path d="M54 5 L66 5 L64 18 L56 18 Z" fill="#facc15" />
+          <path d="M10 56 L44 57 L44 65 L12 67 Z" fill="#475569" stroke="#94a3b8" stroke-width="1" />
+          <path d="M110 56 L76 57 L76 65 L108 67 Z" fill="#475569" stroke="#94a3b8" stroke-width="1" />
+          <path d="M54 75 L66 75 L68 110 L52 110 Z" fill="#475569" stroke="#94a3b8" stroke-width="1" />
+          <circle cx="60" cy="60" r="19" fill="#0f172a" stroke="#facc15" stroke-width="2.5" />
+          <circle cx="60" cy="60" r="14" fill="#1e293b" />
+        </svg>
+        <button id="wheel-center-horn-btn" type="button" aria-label="Steering Wheel Horn" class="absolute w-10 h-10 rounded-full bg-red-600/95 active:bg-amber-400 active:scale-90 border-2 border-yellow-300 text-[9px] font-black text-white shadow-lg flex items-center justify-center touch-none cursor-pointer transition">HORN</button>
+      </div>
+
+      <!-- Large Ergonomic Left / Right Steer Pads (Shown in Arrows Mode or on Bikes!) -->
+      <div id="veh-steer-arrows-wrap" class="hidden flex items-center gap-2.5 touch-none">
+        <button id="veh-steer-left-btn" type="button" aria-label="Steer Left" class="w-[74px] h-[64px] sm:w-20 sm:h-16 rounded-2xl bg-slate-950/90 border-2 border-white/25 active:bg-amber-400 active:text-slate-950 active:border-amber-200 active:scale-95 text-white font-black text-2xl flex items-center justify-center shadow-2xl touch-none cursor-pointer transition">◀</button>
+        <button id="veh-steer-right-btn" type="button" aria-label="Steer Right" class="w-[74px] h-[64px] sm:w-20 sm:h-16 rounded-2xl bg-slate-950/90 border-2 border-white/25 active:bg-amber-400 active:text-slate-950 active:border-amber-200 active:scale-95 text-white font-black text-2xl flex items-center justify-center shadow-2xl touch-none cursor-pointer transition">▶</button>
       </div>
     </div>
 
     <!-- Right Zone: Horn · Exit + Ergonomic Brake & Accelerator Pedals -->
-    <div class="pointer-events-auto flex flex-col items-end gap-2">
+    <div class="pointer-events-auto flex flex-col items-end gap-2 touch-none">
       <div class="hud-surface rounded-xl p-1 flex items-center gap-1 shadow-xl border border-white/15">
         <button id="veh-door-btn" type="button" class="hidden" aria-hidden="true"></button>
         <button id="veh-horn-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-950/80 border border-amber-400/45 active:bg-amber-400 active:text-slate-950 active:scale-95 text-[11px] font-extrabold text-amber-200 touch-none cursor-pointer whitespace-nowrap transition">HORN</button>
@@ -1646,9 +1837,10 @@
         if (z >= NH44_Z - 68 && z <= NH44_Z + 66) return true;
         // PERMANENT ZERO-HOUSE DEDICATED SHERU INTERNATIONAL MOTORSPORT RACING CIRCUIT DISTRICT!
         if (x >= 195 && x <= 552 && z >= -578 && z <= -362) return true;
-        // Unobstructed South & North Grand Connector Boulevards (Palace <-> NH-44 Tamil Nadu Expressway)
-        if (Math.abs(x) < 22 && z >= 82 && z <= 340) return true;
+        // Unobstructed Continuous South, North & East-West Grand Arterial Spines (Zero houses on roads!)
+        if (Math.abs(x) < 20 && z >= 82) return true;
         if (Math.abs(x) < 20 && z <= -66 && z >= NH44_Z - 22) return true;
+        if (Math.abs(z) < 18 && Math.abs(x) >= 96) return true;
         // Monumental SHERU CITY Sky Tower plaza pad beside Royal Aranmanai Palace (34, -138)
         if (Math.abs(x - 34) < 28 && Math.abs(z + 138) < 28) return true;
         // Walkable City Institutions (Hospital, 24x7 Medical Shop, Public School, Engineering College, MNC Office)
@@ -4773,7 +4965,9 @@
             roadGridGroup.remove(roadGridGroup.children[0]);
           }
           var avenues = CITY_ROADS;
-          var roadSpan = Math.max(2720, CITY_BOUND * 2 + 80);
+          var ringEdge = Math.max(1368, CITY_BOUND + 12);
+          // Exact flush span so ZERO city avenues EVER poke past the Outer Perimeter Ring Expressway!
+          var roadSpan = ringEdge * 2;
           var terrainScale = Math.max(1, (CITY_BOUND * 2 + 1600) / 4200);
           if (window.__sheruCityTerrain) {
             window.__sheruCityTerrain.scale.set(terrainScale, terrainScale, 1);
@@ -4782,6 +4976,7 @@
           for (var i = 0; i < avenues.length; i++) {
             var pos = avenues[i];
             var absPos = Math.abs(pos);
+            if (absPos > ringEdge - 10) continue;
             var isRing = absPos === 96;
             var len = isRing ? 208 : roadSpan;
 
@@ -4812,6 +5007,53 @@
             setShadows(vRoad, false, true);
             roadGridGroup.add(vRoad);
           }
+
+          // Continuous Outer City Perimeter Ring Expressway connecting ALL city avenue ends seamlessly (ZERO dead-ends!)
+          var ringFullLen = ringEdge * 2 + 18;
+          var perimMatH = makeRoadMat(1, 148, true);
+          var perimMatV = makeRoadMat(1, 148, false);
+          var perimShoulderMat = new THREE.MeshStandardMaterial({ color: 0x9aa3af, roughness: 0.86 });
+          var rbAsphaltMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.84 });
+          var rbYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 });
+          var rbIslandMat = new THREE.MeshStandardMaterial({ color: 0x2e7d3b, roughness: 0.85 });
+          [-ringEdge, ringEdge].forEach(function (rPos) {
+            var shH = new THREE.Mesh(new THREE.BoxGeometry(ringFullLen + 4, 0.14, 22.8), perimShoulderMat);
+            shH.position.set(0, 0.055, rPos);
+            roadGridGroup.add(shH);
+            var pH = new THREE.Mesh(new THREE.BoxGeometry(ringFullLen, 0.17, 18.0), perimMatH);
+            pH.position.set(0, 0.085, rPos);
+            setShadows(pH, false, true);
+            roadGridGroup.add(pH);
+
+            var shV = new THREE.Mesh(new THREE.BoxGeometry(22.8, 0.14, ringFullLen + 4), perimShoulderMat);
+            shV.position.set(rPos, 0.055, 0);
+            roadGridGroup.add(shV);
+            var pV = new THREE.Mesh(new THREE.BoxGeometry(18.0, 0.17, ringFullLen), perimMatV);
+            pV.position.set(rPos, 0.085, 0);
+            setShadows(pV, false, true);
+            roadGridGroup.add(pV);
+          });
+
+          // 4 Grand Landscaped Corner Roundabouts at every Perimeter Ring corner (smooth wide highway turns!)
+          [[-ringEdge, -ringEdge], [ringEdge, -ringEdge], [-ringEdge, ringEdge], [ringEdge, ringEdge]].forEach(function (rc) {
+            var rbPad = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 0.18, 32), rbAsphaltMat);
+            rbPad.position.set(rc[0], 0.09, rc[1]);
+            var rbMark = new THREE.Mesh(new THREE.RingGeometry(24.8, 25.6, 32), rbYellowMat);
+            rbMark.rotation.x = -Math.PI / 2;
+            rbMark.position.set(rc[0], 0.185, rc[1]);
+            var rbCurb = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 11.2, 0.55, 24), roadCurbMat);
+            rbCurb.position.set(rc[0], 0.34, rc[1]);
+            var rbLawn = new THREE.Mesh(new THREE.CylinderGeometry(9.6, 9.6, 0.62, 20), rbIslandMat);
+            rbLawn.position.set(rc[0], 0.36, rc[1]);
+            roadGridGroup.add(rbPad, rbMark, rbCurb, rbLawn);
+          });
+
+          // Continuous North Express Boulevard (x = 0, z = NH44_Z .. -ringEdge) so North City Spine NEVER stops at NH-44!
+          var northSpan = Math.max(200, ringEdge - Math.abs(NH44_Z));
+          var northRoad = new THREE.Mesh(new THREE.BoxGeometry(18.0, 0.17, northSpan), makeRoadMat(1, Math.round(northSpan / 18), false));
+          northRoad.position.set(0, 0.09, NH44_Z - northSpan * 0.5);
+          setShadows(northRoad, false, true);
+          roadGridGroup.add(northRoad);
         };
         window.__sheruRebuildRoadGrid();
 
@@ -4834,6 +5076,113 @@
         var medianTurf = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.38, 208), new THREE.MeshStandardMaterial({ color: 0x2e7d3b, roughness: 0.85 }));
         medianTurf.position.set(0, 0.24, 220);
         roadsGroup.add(medianTurf);
+
+        // Continuous South Coastal Highway Spine (x = 0, z = 340..1465) linking directly to the South Coastal Causeway Bridge!
+        var southExtLen = 1126;
+        var southExtMat = makeRoadMat(1, 64, false);
+        var southExtRoad = new THREE.Mesh(new THREE.BoxGeometry(18.0, 0.17, southExtLen), southExtMat);
+        southExtRoad.position.set(0, 0.09, 340 + southExtLen * 0.5);
+        setShadows(southExtRoad, false, true);
+        roadsGroup.add(southExtRoad);
+
+        // Continuous East-West Grand Arterial Spine (z = 0) linking Royal Ring -> River Golden Arch Bridge & West Forest Scenic Loop!
+        var ewEastLen = 1372; // x = 96 .. 1468 (connects smoothly onto River Golden Arch Bridge west ramp!)
+        var ewEastMat = makeRoadMat(1, 78, true);
+        var ewEastRoad = new THREE.Mesh(new THREE.BoxGeometry(ewEastLen, 0.17, 16.4), ewEastMat);
+        ewEastRoad.position.set(96 + ewEastLen * 0.5, 0.09, 0);
+        setShadows(ewEastRoad, false, true);
+        roadsGroup.add(ewEastRoad);
+
+        var ewFarEastLen = 450; // x = 1732 .. 2182 (continues smoothly east of River Bridge to East Scenic Loop!)
+        var ewFarEastMat = makeRoadMat(1, 26, true);
+        var ewFarEastRoad = new THREE.Mesh(new THREE.BoxGeometry(ewFarEastLen, 0.17, 16.4), ewFarEastMat);
+        ewFarEastRoad.position.set(1732 + ewFarEastLen * 0.5, 0.09, 0);
+        setShadows(ewFarEastRoad, false, true);
+        roadsGroup.add(ewFarEastRoad);
+
+        var ewWestLen = 2099; // x = -2195 .. -96 (connects flush into West Forest Coastal Ring at x = -2195!)
+        var ewWestMat = makeRoadMat(1, 118, true);
+        var ewWestRoad = new THREE.Mesh(new THREE.BoxGeometry(ewWestLen, 0.17, 16.4), ewWestMat);
+        ewWestRoad.position.set(-96 - ewWestLen * 0.5, 0.09, 0);
+        setShadows(ewWestRoad, false, true);
+        roadsGroup.add(ewWestRoad);
+
+        // =========================================================================
+        // SEAMLESS OUTER SCENIC LOOP NETWORK (ZERO DEAD-ENDS ANYWHERE ON THE MAP!)
+        // 1. West Forest Ring Parkway (x = -2195, z = -1368 .. +1368) linking Kanyakumari Roundabout,
+        //    West Forest Spine (z = 0) & North/South Perimeter Connectors!
+        // 2. East Riverfront Scenic Parkway (x = +2182, z = -324 .. +1368) linking River Golden Bridge,
+        //    500 KM Chennai Expressway approach & South Coastal Loop!
+        // 3. Tropical Island 360° Coastal Ring Road connecting cleanly at the south end of Causeway Bridge!
+        // =========================================================================
+        var outerRingEdge = Math.max(1368, CITY_BOUND + 12);
+        var westRingV = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.18, outerRingEdge * 2 + 18), makeRoadMat(1, 152, false));
+        westRingV.position.set(-2195, 0.09, 0);
+        setShadows(westRingV, false, true);
+        roadsGroup.add(westRingV);
+
+        // North & South West-Wing Connectors bridging x = -2195 back to x = -outerRingEdge
+        var westWingSpan = 2195 - outerRingEdge + 18;
+        var westWingCx = -outerRingEdge - (2195 - outerRingEdge) * 0.5;
+        [-outerRingEdge, outerRingEdge].forEach(function (wz) {
+          var wConn = new THREE.Mesh(new THREE.BoxGeometry(westWingSpan, 0.18, 16.8), makeRoadMat(1, Math.round(westWingSpan / 18), true));
+          wConn.position.set(westWingCx, 0.09, wz);
+          setShadows(wConn, false, true);
+          roadsGroup.add(wConn);
+        });
+
+        // East Riverfront Scenic Loop (x = 2182, z = NH44_Z .. +outerRingEdge) + South East-Wing return to City Ring
+        var eastLoopSpan = outerRingEdge - NH44_Z + 18;
+        var eastLoopCz = (NH44_Z + outerRingEdge) * 0.5;
+        var eastRingV = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.18, eastLoopSpan), makeRoadMat(1, Math.round(eastLoopSpan / 18), false));
+        eastRingV.position.set(2182, 0.09, eastLoopCz);
+        setShadows(eastRingV, false, true);
+        roadsGroup.add(eastRingV);
+
+        var eastWingSpan = 2182 - outerRingEdge + 18;
+        var eastWingCx = outerRingEdge + (2182 - outerRingEdge) * 0.5;
+        var eastSouthConn = new THREE.Mesh(new THREE.BoxGeometry(eastWingSpan, 0.18, 16.8), makeRoadMat(1, Math.round(eastWingSpan / 18), true));
+        eastSouthConn.position.set(eastWingCx, 0.09, outerRingEdge);
+        setShadows(eastSouthConn, false, true);
+        roadsGroup.add(eastSouthConn);
+
+        // Scenic Roundabouts at key outer junctions: West Forest (-2195, 0) & East Riverfront (2182, 0) & East-NH44 (2182, NH44_Z)
+        var scRbAsph = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.84 });
+        var scRbYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 });
+        var scRbLawn = new THREE.MeshStandardMaterial({ color: 0x2e7d3b, roughness: 0.85 });
+        [[-2195, 0], [2182, 0], [2182, NH44_Z], [2182, outerRingEdge], [-2195, outerRingEdge], [-2195, -outerRingEdge]].forEach(function (pt) {
+          var pad = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 0.19, 28), scRbAsph);
+          pad.position.set(pt[0], 0.095, pt[1]);
+          var ringMark = new THREE.Mesh(new THREE.RingGeometry(21.2, 22.0, 28), scRbYel);
+          ringMark.rotation.x = -Math.PI / 2;
+          ringMark.position.set(pt[0], 0.195, pt[1]);
+          var curb = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.4, 0.55, 22), roadCurbMat);
+          curb.position.set(pt[0], 0.34, pt[1]);
+          var lawn = new THREE.Mesh(new THREE.CylinderGeometry(8.0, 8.0, 0.62, 18), scRbLawn);
+          lawn.position.set(pt[0], 0.36, pt[1]);
+          roadsGroup.add(pad, ringMark, curb, lawn);
+        });
+
+        // Paved 360° Tropical Island Coastal Ring Road joining South Coastal Causeway Bridge (zero beach dead-end!)
+        var islCenterZ = BIOME_EDGE + 470;
+        var islLoopOuterR = 114;
+        var islLoopInnerR = 100;
+        var islLoopY = 2.08;
+        var islRoadRing = new THREE.Mesh(
+          new THREE.RingGeometry(islLoopInnerR, islLoopOuterR, 64),
+          scRbAsph
+        );
+        islRoadRing.rotation.x = -Math.PI / 2;
+        islRoadRing.position.set(0, islLoopY, islCenterZ);
+        var islCenterLine = new THREE.Mesh(
+          new THREE.RingGeometry(106.7, 107.3, 64),
+          scRbYel
+        );
+        islCenterLine.rotation.x = -Math.PI / 2;
+        islCenterLine.position.set(0, islLoopY + 0.015, islCenterZ);
+        var islSpur = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.18, 44), scRbAsph);
+        islSpur.position.set(0, islLoopY - 0.08, islCenterZ - 110);
+        roadsGroup.add(islRoadRing, islCenterLine, islSpur);
 
         // Instanced Zebra Crosswalks at Inner City Intersections
         var crossCoords = [];
@@ -5878,25 +6227,26 @@
         if (instSkyline.instanceColor) instSkyline.instanceColor.needsUpdate = true;
         decorGroup.add(instSkyline);
 
-        // 7. Lively Multi-Part Avenue Traffic (Sedans, SUVs, City Buses & South Indian Auto-Rickshaws)
+        // 7. Lively Multi-Part Avenue Traffic (Colorful LED Private Luxury Buses, Yellow TNSTC Gov Local Buses, Sedans, SUVs & Autos!)
         vehicles = [];
         var trafficRoutes = [
-          { axis: "z", fixed: -180, dir: 1, speed: 22, color: 0xf59e0b, kind: "bus" },
-          { axis: "z", fixed: 180, dir: -1, speed: 24, color: 0x0284c7, kind: "suv" },
+          { axis: "z", fixed: -180, dir: 1, speed: 22, color: 0xf5c410, kind: "local_bus" },
+          { axis: "z", fixed: 180, dir: -1, speed: 25, color: 0x1d4ed8, kind: "private_bus", privateProfileIndex: 0 },
           { axis: "z", fixed: -252, dir: 1, speed: 19, color: 0xfacc15, kind: "auto" },
-          { axis: "z", fixed: 252, dir: -1, speed: 26, color: 0xf8fafc, kind: "suv" },
-          { axis: "x", fixed: -180, dir: 1, speed: 21, color: 0xeab308, kind: "bus" },
-          { axis: "x", fixed: 180, dir: -1, speed: 25, color: 0x10b981, kind: "sedan" },
-          { axis: "x", fixed: -252, dir: 1, speed: 23, color: 0x475569, kind: "suv" },
+          { axis: "z", fixed: 252, dir: -1, speed: 26, color: 0x059669, kind: "private_bus", privateProfileIndex: 1 },
+          { axis: "x", fixed: -180, dir: 1, speed: 21, color: 0xf5c410, kind: "local_bus" },
+          { axis: "x", fixed: 180, dir: -1, speed: 26, color: 0xea580c, kind: "private_bus", privateProfileIndex: 2 },
+          { axis: "x", fixed: -252, dir: 1, speed: 23, color: 0x6d28d9, kind: "private_bus", privateProfileIndex: 3 },
           { axis: "x", fixed: 252, dir: -1, speed: 18, color: 0xfacc15, kind: "auto" },
-          { axis: "z", fixed: -324, dir: -1, speed: 24, color: 0xdc2626, kind: "sedan" },
-          { axis: "x", fixed: 324, dir: 1, speed: 22, color: 0x2563eb, kind: "sedan" }
+          { axis: "z", fixed: -324, dir: -1, speed: 25, color: 0xdb2777, kind: "private_bus", privateProfileIndex: 4 },
+          { axis: "x", fixed: 324, dir: 1, speed: 24, color: 0x0d9488, kind: "private_bus", privateProfileIndex: 5 }
         ];
 
         for (var tr = 0; tr < trafficRoutes.length; tr++) {
           var rt = trafficRoutes[tr];
           for (var copy = 0; copy < 2; copy++) {
-            var vMesh = buildDetailedVehicleMesh(rt.color, rt.kind);
+            var baseKindCity = (rt.kind === "private_bus" || rt.kind === "local_bus") ? "bus" : rt.kind;
+            var vMesh = buildDetailedVehicleMesh(rt.color, baseKindCity);
             var startPos = -220 + copy * 290;
             if (rt.axis === "z") {
               vMesh.position.set(rt.fixed + (rt.dir > 0 ? -3.4 : 3.4), 0.16, startPos);
@@ -5906,13 +6256,15 @@
               vMesh.rotation.y = rt.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
             }
             trafficGroup.add(vMesh);
+            var cityProfIdx = typeof rt.privateProfileIndex === "number" ? (rt.privateProfileIndex + copy * 3) % 10 : undefined;
             vehicles.push({
               mesh: vMesh,
               axis: rt.axis,
               dir: rt.dir,
               speed: rt.speed,
               kind: rt.kind,
-              color: rt.color
+              color: rt.color,
+              privateProfileIndex: cityProfIdx
             });
           }
         }
@@ -11921,38 +12273,39 @@
       function syncCameraTransform() {
         var inInterior = (typeof houseInterior !== "undefined" && houseInterior && houseInterior.active);
         var inWalk = (!inInterior && typeof freeRoam !== "undefined" && freeRoam && freeRoam.active);
+        var isGarageShow = Boolean(inWalk && freeRoam.garageShowcase);
         var isInsideVehCam = Boolean(
           inWalk &&
-          freeRoam.driveCamView === "inside" &&
+          (freeRoam.driveCamView === "inside" || (isGarageShow && freeRoam.garagePreviewInside)) &&
           (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike")
         );
 
         if (isInsideVehCam) {
-          // True First-Person Driver Cockpit Camera (Volvo Bus panoramic windshield + passenger cabin glance, Car & Bike!)
+          // True Real-Bus First-Person Driver Cockpit Camera (3D Steering Wheel, Center HORN, Gauges, Gear Lever, Switches, Fan & Clear Road!)
           var rY = freeRoam.rotY || 0;
           var cosR = Math.cos(rY);
           var sinR = Math.sin(rY);
-          // Local driver eye position aligned dynamically to active fleet vehicle (Bus, MPV, Traveller, Mini Truck, Eicher, Lorry, Bike!)
           var vSpecEye = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
-          var lx = freeRoam.mode === "bus" ? -0.46 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeX : -0.44) : 0);
-          var ly = freeRoam.mode === "bus" ? 2.16 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeY : 1.38) : 1.48);
-          var lz = freeRoam.mode === "bus" ? 3.28 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeZ : 0.08) : -0.04);
+          var lx = freeRoam.mode === "bus" ? -0.46 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeX : -0.38) : 0);
+          var ly = freeRoam.mode === "bus" ? 2.16 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeY : 1.24) : 1.34);
+          var lz = freeRoam.mode === "bus" ? 3.04 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeZ : 0.14) : -0.08);
           var eyeX = freeRoam.x + lx * cosR + lz * sinR;
           var eyeY = freeRoam.y + ly;
           var eyeZ = freeRoam.z - lx * sinR + lz * cosR;
 
           var lookYaw = rY + (freeRoam.cockpitYawOffset || 0);
-          var lookPitch = freeRoam.cockpitPitchOffset || (freeRoam.mode === "bus" ? -0.055 : -0.04);
+          var defaultPitch = freeRoam.mode === "bus" ? -0.135 : -0.06;
+          var lookPitch = (typeof freeRoam.cockpitPitchOffset === "number") ? freeRoam.cockpitPitchOffset : defaultPitch;
           var lookDist = 18.0;
           var ldx = Math.sin(lookYaw) * Math.cos(lookPitch) * lookDist;
           var ldy = Math.sin(lookPitch) * lookDist;
           var ldz = Math.cos(lookYaw) * Math.cos(lookPitch) * lookDist;
 
-          var wantFov = freeRoam.mode === "bus" ? 68 : 62;
-          if (Math.abs(camera.fov - wantFov) > 0.25) {
-            camera.fov = wantFov;
-            camera.updateProjectionMatrix();
-          }
+          var wantFov = freeRoam.mode === "bus" ? 74 : 64;
+          var projDirty = false;
+          if (Math.abs(camera.fov - wantFov) > 0.25) { camera.fov = wantFov; projDirty = true; }
+          if (Math.abs(camera.near - 0.07) > 0.01) { camera.near = 0.07; projDirty = true; }
+          if (projDirty) camera.updateProjectionMatrix();
           camera.position.set(eyeX, eyeY, eyeZ);
           camera.lookAt(eyeX + ldx, eyeY + ldy, eyeZ + ldz);
           updateVisibleHouseSectors();
@@ -11961,26 +12314,50 @@
 
         var isInsideBusWalkCam = Boolean(
           inWalk &&
+          !isGarageShow &&
           freeRoam.insideBusWalk &&
           freeRoam.parkedBus &&
           freeRoam.parkedBus.active
         );
-        var wantCamFov = isInsideBusWalkCam ? 66 : 52;
-        if (Math.abs(camera.fov - wantCamFov) > 0.25) {
-          camera.fov = wantCamFov;
-          camera.updateProjectionMatrix();
+
+        if (isInsideBusWalkCam) {
+          // TRUE First-Person Human Eye-Level Bus Interior Walk (Zero giant avatar blocking camera, unobstructed aisle & cockpit view!)
+          var pbCam = freeRoam.parkedBus;
+          var walkEyeX = freeRoam.x;
+          var walkEyeY = pbCam.y + 2.24;
+          var walkEyeZ = freeRoam.z;
+          var wYaw = (typeof freeRoam.busWalkYaw === "number") ? freeRoam.busWalkYaw : (pbCam.rotY + Math.PI);
+          var wPitch = (typeof freeRoam.busWalkPitch === "number") ? freeRoam.busWalkPitch : -0.06;
+          var wDist = 12.0;
+          var wdx = Math.sin(wYaw) * Math.cos(wPitch) * wDist;
+          var wdy = Math.sin(wPitch) * wDist;
+          var wdz = Math.cos(wYaw) * Math.cos(wPitch) * wDist;
+          var pDirty = false;
+          if (Math.abs(camera.fov - 72) > 0.25) { camera.fov = 72; pDirty = true; }
+          if (Math.abs(camera.near - 0.06) > 0.01) { camera.near = 0.06; pDirty = true; }
+          if (pDirty) camera.updateProjectionMatrix();
+          camera.position.set(walkEyeX, walkEyeY, walkEyeZ);
+          camera.lookAt(walkEyeX + wdx, walkEyeY + wdy, walkEyeZ + wdz);
+          updateVisibleHouseSectors();
+          return;
         }
+
+        var wantCamFov = isGarageShow ? 48 : 52;
+        var outProjDirty = false;
+        if (Math.abs(camera.fov - wantCamFov) > 0.25) { camera.fov = wantCamFov; outProjDirty = true; }
+        if (Math.abs(camera.near - 0.35) > 0.02) { camera.near = 0.35; outProjDirty = true; }
+        if (outProjDirty) camera.updateProjectionMatrix();
 
         var isDrivingChaseCam = Boolean(
           inWalk &&
+          !isGarageShow &&
           freeRoam.driveCamView !== "inside" &&
           (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike" || freeRoam.mode === "cycle" || freeRoam.mode === "boat")
         );
-        var minRad = isInsideBusWalkCam ? 1.05 : (inInterior ? 2.8 : (isDrivingChaseCam ? (freeRoam.mode === "bus" ? 9.5 : 5.8) : (inWalk ? 4.8 : 18)));
-        var maxRad = isInsideBusWalkCam ? 2.35 : (inInterior ? 9.6 : (isDrivingChaseCam ? 22 : (inWalk ? 48 : 540)));
-        // Prevent driving camera from EVER tilting up into a top-down bird's-eye roof view!
-        var minPhi = isInsideBusWalkCam ? 1.08 : (inInterior ? 0.42 : (isDrivingChaseCam ? 1.16 : 0.16));
-        var maxPhi = isInsideBusWalkCam ? 1.62 : (inInterior ? 1.50 : (isDrivingChaseCam ? 1.48 : (inWalk ? 1.54 : 1.46)));
+        var minRad = isGarageShow ? 4.2 : (inInterior ? 2.8 : (isDrivingChaseCam ? (freeRoam.mode === "bus" ? 9.5 : 5.8) : (inWalk ? 4.8 : 18)));
+        var maxRad = isGarageShow ? 18.5 : (inInterior ? 9.6 : (isDrivingChaseCam ? 22 : (inWalk ? 48 : 540)));
+        var minPhi = isGarageShow ? 0.85 : (inInterior ? 0.42 : (isDrivingChaseCam ? 1.16 : 0.16));
+        var maxPhi = isGarageShow ? 1.48 : (inInterior ? 1.50 : (isDrivingChaseCam ? 1.48 : (inWalk ? 1.54 : 1.46)));
 
         camState.radius = Math.max(minRad, Math.min(maxRad, camState.radius));
         camState.phi = Math.max(minPhi, Math.min(maxPhi, camState.phi));
@@ -11994,23 +12371,7 @@
         var rawCamY = camState.targetY + camState.radius * cosPhi;
         var rawCamZ = camState.targetZ + camState.radius * sinPhi * cosTheta;
 
-        if (isInsideBusWalkCam) {
-          // Strict interior clamp inside the parked Tamil Nadu Bus cabin so roof & walls NEVER block the camera!
-          var pbCam = freeRoam.parkedBus;
-          var pbCos = Math.cos(pbCam.rotY);
-          var pbSin = Math.sin(pbCam.rotY);
-          var rdx = rawCamX - pbCam.x;
-          var rdz = rawCamZ - pbCam.z;
-          var locCx = rdx * pbCos - rdz * pbSin;
-          var locCz = rdx * pbSin + rdz * pbCos;
-          var locCy = rawCamY - pbCam.y;
-          locCx = Math.max(-0.80, Math.min(0.80, locCx));
-          locCy = Math.max(1.48, Math.min(2.74, locCy));
-          locCz = Math.max(-3.78, Math.min(3.92, locCz));
-          rawCamX = pbCam.x + locCx * pbCos + locCz * pbSin;
-          rawCamY = pbCam.y + locCy;
-          rawCamZ = pbCam.z - locCx * pbSin + locCz * pbCos;
-        } else if (inInterior) {
+        if (inInterior) {
           // Strict 6-plane interior ray-clamp so 360° camera NEVER clips behind walls or sees outside white wall backs
           var oy = houseInterior.originY;
           var ceilMax = oy + (houseInterior.roomType === "aranmanai" ? 11.4 : 9.4);
@@ -12857,6 +13218,11 @@
           // Stop coasting immediately when the user grabs the screen
           camOrbit.velTheta = 0;
           camOrbit.velPhi = 0;
+          if (typeof freeRoam !== "undefined" && freeRoam) {
+            freeRoam.cockpitVelYaw = 0;
+            freeRoam.cockpitVelPitch = 0;
+            freeRoam.cockpitDragging = true;
+          }
           if (activePointers.size === 1) {
             isDragging = true;
             dragMoved = false;
@@ -12929,15 +13295,36 @@
 
           var inCockpitLook = Boolean(
             typeof freeRoam !== "undefined" && freeRoam && freeRoam.active && !houseInterior.active &&
-            freeRoam.driveCamView === "inside" &&
+            (freeRoam.driveCamView === "inside" || (freeRoam.garageShowcase && freeRoam.garagePreviewInside)) &&
             (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike")
           );
-          if (inCockpitLook) {
-            var cSens = (ev.pointerType === "touch") ? 0.0068 : 0.0052;
+          var inBusWalkLook = Boolean(
+            typeof freeRoam !== "undefined" && freeRoam && freeRoam.active && !houseInterior.active &&
+            freeRoam.insideBusWalk && freeRoam.parkedBus && freeRoam.parkedBus.active && !freeRoam.garageShowcase
+          );
+          if (inBusWalkLook) {
+            var wSens = (ev.pointerType === "touch") ? 0.0084 : 0.0064;
+            freeRoam.busWalkYaw = (typeof freeRoam.busWalkYaw === "number" ? freeRoam.busWalkYaw : 0) - dx * wSens;
+            freeRoam.busWalkPitch = Math.max(-0.68, Math.min(0.56, (typeof freeRoam.busWalkPitch === "number" ? freeRoam.busWalkPitch : -0.06) - dy * wSens * 0.78));
+            camOrbit.lastMoveTime = nowMs;
+            syncCameraTransform();
+          } else if (inCockpitLook) {
+            // Unrestricted, silky-smooth 360-degree inside-vehicle look with momentum inertia (no yaw wall!)
+            var cSens = (ev.pointerType === "touch") ? 0.0088 : 0.0068;
+            var dCYaw = -dx * cSens;
+            var dCPitch = -dy * cSens * 0.74;
+            var curPT = (typeof freeRoam.cockpitPitchTarget === "number")
+              ? freeRoam.cockpitPitchTarget
+              : (typeof freeRoam.cockpitPitchOffset === "number" ? freeRoam.cockpitPitchOffset : -0.10);
             freeRoam.cabinLookBack = false;
-            freeRoam.cockpitYawTarget = Math.max(-2.95, Math.min(2.95, (freeRoam.cockpitYawTarget || 0) - dx * cSens));
-            freeRoam.cockpitPitchOffset = Math.max(-0.35, Math.min(0.32, (freeRoam.cockpitPitchOffset || -0.05) - dy * cSens * 0.65));
-            freeRoam.cockpitManualLookUntil = nowMs + 3200;
+            freeRoam.cockpitYawTarget = (freeRoam.cockpitYawTarget || 0) + dCYaw;
+            freeRoam.cockpitPitchTarget = Math.max(-0.68, Math.min(0.58, curPT + dCPitch));
+            var cMoveDt = Math.max(0.008, Math.min(0.06, (nowMs - camOrbit.lastMoveTime) / 1000));
+            var instCY = Math.max(-12, Math.min(12, dCYaw / cMoveDt));
+            var instCP = Math.max(-6, Math.min(6, dCPitch / cMoveDt));
+            freeRoam.cockpitVelYaw = (freeRoam.cockpitVelYaw || 0) * 0.38 + instCY * 0.62;
+            freeRoam.cockpitVelPitch = (freeRoam.cockpitVelPitch || 0) * 0.38 + instCP * 0.62;
+            freeRoam.cockpitManualLookUntil = nowMs + 8500;
             camOrbit.lastMoveTime = nowMs;
           } else if (!wantPan) {
             var sens = (ev.pointerType === "touch") ? 0.0074 : 0.0058;
@@ -12978,11 +13365,16 @@
           if (activePointers.size === 0) {
             isDragging = false;
             camOrbit.isRotating = false;
+            if (typeof freeRoam !== "undefined" && freeRoam) freeRoam.cockpitDragging = false;
             canvas.style.cursor = "grab";
             // If user paused before releasing, stop cleanly without unwanted drift
             if (performance.now() - camOrbit.lastMoveTime > 85) {
               camOrbit.velTheta = 0;
               camOrbit.velPhi = 0;
+              if (typeof freeRoam !== "undefined" && freeRoam) {
+                freeRoam.cockpitVelYaw = 0;
+                freeRoam.cockpitVelPitch = 0;
+              }
             }
           }
         }
@@ -13285,9 +13677,10 @@
         if (fDist > 425) return 0;
         var edgeMask = Math.max(0, Math.min(1, 1 - Math.max(0, fDist - 295) / 120));
         var trailFlat = Math.min(1, Math.max(0, (Math.abs(wz) - 20) / 30));
+        var nhFlat = Math.min(1, Math.max(0, (Math.abs(wz - NH44_Z) - 26) / 28));
         var lagoonFlat = Math.min(1, Math.max(0, (Math.hypot(wx - (-(e + 433)), wz - (-73)) - 94) / 42));
         var cabFlat = Math.min(1, Math.max(0, (Math.hypot(wx - (-(e + 278)), wz - 62) - 44) / 28));
-        var hillWeight = edgeMask * trailFlat * lagoonFlat * cabFlat;
+        var hillWeight = edgeMask * trailFlat * nhFlat * lagoonFlat * cabFlat;
         var elev = (
           Math.sin(lvx * 0.017) * Math.cos(lvz * 0.015) * 6.4 +
           Math.cos((lvx + lvz) * 0.012) * 4.2 +
@@ -13369,29 +13762,58 @@
         if (wx > riverX - 72 && wx < riverX - 16 && Math.abs(wz - 110) < 9.2) {
           return 1.72;
         }
-        // 8. River Natural Terraced Banks
+        // 8. River Natural Terraced Banks (strictly south of NH-44 & 500 KM Chennai Expressway!)
         var rDist = Math.abs(wx - riverX);
-        if (rDist >= 64 && rDist <= 145 && Math.abs(wz) < 1650) {
+        if (rDist >= 64 && rDist <= 145 && wz > -185 && wz < 1480) {
           var bankU = (rDist - 64) / 81;
           var crest = Math.sin(bankU * Math.PI);
           return Math.max(0, crest * 1.42);
         }
-        // 9. Rolling Forest Hills (West)
+        // 9. Rolling Forest Hills (West) & Outer Scenic Ring Parkways — smoothly graded for seamless driving!
+        var nhZ = NH44_Z;
+        var outRE = Math.max(1368, CITY_BOUND + 12);
+        if (wx >= -2245 && wx <= 1410 && Math.abs(wz - nhZ) <= 20) {
+          return 0.22;
+        }
+        if (Math.hypot(wx + 2195, wz - nhZ) <= 38) {
+          return 0.22;
+        }
+        // West Forest Ring Parkway (x = -2195) & East Riverfront Scenic Loop (x = 2182) & Outer Wing Connectors
+        if (Math.abs(wx + 2195) <= 13.5 && Math.abs(wz) <= outRE + 26) {
+          return 0.19;
+        }
+        if (Math.abs(wx - 2182) <= 13.5 && wz >= nhZ - 26 && wz <= outRE + 26) {
+          return 0.19;
+        }
+        if (Math.abs(Math.abs(wz) - outRE) <= 13.5 && wx >= -2220 && wx <= 2208) {
+          return 0.19;
+        }
+        if (Math.abs(wx) <= 13.5 && wz < nhZ && wz >= -outRE - 18) {
+          return 0.18;
+        }
+        if (Math.abs(wz) <= 11.5 && Math.abs(wx) >= 96 && Math.abs(wx) <= 2205) {
+          return 0.18;
+        }
+        // Tropical Island Coastal Ring Road smooth deck height
+        var islRoadR = Math.hypot(wx, wz - (e + 470));
+        if (islRoadR >= 98 && islRoadR <= 116) {
+          return 2.09;
+        }
         if (wx < -(e - 20)) {
           return getForestTerrainY(wx, wz);
         }
         // 9B. NH-44 6-Lane Tamil Nadu National Highway, Dedicated Motorsport Circuit, Red Carpet & Palace Stairs
-        var nhZ = NH44_Z;
         var baseGround = 0.04;
-        if (Math.abs(wx) <= 1400 && Math.abs(wz - nhZ) <= 20) {
-          baseGround = 0.22;
-        } else if (wx >= 198 && wx <= 548 && wz >= -574 && wz <= -364) {
+        if (wx >= 198 && wx <= 548 && wz >= -574 && wz <= -364) {
           // Dedicated Sheru International Motorsport Circuit FIA tarmac pad
           baseGround = 0.24;
         } else if (Math.abs(wx) <= 740 && wz > nhZ + 20 && wz <= nhZ + 52) {
           baseGround = 0.14;
         } else if (Math.abs(wx) <= 13.5 && wz <= -66 && wz >= nhZ - 18) {
           baseGround = 0.18;
+        } else if (Math.abs(wx) <= 13.0 && wz >= 92 && wz <= 1465) {
+          // Continuous South Coastal Highway Spine all the way to South Coastal Causeway Bridge
+          baseGround = Math.abs(wx) <= 10.0 ? 0.18 : 0.14;
         } else if (Math.abs(wx) <= 6.2 && wz >= 19.0 && wz <= 64.5) {
           // Royal Aranmanai Palace Grand Crimson Red Carpet (smoothly walkable on top of 0.45m carpet!)
           baseGround = 0.46;
@@ -13403,11 +13825,11 @@
             var stairT = Math.max(0, Math.min(1, (22.0 - wz) / (22.0 - 15.6)));
             baseGround = 0.46 + stairT * 2.10;
           }
-        } else if (Math.abs(wx) <= e && Math.abs(wz) <= e) {
-          // 10. City Roads & Sidewalks exact surface heights (prevents feet/shoes sinking into asphalt!)
-          if (wz >= 92 && wz <= 345) {
-            if (Math.abs(wx) <= 10.0) baseGround = 0.18;
-            else if (Math.abs(wx) <= 13.0) baseGround = 0.14;
+        } else if (Math.abs(wx) <= e + 24 && Math.abs(wz) <= e + 24) {
+          // 10. Outer Perimeter Ring Expressway & City Roads exact surface heights
+          var ringE = Math.max(1368, CITY_BOUND + 12);
+          if (Math.abs(Math.abs(wx) - ringE) <= 10.5 || Math.abs(Math.abs(wz) - ringE) <= 10.5) {
+            baseGround = 0.18;
           }
           if (baseGround <= 0.05) {
             for (var ri = 0; ri < CITY_ROADS.length; ri++) {
@@ -13628,11 +14050,14 @@
         highwayColliders = [];
 
         var nhZ = NH44_Z;
-        var nhLen = 2800;
+        var nhMinX = -2240;
+        var nhMaxX = 1410;
+        var nhLen = nhMaxX - nhMinX;
+        var nhCx = (nhMinX + nhMaxX) * 0.5;
 
         // 1. Photorealistic 6-Lane Indian NH-44 Charcoal Bitumen Expressway + Weathered Concrete Jersey Median
         var nhKit = window.__sheruRealismKit || (typeof window.createSheruRealismKit === "function" ? (window.__sheruRealismKit = window.createSheruRealismKit(THREE, maxAniso)) : null);
-        var nhAspPair = nhKit ? nhKit.getAsphaltTextures(155, 2, false) : null;
+        var nhAspPair = nhKit ? nhKit.getAsphaltTextures(205, 2, false) : null;
         var nhSvcPair = nhKit ? nhKit.getAsphaltTextures(72, 2, false) : null;
         var nhConcPair = nhKit ? nhKit.getConcreteTextures(240, 1) : null;
 
@@ -13664,9 +14089,31 @@
         var hwPoleMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.72 });
 
         var mainDeck = new THREE.Mesh(new THREE.BoxGeometry(nhLen, 0.22, 36), hwAsphaltMat);
-        mainDeck.position.set(0, 0.11, nhZ);
+        mainDeck.position.set(nhCx, 0.11, nhZ);
         mainDeck.receiveShadow = true;
         highwayGroup.add(mainDeck);
+
+        // Kanyakumari Sea-View Grand Roundabout Loop at West NH-44 (x = -2195) — seamless U-turn loop with zero dead-end!
+        var westRbX = -2195;
+        var rbDeck = new THREE.Mesh(new THREE.CylinderGeometry(36, 36, 0.22, 36), hwAsphaltMat);
+        rbDeck.position.set(westRbX, 0.11, nhZ);
+        rbDeck.receiveShadow = true;
+        var rbRingOuter = new THREE.Mesh(new THREE.RingGeometry(33.2, 34.4, 36), hwYellowMat);
+        rbRingOuter.rotation.x = -Math.PI / 2;
+        rbRingOuter.position.set(westRbX, 0.232, nhZ);
+        var rbRingMid = new THREE.Mesh(new THREE.RingGeometry(24.2, 24.7, 36), hwWhiteMat);
+        rbRingMid.rotation.x = -Math.PI / 2;
+        rbRingMid.position.set(westRbX, 0.232, nhZ);
+        var rbCurb = new THREE.Mesh(new THREE.CylinderGeometry(13.8, 14.4, 0.65, 28), hwConcreteMat);
+        rbCurb.position.set(westRbX, 0.42, nhZ);
+        var rbGrass = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 0.72, 24), new THREE.MeshStandardMaterial({ color: 0x2e7d3b, roughness: 0.85 }));
+        rbGrass.position.set(westRbX, 0.44, nhZ);
+        var rbPillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 9.0, 12), hwConcreteMat);
+        rbPillar.position.set(westRbX, 5.2, nhZ);
+        var rbLampTop = new THREE.Mesh(new THREE.SphereGeometry(1.45, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        rbLampTop.position.set(westRbX, 10.2, nhZ);
+        highwayGroup.add(rbDeck, rbRingOuter, rbRingMid, rbCurb, rbGrass, rbPillar, rbLampTop);
+        highwayColliders.push({ minX: westRbX - 13.5, maxX: westRbX + 13.5, minZ: nhZ - 13.5, maxZ: nhZ + 13.5, topY: 1.5 });
 
         // North City Connector Boulevard linking Royal Aranmanai Palace (z = -96) to NH-44 is built with full 4-lane divided design, flared ramps, median & signage in sheru-tn-corridor.js!
 
@@ -13676,11 +14123,11 @@
         serviceDeck.receiveShadow = true;
         highwayGroup.add(serviceDeck);
 
-        // Central Weathered Concrete New-Jersey Median Divider + Metallic W-Beam Guardrail Cap (exact 1.8m collider!)
+        // Central Weathered Concrete New-Jersey Median Divider + Metallic W-Beam Guardrail Cap (continuous into 500 KM Expressway & West Roundabout!)
         var medSegs = [
-          { minX: -1360, maxX: -178 },
+          { minX: -2150, maxX: -178 },
           { minX: -144, maxX: -28 },
-          { minX: 28, maxX: 1360 }
+          { minX: 28, maxX: 1392 }
         ];
         for (var msi = 0; msi < medSegs.length; msi++) {
           var ms = medSegs[msi];
@@ -13696,20 +14143,20 @@
           highwayColliders.push({ minX: ms.minX, maxX: ms.maxX, minZ: nhZ - 0.90, maxZ: nhZ + 0.90, topY: 1.1 });
         }
 
-        // Crisp Yellow Shoulder Strips & Dashed White 6-Lane Markings
+        // Crisp Yellow Shoulder Strips & Dashed White 6-Lane Markings (continuous end-to-end!)
         var yStripN = new THREE.Mesh(new THREE.BoxGeometry(nhLen, 0.02, 0.28), hwYellowMat);
-        yStripN.position.set(0, 0.23, nhZ - 16.5);
+        yStripN.position.set(nhCx, 0.23, nhZ - 16.5);
         var yStripS = yStripN.clone();
         yStripS.position.z = nhZ + 16.5;
         highwayGroup.add(yStripN, yStripS);
 
         var dashGeo = new THREE.BoxGeometry(7.5, 0.02, 0.26);
         var laneOffsets = [-11.0, -5.5, 5.5, 11.0];
-        var dashCount = Math.floor(nhLen / 22) * laneOffsets.length;
+        var dashCount = Math.ceil((1390 - (-2150)) / 22 + 2) * laneOffsets.length;
         var dashInst = new THREE.InstancedMesh(dashGeo, hwWhiteMat, dashCount);
         var dDum = new THREE.Object3D();
         var dIdx = 0;
-        for (var dx = -1360; dx <= 1360; dx += 22) {
+        for (var dx = -2150; dx <= 1390; dx += 22) {
           for (var lo = 0; lo < laneOffsets.length; lo++) {
             if (dIdx >= dashCount) break;
             dDum.position.set(dx, 0.23, nhZ + laneOffsets[lo]);
@@ -13721,12 +14168,12 @@
         dashInst.instanceMatrix.needsUpdate = true;
         highwayGroup.add(dashInst);
 
-        // Highway Cobra-Head Dual LED Streetlights along median (skip interchange x = 0 & rail x = -161)
+        // Highway Cobra-Head Dual LED Streetlights along median (continuous from West Roundabout to 500 KM Expressway!)
         var lampPoleGeo = new THREE.CylinderGeometry(0.18, 0.24, 11.5, 6);
         var lampArmGeo = new THREE.BoxGeometry(0.22, 0.22, 5.6);
         var lampHeadMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
         var lampHeadGeo = new THREE.BoxGeometry(0.65, 0.16, 1.35);
-        for (var lx = -960; lx <= 960; lx += 80) {
+        for (var lx = -2120; lx <= 1360; lx += 80) {
           if (Math.abs(lx) < 34 || Math.abs(lx + 161) < 22) continue;
           var lp = new THREE.Mesh(lampPoleGeo, hwPoleMat);
           lp.position.set(lx, 6.0, nhZ);
@@ -13866,31 +14313,43 @@
         // Shop 6: TN SETC Highway Bus Bay & Rest Stop (at x = 272)
         addRoadsideShop(272, 20, 10, 5.4, 0xd1fae5, 0x065f46, "#064e3b", "#facc15", "தமிழ்நாடு S.E.T.C. பஸ் பே", "CHENNAI • TRICHY • MADURAI • NAGERCOIL");
 
-        // 5. LIVE HIGH-SPEED NH-44 TAMIL NADU HIGHWAY TRAFFIC (SETC BUSES, TNSTC BUSES, LORRIES & CARS)
+        // 5. LIVE HIGH-SPEED NH-44 TAMIL NADU HIGHWAY TRAFFIC
+        // Colorful Multi-Light Private Luxury Buses + Yellow TNSTC 188 ECR Local Buses + Blue SETC Buses + Lorries & Cars!
         var hwSpecs = [
-          // Westbound lanes (z = nhZ - 4.5, -10.5, -14.8, dir = -1)
-          { laneZ: nhZ - 14.5, dir: -1, speed: 24, kind: "lorry", startX: -850, color: 0xb91c1c },
-          { laneZ: nhZ - 14.5, dir: -1, speed: 23, kind: "lorry", startX: 350,  color: 0xd97706 },
-          { laneZ: nhZ - 9.2,  dir: -1, speed: 34, kind: "setc",  startX: -120, color: 0x047857, routeLabel: "NAGERCOIL – CHENNAI", plate: "TN 01 AN 7420" },
-          { laneZ: nhZ - 9.2,  dir: -1, speed: 32, kind: "setc",  startX: 680,  color: 0x065f46, routeLabel: "MADURAI – CHENNAI",   plate: "TN 01 N 4829" },
-          { laneZ: nhZ - 9.2,  dir: -1, speed: 29, kind: "bus",   startX: -620, color: 0x0284c7 },
-          { laneZ: nhZ - 4.0,  dir: -1, speed: 44, kind: "car",   startX: -320, color: 0xdc2626 },
-          { laneZ: nhZ - 4.0,  dir: -1, speed: 41, kind: "sedan", startX: 180,  color: 0xf8fafc },
-          { laneZ: nhZ - 4.0,  dir: -1, speed: 46, kind: "car",   startX: 880,  color: 0x2563eb },
+          // Westbound lanes (z = nhZ - 4.0, -9.2, -14.5, dir = -1)
+          { laneZ: nhZ - 14.5, dir: -1, speed: 24, kind: "lorry",       startX: -1520, color: 0xb91c1c },
+          { laneZ: nhZ - 14.5, dir: -1, speed: 23, kind: "lorry",       startX: 350,   color: 0xd97706 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 36, kind: "private_bus", startX: -1860, color: 0x1d4ed8, privateProfileIndex: 0 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 34, kind: "local_bus",   startX: -1240, color: 0xf5c410 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 37, kind: "private_bus", startX: -680,  color: 0x059669, privateProfileIndex: 1 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 35, kind: "private_bus", startX: -120,  color: 0xea580c, privateProfileIndex: 2 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 33, kind: "local_bus",   startX: 290,   color: 0xf5c410 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 36, kind: "private_bus", startX: 680,   color: 0x6d28d9, privateProfileIndex: 3 },
+          { laneZ: nhZ - 9.2,  dir: -1, speed: 34, kind: "private_bus", startX: 1120,  color: 0xdb2777, privateProfileIndex: 4 },
+          { laneZ: nhZ - 4.0,  dir: -1, speed: 44, kind: "car",         startX: -320,  color: 0xdc2626 },
+          { laneZ: nhZ - 4.0,  dir: -1, speed: 41, kind: "sedan",       startX: 180,   color: 0xf8fafc },
+          { laneZ: nhZ - 4.0,  dir: -1, speed: 46, kind: "car",         startX: 880,   color: 0x2563eb },
           // Eastbound lanes (z = nhZ + 4.0, +9.2, +14.5, dir = +1)
-          { laneZ: nhZ + 14.5, dir: 1,  speed: 22, kind: "lorry", startX: -480, color: 0x1e40af },
-          { laneZ: nhZ + 14.5, dir: 1,  speed: 25, kind: "lorry", startX: 520,  color: 0x0f766e },
-          { laneZ: nhZ + 9.2,  dir: 1,  speed: 33, kind: "setc",  startX: -740, color: 0x047857, routeLabel: "COIMBATORE – CHENNAI", plate: "TN 01 AN 6104" },
-          { laneZ: nhZ + 9.2,  dir: 1,  speed: 35, kind: "setc",  startX: 90,   color: 0x065f46, routeLabel: "TRICHY – NAGERCOIL",   plate: "TN 01 N 8832" },
-          { laneZ: nhZ + 9.2,  dir: 1,  speed: 28, kind: "bus",   startX: 740,  color: 0xeab308 },
-          { laneZ: nhZ + 4.0,  dir: 1,  speed: 45, kind: "sedan", startX: -900, color: 0xfacc15 },
-          { laneZ: nhZ + 4.0,  dir: 1,  speed: 48, kind: "car",   startX: -190, color: 0x10b981 },
-          { laneZ: nhZ + 4.0,  dir: 1,  speed: 42, kind: "sedan", startX: 430,  color: 0xe2e8f0 }
+          { laneZ: nhZ + 14.5, dir: 1,  speed: 22, kind: "lorry",       startX: -1480, color: 0x1e40af },
+          { laneZ: nhZ + 14.5, dir: 1,  speed: 25, kind: "lorry",       startX: 520,   color: 0x0f766e },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 35, kind: "private_bus", startX: -1940, color: 0x0d9488, privateProfileIndex: 5 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 32, kind: "local_bus",   startX: -1360, color: 0xf5c410 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 37, kind: "private_bus", startX: -760,  color: 0x181c24, privateProfileIndex: 6 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 36, kind: "private_bus", startX: -240,  color: 0xe8edf4, privateProfileIndex: 7 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 35, kind: "private_bus", startX: 190,   color: 0xdc1420, privateProfileIndex: 8 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 31, kind: "local_bus",   startX: 620,   color: 0xf5c410 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 36, kind: "private_bus", startX: 1080,  color: 0xd97706, privateProfileIndex: 9 },
+          { laneZ: nhZ + 9.2,  dir: 1,  speed: 30, kind: "setc",        startX: -1020, color: 0x047857, routeLabel: "COIMBATORE – CHENNAI", plate: "TN 01 AN 6104" },
+          { laneZ: nhZ + 4.0,  dir: 1,  speed: 45, kind: "sedan",       startX: -900,  color: 0xfacc15 },
+          { laneZ: nhZ + 4.0,  dir: 1,  speed: 48, kind: "car",         startX: -190,  color: 0x10b981 },
+          { laneZ: nhZ + 4.0,  dir: 1,  speed: 42, kind: "sedan",       startX: 430,   color: 0xe2e8f0 }
         ];
 
         for (var hi = 0; hi < hwSpecs.length; hi++) {
           var hs = hwSpecs[hi];
-          var baseKind = (hs.kind === "setc" || hs.kind === "lorry") ? "bus" : (hs.kind === "car" ? "sedan" : hs.kind);
+          var baseKind = (hs.kind === "setc" || hs.kind === "lorry" || hs.kind === "private_bus" || hs.kind === "local_bus")
+            ? "bus"
+            : (hs.kind === "car" ? "sedan" : hs.kind);
           var hvMesh = buildDetailedVehicleMesh(hs.color, baseKind);
           hvMesh.position.set(hs.startX, 0.22, hs.laneZ);
           hvMesh.rotation.y = hs.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -13902,6 +14361,7 @@
             speed: hs.speed,
             kind: hs.kind,
             color: hs.color,
+            privateProfileIndex: hs.privateProfileIndex,
             routeLabel: hs.routeLabel || null,
             plate: hs.plate || null
           });
@@ -14052,6 +14512,9 @@
             isMobile: isMobileViewport,
             maxAnisotropy: renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 4
           });
+          if (sheruVehicles && typeof sheruVehicles.upgradeTrafficVehicles === "function" && typeof window.sheruChennaiHighway.getTrafficPool === "function") {
+            sheruVehicles.upgradeTrafficVehicles(window.sheruChennaiHighway.getTrafficPool(), 400);
+          }
         }
       }
 
@@ -14733,6 +15196,7 @@
           var tx = fxCenter + Math.cos(tang) * trad;
           var tz = -20 + Math.sin(tang) * trad;
           if (Math.abs(tz) < 22 && tx > -(e + 400)) continue;
+          if (Math.abs(tz - NH44_Z) < 34) continue;
           if (Math.hypot(tx - (wfX + 42), tz - (wfZ + 22)) < 96) continue;
           if (Math.hypot(tx - cabX, tz - cabZ) < 38) continue;
 
@@ -14793,6 +15257,7 @@
           var fnx = fxCenter + Math.cos(fang) * frad;
           var fnz = -20 + Math.sin(fang) * frad;
           if (Math.abs(fnz) < 16 && fnx > -(e + 390)) continue;
+          if (Math.abs(fnz - NH44_Z) < 30) continue;
           if (Math.hypot(fnx - (wfX + 42), fnz - (wfZ + 22)) < 90) continue;
           var fsc = 0.65 + (fi2 % 5) * 0.25;
           var fnY = getForestTerrainY(fnx, fnz);
@@ -14812,7 +15277,7 @@
           var flRad = 75 + (fli % 4) * 52;
           var flx = fxCenter + Math.cos(flAng) * flRad;
           var flz = -20 + Math.sin(flAng) * flRad;
-          if (Math.abs(flz) < 22 || Math.hypot(flx - (wfX + 42), flz - (wfZ + 22)) < 96) continue;
+          if (Math.abs(flz) < 22 || Math.abs(flz - NH44_Z) < 34 || Math.hypot(flx - (wfX + 42), flz - (wfZ + 22)) < 96) continue;
           var flY = getForestTerrainY(flx, flz);
           var fallenLog = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.85, 8.5 + (fli % 3) * 2.4, 8), barkMat);
           fallenLog.rotation.set(Math.PI / 2, flAng, 0.06);
@@ -14922,21 +15387,26 @@
 
         // ---------------------------------------------------------------------
         // BIOME 3: REALISTIC FLOWING RIVER ABOVE TERRAIN, SCULPTED BANKS, REEDS, GHAT & BRIDGE (EAST)
+        // Bounded cleanly south of NH-44 / Chennai 500 KM Expressway (z = -175 .. +1485) so ZERO sand/water/boulders ever cross the highway!
         // ---------------------------------------------------------------------
         var riverX = e + 220;
+        var riverMinZ = -175;
+        var riverMaxZ = 1485;
+        var riverLenZ = riverMaxZ - riverMinZ; // 1660m
+        var riverMidZ = (riverMinZ + riverMaxZ) * 0.5; // +655
         // Elevated shimmering flowing river cleanly ABOVE city grass y=0 (100% visible, ZERO grass bleed!)
-        owRiverMesh = new THREE.Mesh(new THREE.PlaneGeometry(142, 3400, 16, 64), riverMat);
+        owRiverMesh = new THREE.Mesh(new THREE.PlaneGeometry(142, riverLenZ, 16, 48), riverMat);
         owRiverMesh.rotation.x = -Math.PI / 2;
-        owRiverMesh.position.set(riverX, OW_RIVER_Y, 0);
+        owRiverMesh.position.set(riverX, OW_RIVER_Y, riverMidZ);
         openWorldGroup.add(owRiverMesh);
 
         // Animated sparkling current flow ribbons along the river surface
         var streakMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.36, depthWrite: false });
-        for (var rs = 0; rs < 24; rs++) {
+        for (var rs = 0; rs < 18; rs++) {
           var sMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2 + (rs % 3) * 1.1, 24 + (rs % 4) * 9), streakMat);
           sMesh.rotation.x = -Math.PI / 2;
           var sxOff = -46 + ((rs * 29) % 92);
-          var szOff = -1200 + rs * 105;
+          var szOff = riverMinZ + 40 + rs * 85;
           sMesh.position.set(riverX + sxOff, OW_RIVER_Y + 0.04, szOff);
           openWorldGroup.add(sMesh);
           owRiverStreaks.push({ mesh: sMesh, speed: 18 + (rs % 4) * 5 });
@@ -14944,53 +15414,55 @@
 
         // Smooth Vertex-Sculpted Natural River Embankments (NO rigid giant rectangular brick boxes!)
         function buildRiverBankMesh(sideSign) {
-          var geo = new THREE.PlaneGeometry(98, 3400, 12, 68);
+          var geo = new THREE.PlaneGeometry(98, riverLenZ, 12, 48);
           geo.rotateX(-Math.PI / 2);
           var p = geo.attributes.position;
           for (var vi = 0; vi < p.count; vi++) {
             var lx = p.getX(vi); // -49 .. +49
-            var lz = p.getZ(vi);
+            var lz = p.getZ(vi) + riverMidZ; // world Z
             // u = 0 at river waterline, u = 1 at outer meadow
             var u = sideSign < 0 ? (49 - lx) / 98 : (lx + 49) / 98;
             var meander = Math.sin(lz * 0.008 + sideSign) * 0.14;
             var bridgeClear = Math.min(1, Math.max(0, (Math.abs(lz) - 16) / 22));
             var pierClear = (sideSign < 0) ? Math.min(1, Math.max(0, (Math.abs(lz - 110) - 16) / 18)) : 1.0;
+            var northTaper = Math.min(1, Math.max(0, (lz - riverMinZ) / 48));
             var h;
             if (u < 0.22) {
               // Sandy/mossy slope emerging smoothly out of OW_RIVER_Y (0.48)
               var t = u / 0.22;
-              h = -0.25 + (1.55) * t;
+              h = (-0.25 + (1.55) * t) * northTaper;
             } else {
               // Lush gently undulating grassy levee tapering back to city grass y=0.02
               var t2 = (u - 0.22) / 0.78;
               var arch = Math.cos(t2 * Math.PI * 0.5);
-              h = 0.02 + (1.42 + meander) * arch * bridgeClear * pierClear;
+              h = 0.02 + (1.42 + meander) * arch * bridgeClear * pierClear * northTaper;
             }
             p.setY(vi, h);
           }
           geo.computeVertexNormals();
           var m = new THREE.Mesh(geo, hillGrassMat);
-          m.position.set(riverX + sideSign * 105, 0, 0);
+          m.position.set(riverX + sideSign * 105, 0, riverMidZ);
           return m;
         }
         openWorldGroup.add(buildRiverBankMesh(-1), buildRiverBankMesh(1));
 
         // Soft sandy inner waterline strips hugging both river edges
-        var innerSandL = new THREE.Mesh(new THREE.PlaneGeometry(20, 3400), wetSandMat);
+        var innerSandL = new THREE.Mesh(new THREE.PlaneGeometry(20, riverLenZ), wetSandMat);
         innerSandL.rotation.x = -Math.PI / 2;
-        innerSandL.position.set(riverX - 66, OW_RIVER_Y + 0.08, 0);
+        innerSandL.position.set(riverX - 66, OW_RIVER_Y + 0.08, riverMidZ);
         var innerSandR = innerSandL.clone();
         innerSandR.position.x = riverX + 66;
         openWorldGroup.add(innerSandL, innerSandR);
 
-        // 150 Swaying Riverside Reeds & Grass Tufts along both riverbanks
-        var reedCount = 150;
+        // 110 Swaying Riverside Reeds & Grass Tufts along both riverbanks
+        var reedCount = 110;
         var reedMat = new THREE.MeshStandardMaterial({ color: 0x3f8f45, roughness: 0.85 });
         var reedInst = new THREE.InstancedMesh(new THREE.ConeGeometry(0.45, 3.2, 5), reedMat, reedCount);
         var rPlaced = 0;
-        for (var rd = 0; rd < 180 && rPlaced < reedCount; rd++) {
+        for (var rd = 0; rd < 140 && rPlaced < reedCount; rd++) {
           var side = rd % 2 === 0 ? -1 : 1;
-          var rdz = -1250 + Math.floor(rd / 2) * 28 + (rd % 3) * 5;
+          var rdz = riverMinZ + 22 + Math.floor(rd / 2) * 24 + (rd % 3) * 5;
+          if (rdz > riverMaxZ - 30) continue;
           if (Math.abs(rdz) < 26 || (side < 0 && Math.abs(rdz - 110) < 28)) continue;
           var rdx = riverX + side * (66 + (rd % 4) * 2.4);
           var rsc = 0.7 + (rd % 5) * 0.22;
@@ -15008,10 +15480,10 @@
         // Floating River Lotus Lily Pads & Pink Lotus Blooms in quiet coves
         var lilyMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 });
         var lotusMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xbe185d, emissiveIntensity: 0.25, roughness: 0.5 });
-        for (var lp = 0; lp < 16; lp++) {
+        for (var lp = 0; lp < 14; lp++) {
           var lSide = lp % 2 === 0 ? -1 : 1;
           var lpx = riverX + lSide * (51 + (lp % 3) * 4);
-          var lpz = -240 + lp * 38;
+          var lpz = -120 + lp * 38;
           if (Math.abs(lpz) < 28) continue;
           var pad = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.08, 12), lilyMat);
           pad.position.set(lpx, OW_RIVER_Y + 0.05, lpz);
@@ -15023,9 +15495,10 @@
           }
         }
 
-        // River Boulders & Lush Palms lining both scenic banks
-        for (var rb = 0; rb < 26; rb++) {
-          var rz = -1100 + rb * 88;
+        // River Boulders & Lush Palms lining both scenic banks (cleanly south of NH-44 & 500 KM Expressway!)
+        for (var rb = 0; rb < 18; rb++) {
+          var rz = -140 + rb * 86;
+          if (rz > riverMaxZ - 40) continue;
           if (Math.abs(rz) < 38 || Math.abs(rz - 110) < 36) continue;
           var rRockL = new THREE.Mesh(new THREE.DodecahedronGeometry(2.6 + (rb % 3) * 1.1, 0), mossRockMat);
           rRockL.scale.set(1.2, 0.65, 1.0);
@@ -15197,6 +15670,8 @@
         chatBubbleUntil: 0,
         carMesh: null,
         carStyle: "mpv",
+        busStyle: "volvo_private",
+        busColorHex: 0xdc1420,
         bikeMesh: null,
         cycleMesh: null,
         boatMesh: null,
@@ -15226,15 +15701,25 @@
         signedSpeed: 0,
         brakeHoldAtZero: 0,
         driveCamView: "outside", // "outside" | "inside"
+        steerUiMode: "wheel", // "wheel" | "arrows"
+        garageShowcase: false,
+        garagePreviewInside: false,
         cabinLookBack: false,
+        cabinLookMode: 0, // 0: Pilot Road, 1: Co-Pilot Cabin, 2: Passenger Aisle
         cockpitYawOffset: 0,
         cockpitYawTarget: 0,
-        cockpitPitchOffset: -0.055,
+        cockpitPitchOffset: -0.135,
+        cockpitPitchTarget: -0.135,
+        cockpitVelYaw: 0,
+        cockpitVelPitch: 0,
+        cockpitDragging: false,
         cockpitManualLookUntil: 0,
         parkedBus: null, // { active, x, y, z, rotY } when driver walks inside or out of bus!
         insideBusWalk: false,
         busWalkLx: 0,
-        busWalkLz: 3.15,
+        busWalkLz: 2.65,
+        busWalkYaw: Math.PI,
+        busWalkPitch: -0.06,
         lastSentAt: 0,
         nearbyHouse: null,
         lastNearbyCheck: 0,
@@ -16496,10 +16981,10 @@
       }
 
       // Biomechanical Pose & Skeletal Animation Dispatcher (Drives AnimationMixer for GLB Realistic Humans)
-      function applyHumanPose(pObj, mode, speed, steer, now, emoteName, emoteActive, phaseOffset) {
+      function applyHumanPose(pObj, mode, speed, steer, now, emoteName, emoteActive, phaseOffset, seatSpec) {
         if (!pObj || !pObj.body) return;
         if (pObj.isGLBAvatar && typeof pObj.applyPose === "function") {
-          pObj.applyPose(mode, speed, steer, now, emoteName, emoteActive, phaseOffset);
+          pObj.applyPose(mode, speed, steer, now, emoteName, emoteActive, phaseOffset, seatSpec);
           return;
         }
         var ph = phaseOffset || 0;
@@ -16524,10 +17009,13 @@
         if (pObj.contactShadow) pObj.contactShadow.visible = (mode === "walk");
 
         if (mode === "car") {
-          // Align avatar pelvis cleanly onto showroom SUV driver bucket seat below 1.76m headliner.
-          pObj.root.scale.set(0.76, 0.76, 0.76);
-          pObj.root.position.set(-0.44, 0.32, 0.04);
-          pObj.body.rotation.x = -0.08;
+          var cs = (seatSpec && typeof seatSpec.scale === "number") ? seatSpec.scale : 0.72;
+          var cx = (seatSpec && typeof seatSpec.x === "number") ? seatSpec.x : -0.38;
+          var cy = (seatSpec && typeof seatSpec.y === "number") ? (seatSpec.y + 0.24) : 0.24;
+          var cz = (seatSpec && typeof seatSpec.z === "number") ? seatSpec.z : 0.06;
+          pObj.root.scale.set(cs, cs, cs);
+          pObj.root.position.set(cx, cy, cz);
+          pObj.body.rotation.x = (seatSpec && typeof seatSpec.spineLean === "number") ? seatSpec.spineLean : -0.08;
           pObj.leftLeg.rotation.x = -1.32;
           pObj.rightLeg.rotation.x = -1.32;
           if (pObj.leftKnee) pObj.leftKnee.rotation.x = 1.18;
@@ -16542,19 +17030,20 @@
         pObj.root.scale.set(baseSc, baseSc, baseSc);
 
         if (mode === "bike") {
-          // Lower the rider onto the motorcycle saddle.
-          pObj.root.position.set(0, 0.14, -0.28);
-          pObj.body.rotation.x = 0.36;
-          pObj.leftLeg.rotation.set(-0.82, 0, 0.28);
-          pObj.rightLeg.rotation.set(-0.82, 0, -0.28);
-          if (pObj.leftKnee) pObj.leftKnee.rotation.x = 1.24;
-          if (pObj.rightKnee) pObj.rightKnee.rotation.x = 1.24;
-          pObj.leftArm.rotation.set(-1.05, 0, 0.18);
-          pObj.rightArm.rotation.set(-1.05, 0, -0.18);
-          if (pObj.leftElbow) pObj.leftElbow.rotation.x = -0.45;
-          if (pObj.rightElbow) pObj.rightElbow.rotation.x = -0.45;
+          // Lower the rider firmly onto the motorcycle saddle, straddling the tank with boots on rear-set pegs.
+          pObj.root.scale.set(0.84, 0.84, 0.84);
+          pObj.root.position.set(0, 0.04, -0.18);
+          pObj.body.rotation.x = 0.44;
+          pObj.leftLeg.rotation.set(-0.86, 0.16, 0.42);
+          pObj.rightLeg.rotation.set(-0.86, -0.16, -0.42);
+          if (pObj.leftKnee) pObj.leftKnee.rotation.x = 1.62;
+          if (pObj.rightKnee) pObj.rightKnee.rotation.x = 1.62;
+          pObj.leftArm.rotation.set(-1.12, 0, 0.26);
+          pObj.rightArm.rotation.set(-1.12, 0, -0.26);
+          if (pObj.leftElbow) pObj.leftElbow.rotation.x = -0.38;
+          if (pObj.rightElbow) pObj.rightElbow.rotation.x = -0.38;
           if (pObj.head) {
-            pObj.head.rotation.x = -0.30;
+            pObj.head.rotation.x = -0.40;
             pObj.head.rotation.y = -steer * 0.38;
           }
           return;
@@ -17069,7 +17558,7 @@
             sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle === "benz_suv" ? 0x263342 : 0x0b5d43, freeRoam.carFrontSteers, freeRoam.carStyle);
             sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
             sheruVehicles.upgradePlayerCycle(freeRoam.cycleMesh, freeRoam.cycleWheels);
-            sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh);
+            sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh, freeRoam.busStyle, freeRoam.busColorHex);
           }
           freeRoam.root.visible = false;
           scene.add(freeRoam.root);
@@ -17163,7 +17652,10 @@
       function syncLocalVehicleVisuals() {
         if (!freeRoam.root) return;
         var m = houseInterior.active ? "walk" : freeRoam.mode;
+        var inGarageShow = Boolean(freeRoam.garageShowcase && freeRoam.active && !houseInterior.active);
         var isDrivingMode = (m === "car" || m === "bike" || m === "cycle" || m === "bus" || m === "boat") && freeRoam.active && !houseInterior.active;
+        var isBusInteriorWalkNow = Boolean(freeRoam.insideBusWalk && freeRoam.parkedBus && freeRoam.parkedBus.active);
+        var isGarageInside = Boolean(inGarageShow && freeRoam.garagePreviewInside && (m === "bus" || m === "car" || m === "bike"));
         var hasParkedBus = Boolean(freeRoam.parkedBus && freeRoam.parkedBus.active && !houseInterior.active && freeRoam.active);
         var hasParkedCar = Boolean(freeRoam.parkedCar && freeRoam.parkedCar.active && !houseInterior.active && freeRoam.active);
         if (freeRoam.carMesh) freeRoam.carMesh.visible = (m === "car" || hasParkedCar);
@@ -17176,19 +17668,30 @@
           if (playerRiderRoot.parent !== freeRoam.root) {
             freeRoam.root.add(playerRiderRoot);
           }
-          // Show the REAL rigged 3D human driver inside the Bus/Car in Outside View; hide ONLY in First-Person Inside View!
-          var hideForFirstPerson = Boolean(isDrivingMode && freeRoam.driveCamView === "inside" && (m === "bus" || m === "car" || m === "bike"));
+          // Show rigged 3D human driver in Outside View; hide in Driver Inside View, Garage Inside Preview, AND First-Person Walk Inside Bus!
+          var hideForFirstPerson = Boolean(
+            (isDrivingMode && freeRoam.driveCamView === "inside" && (m === "bus" || m === "car" || m === "bike")) ||
+            isGarageInside ||
+            isBusInteriorWalkNow
+          );
           playerRiderRoot.visible = !hideForFirstPerson;
         }
         var speedBadge = document.getElementById("roam-speed-badge");
         if (speedBadge) {
-          speedBadge.classList.toggle("hidden", !isDrivingMode);
-          if (isDrivingMode) {
+          var showDriveHud = isDrivingMode && !inGarageShow;
+          speedBadge.classList.toggle("hidden", !showDriveHud);
+          if (showDriveHud) {
             var actNameEl = document.getElementById("veh-active-name");
             if (actNameEl) {
               var vSpecLabel = (m === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs)
                 ? freeRoam.carMesh.userData.vehicleSpecs.name
-                : (m === "bus" ? "TNSTC Bus" : (m === "bike" ? "Sport Bike" : "MPV"));
+                : (m === "bus"
+                  ? (freeRoam.busStyle === "volvo_private"
+                    ? "Private Volvo"
+                    : (freeRoam.busStyle === "tnstc_blue_covai"
+                      ? "TNSTC 32 Kovai"
+                      : (freeRoam.busStyle === "tnstc_yellow_local" ? "TNSTC 188 ECR" : "SETC Volvo")))
+                  : (m === "bike" ? "Sport Bike" : "MPV"));
               actNameEl.textContent = vSpecLabel;
             }
             var camBtn = document.getElementById("veh-cam-btn");
@@ -17203,40 +17706,52 @@
               var showCab = ((m === "bus" || m === "car") && freeRoam.driveCamView === "inside");
               cabBtn.classList.toggle("hidden", !showCab);
               if (showCab) {
-                cabBtn.textContent = freeRoam.cabinLookBack ? "Road" : (m === "car" ? "Cabin" : "Aisle");
+                var cMode = freeRoam.cabinLookMode || 0;
+                cabBtn.textContent = m === "car"
+                  ? (freeRoam.cabinLookBack ? "Road" : "Cabin")
+                  : (cMode === 0 ? "Co-Pilot" : (cMode === 1 ? "Aisle" : "Pilot"));
                 cabBtn.className = "px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold active:scale-95 transition cursor-pointer whitespace-nowrap " +
-                  (freeRoam.cabinLookBack ? "bg-emerald-400 border-emerald-200 text-slate-950" : "bg-amber-400/20 hover:bg-amber-400/35 border-amber-400/50 text-amber-200");
+                  ((freeRoam.cabinLookBack || cMode > 0) ? "bg-emerald-400 border-emerald-200 text-slate-950" : "bg-amber-400/20 hover:bg-amber-400/35 border-amber-400/50 text-amber-200");
               }
             }
           }
         }
         var busCockpitBar = document.getElementById("bus-cockpit-bar");
         if (busCockpitBar) {
-          var showCockpitBar = Boolean(isDrivingMode && m === "bus");
+          var showCockpitBar = Boolean(isDrivingMode && !inGarageShow && m === "bus");
           busCockpitBar.classList.toggle("hidden", !showCockpitBar);
           if (showCockpitBar && typeof window.syncBusCockpitBarVisuals === "function") {
             window.syncBusCockpitBarVisuals();
           }
         }
-        // Switch HUD controls cleanly based on Walk vs Driving!
+        // Switch HUD controls cleanly based on Walk vs Driving vs Live 3D Garage Showroom!
         var walkPad = document.getElementById("mobile-touch-pad");
         if (walkPad) {
-          var showWalkPad = (freeRoam.active || houseInterior.active) && !isDrivingMode && shouldShowTouchPad();
+          var showWalkPad = !inGarageShow && (freeRoam.active || houseInterior.active) && !isDrivingMode && shouldShowTouchPad();
           walkPad.classList.toggle("hidden", !showWalkPad);
         }
         var vehHud = document.getElementById("vehicle-drive-hud");
         if (vehHud) {
-          vehHud.classList.toggle("hidden", !isDrivingMode);
-          if (isDrivingMode) {
-            var wheelWrap = document.getElementById("car-wheel-wrap");
-            if (wheelWrap) wheelWrap.classList.toggle("hidden", m !== "car" && m !== "bus");
-            var steerLeftBtn = document.getElementById("veh-steer-left-btn");
-            var steerRightBtn = document.getElementById("veh-steer-right-btn");
+          var showVehHud = isDrivingMode && !inGarageShow;
+          vehHud.classList.toggle("hidden", !showVehHud);
+          if (showVehHud) {
             var isTwoWheeler = (m === "bike" || m === "cycle");
-            var steerBtnCls = (isTwoWheeler ? "w-16 h-14 text-xl " : "w-16 h-12 text-xl ") +
-              "rounded-xl bg-slate-950/88 border border-white/25 active:bg-amber-400 active:text-slate-950 active:scale-95 text-white font-black flex items-center justify-center shadow-lg touch-none cursor-pointer transition";
-            if (steerLeftBtn) steerLeftBtn.className = steerBtnCls;
-            if (steerRightBtn) steerRightBtn.className = steerBtnCls;
+            var wantWheelUi = (!isTwoWheeler && freeRoam.steerUiMode === "wheel");
+            var wheelWrap = document.getElementById("car-wheel-wrap");
+            var arrowsWrap = document.getElementById("veh-steer-arrows-wrap");
+            var modeArrowsBtn = document.getElementById("steer-mode-arrows-btn");
+            var modeWheelBtn = document.getElementById("steer-mode-wheel-btn");
+            if (wheelWrap) wheelWrap.classList.toggle("hidden", !wantWheelUi);
+            if (arrowsWrap) arrowsWrap.classList.toggle("hidden", wantWheelUi);
+            if (modeArrowsBtn) {
+              modeArrowsBtn.className = "px-2 py-1 rounded-md text-[10px] cursor-pointer transition " +
+                (!wantWheelUi ? "bg-amber-400 text-slate-950 font-black" : "text-slate-200 hover:bg-white/10 font-bold");
+            }
+            if (modeWheelBtn) {
+              modeWheelBtn.classList.toggle("hidden", isTwoWheeler);
+              modeWheelBtn.className = (isTwoWheeler ? "hidden " : "") + "px-2 py-1 rounded-md text-[10px] cursor-pointer transition " +
+                (wantWheelUi ? "bg-amber-400 text-slate-950 font-black" : "text-slate-200 hover:bg-white/10 font-bold");
+            }
             var accLbl = document.getElementById("veh-acc-label");
             var brkLbl = document.getElementById("veh-brake-label");
             var hornBtn = document.getElementById("veh-horn-btn");
@@ -17247,11 +17762,11 @@
             if (doorBtn) doorBtn.classList.add("hidden");
           }
         }
-        // Keep top-left Walk/Bus/MPV/Bike bar visible ONLY when on foot — hides while driving so top 90% of road is 100% clear!
+        // Keep top-left Walk/Bus/MPV/Bike bar visible ONLY when on foot — hides while driving or inspecting in 3D Garage!
         var roamHudEl = document.getElementById("play-roam-hud");
         var isRacingNow = Boolean(window.sheruRacing && typeof window.sheruRacing.isActive === "function" && window.sheruRacing.isActive());
         if (roamHudEl) {
-          roamHudEl.classList.toggle("hidden", !freeRoam.active || houseInterior.active || isRacingNow || isDrivingMode);
+          roamHudEl.classList.toggle("hidden", !freeRoam.active || houseInterior.active || isRacingNow || isDrivingMode || inGarageShow);
         }
         var quickCarBtn = document.getElementById("roam-fleet-quick-btn");
         if (quickCarBtn) {
@@ -17260,10 +17775,10 @@
         }
         try {
           if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: "SHERU_DRIVE_UI_STATE", driving: isDrivingMode, racing: isRacingNow }, window.location.origin);
+            window.parent.postMessage({ type: "SHERU_DRIVE_UI_STATE", driving: isDrivingMode || inGarageShow, racing: isRacingNow }, window.location.origin);
           }
         } catch (e) {}
-        if (isDrivingMode) {
+        if (isDrivingMode || inGarageShow) {
           var busDoorPromptEl = document.getElementById("bus-door-prompt");
           if (busDoorPromptEl) busDoorPromptEl.classList.add("hidden");
         }
@@ -17504,6 +18019,13 @@
       }
 
       function isPositionInWater(x, z) {
+        // NEVER trigger water/swim mode on the NH-44 corridor or anywhere along the 500 KM Chennai Expressway!
+        if (window.sheruChennaiHighway && x >= window.sheruChennaiHighway.START_X - 24) {
+          return false;
+        }
+        if (Math.abs(z - NH44_Z) < 42 && x > -2260 && x < 1450) {
+          return false;
+        }
         var e = BIOME_EDGE;
         var riverX = e + 220;
         // 1. South Ocean (excluding causeway bridge, yacht marina pier, footbridge, and 3 islands)
@@ -17516,8 +18038,8 @@
           if (x > 105 && x < 236 && Math.abs(z - (e + 498 + (x - 172) * 0.18)) < 5.5) return false;
           return true;
         }
-        // 2. East Flowing River (excluding Golden Arch Bridge & River Fishing Pier)
-        if (Math.abs(x - riverX) < 62 && Math.abs(z) > 12) {
+        // 2. East Flowing River (cleanly south of NH-44 & 500 KM Expressway, excluding Golden Arch Bridge & River Fishing Pier)
+        if (Math.abs(x - riverX) < 62 && z > -172 && z < 1465 && Math.abs(z) > 12) {
           if (x > riverX - 72 && x < riverX - 16 && Math.abs(z - 110) < 9.2) return false;
           return true;
         }
@@ -17654,7 +18176,7 @@
       }
       window.parkPlayerBusAndStepOut = parkPlayerBusAndStepOut;
 
-      // Stand up from Driver Seat right into the Tamil Nadu Bus Aisle to walk among the real human passengers!
+      // Stand up from Driver Seat into TRUE First-Person Human Eye-Level Bus Interior Walk (No blocking avatar!)
       function standUpAndWalkInsideBus() {
         if (!freeRoam.busMesh || !freeRoam.root) return;
         var bx = freeRoam.x;
@@ -17674,39 +18196,36 @@
         var sinR = Math.sin(pv.rotY);
         freeRoam.insideBusWalk = true;
         freeRoam.busWalkLx = 0.0;
-        freeRoam.busWalkLz = 3.15;
+        freeRoam.busWalkLz = 2.65;
+        freeRoam.busWalkYaw = pv.rotY + Math.PI; // Facing cleanly down the center aisle toward real human passengers!
+        freeRoam.busWalkPitch = -0.06;
         freeRoam.x = pv.x + freeRoam.busWalkLx * cosR + freeRoam.busWalkLz * sinR;
         freeRoam.z = pv.z - freeRoam.busWalkLx * sinR + freeRoam.busWalkLz * cosR;
         freeRoam.y = pv.y + 1.20;
         freeRoam.vy = 0;
-        freeRoam.rotY = pv.rotY + Math.PI; // Facing down the aisle toward passengers!
+        freeRoam.rotY = freeRoam.busWalkYaw;
         freeRoam.signedSpeed = 0;
         freeRoam.speed = 0;
         freeRoam.vehThrottle = false;
         freeRoam.vehBrake = false;
         freeRoam.vehSteerLeft = false;
         freeRoam.vehSteerRight = false;
+        freeRoam.vehWheelActive = false;
         freeRoam.vehWheelSteer = 0;
         freeRoam.smoothSteer = 0;
         freeRoam.preferredMode = "walk";
         freeRoam.mode = "walk";
         clearCameraOrbitMomentum();
-        camState.radius = 1.95;
-        camState.phi = 1.40;
-        camState.theta = pv.rotY; // Camera right behind player looking down the bus aisle!
-        camState.targetX = freeRoam.x;
-        camState.targetY = freeRoam.y + 1.42;
-        camState.targetZ = freeRoam.z;
         freeRoam.root.position.set(freeRoam.x, freeRoam.y, freeRoam.z);
         freeRoam.root.rotation.set(0, freeRoam.rotY, 0);
         if (freeRoam.avatarObj && freeRoam.avatarObj.root) {
-          freeRoam.avatarObj.root.visible = true;
+          freeRoam.avatarObj.root.visible = false;
           freeRoam.avatarObj.root.position.set(0, 0, 0);
           freeRoam.avatarObj.root.scale.set(freeRoam.avatarObj.baseScale || 1, freeRoam.avatarObj.baseScale || 1, freeRoam.avatarObj.baseScale || 1);
         }
         syncLocalVehicleVisuals();
         syncCameraTransform();
-        showStatusBanner("Walking inside Tamil Nadu Bus — Walk the aisle with passengers, or tap Sit & Drive!");
+        showStatusBanner("Walking Inside Bus — Use joystick to walk the aisle & drag screen to look 360°!");
         pushLocalMultiplayerState(true);
       }
       window.standUpAndWalkInsideBus = standUpAndWalkInsideBus;
@@ -17924,10 +18443,14 @@
         freeRoam.smoothSteer = 0;
         freeRoam.vehWheelSteer = 0;
         freeRoam.brakeHoldAtZero = 0;
+        var initPitchMode = (newMode === "bus" ? -0.135 : -0.06);
         freeRoam.cabinLookBack = false;
         freeRoam.cockpitYawOffset = 0;
         freeRoam.cockpitYawTarget = 0;
-        freeRoam.cockpitPitchOffset = -0.055;
+        freeRoam.cockpitPitchOffset = initPitchMode;
+        freeRoam.cockpitPitchTarget = initPitchMode;
+        freeRoam.cockpitVelYaw = 0;
+        freeRoam.cockpitVelPitch = 0;
         freeRoam.vehAlignCameraUntil = performance.now() + 2400;
 
         if (newMode === "car" || newMode === "bike" || newMode === "cycle" || newMode === "bus") {
@@ -17972,18 +18495,18 @@
             }
           } else {
             attachBusBackToPlayerRoot();
-            // Start SETC Volvo Coach directly on NH-44 Highway facing the Sheru Aranmanai Exit Gantry & Grand Connector Road!
-            var onHighwayOrAranRoad = (Math.abs(freeRoam.z - NH44_Z) <= 58 && Math.abs(freeRoam.x) <= 1395) ||
+            // Start Volvo Coach directly on NH-44 Highway facing EAST toward the Sheru Aranmanai Interchange & continuous 500 KM Chennai Expressway!
+            var onHighwayOrAranRoad = (Math.abs(freeRoam.z - NH44_Z) <= 58 && freeRoam.x >= -2245 && freeRoam.x <= 1410) ||
               (window.sheruChennaiHighway && freeRoam.x >= window.sheruChennaiHighway.START_X - 18) ||
               (Math.abs(freeRoam.x) <= 22 && freeRoam.z >= NH44_Z - 24 && freeRoam.z <= -88);
             if (!onHighwayOrAranRoad) {
-              freeRoam.x = 128;
-              freeRoam.z = NH44_Z - 9.2;
+              freeRoam.x = -80;
+              freeRoam.z = NH44_Z + 9.2;
               freeRoam.y = 0.22;
-              freeRoam.rotY = -Math.PI / 2;
+              freeRoam.rotY = Math.PI / 2;
               freeRoam.signedSpeed = 0;
               freeRoam.speed = 0;
-              showStatusBanner("SETC Bus ready on NH-44 Highway — Follow the Sheru Aranmanai Exit ahead!");
+              showStatusBanner("Volvo Coach ready on NH-44 Highway — Continuous 500 KM Expressway ahead!");
             }
           }
           if (freeRoam.root) {
@@ -18010,7 +18533,7 @@
           } else if (newMode === "cycle" && freeRoam.cycleMesh && (!freeRoam.cycleMesh.userData || !freeRoam.cycleMesh.userData.realGltfVehicle)) {
             sheruVehicles.upgradePlayerCycle(freeRoam.cycleMesh, freeRoam.cycleWheels);
           } else if (newMode === "bus" && freeRoam.busMesh && (!freeRoam.busMesh.userData || !freeRoam.busMesh.userData.realGltfVehicle)) {
-            sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh);
+            sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh, freeRoam.busStyle, freeRoam.busColorHex);
           }
         }
         // Immediately lock chase camera at a clean, low behind-vehicle driving angle (never top-down overhead!)
@@ -21960,7 +22483,8 @@
           var pos = { x: curX + totalDx / steps, z: curZ + totalDz / steps };
 
           for (var pass = 0; pass < passCount; pass++) {
-            if (!onlyDynamic) {
+            var onChennai500Hw = Boolean(window.sheruChennaiHighway && pos.x >= window.sheruChennaiHighway.START_X + 6);
+            if (!onlyDynamic && !onChennai500Hw) {
             // 1. Collide against all static civic buildings, institutions, palace, island resort, forest lodge & city landmarks
             for (var si = 0; si < STATIC_BUILDING_COLLIDERS.length; si++) {
               var sb = STATIC_BUILDING_COLLIDERS[si];
@@ -22932,52 +23456,343 @@
           });
         }
 
-        // 6-Vehicle Kolli Hills / Tamil Nadu Fleet Garage Modal Bindings!
+        // Interactive Live 3D Visual Bus & Fleet Garage Showroom Bindings!
         var garageModal = document.getElementById("vehicle-garage-modal");
         var openGarageBtn = document.getElementById("open-vehicle-garage-btn");
         var closeGarageBtn = document.getElementById("close-vehicle-garage-btn");
-        function highlightGarageButtons() {
-          var activeKey = freeRoam.mode === "car" ? (freeRoam.carStyle || "mpv") : freeRoam.mode;
+        var garageDriveNowBtn = document.getElementById("garage-drive-now-btn");
+        var garagePrevLightsBtn = document.getElementById("garage-preview-lights-btn");
+        var garagePrevDoorBtn = document.getElementById("garage-preview-door-btn");
+        var garagePrevInsideBtn = document.getElementById("garage-preview-inside-btn");
+
+        var activeGarageFilter = "all";
+        function syncBusColorUi() {
+          var presets = (sheruVehicles && sheruVehicles.BUS_COLOR_PRESETS) || [];
+          var curHex = freeRoam.busColorHex != null
+            ? freeRoam.busColorHex
+            : (freeRoam.busStyle === "volvo_private"
+              ? 0xdc1420
+              : (freeRoam.busStyle === "tnstc_blue_covai"
+                ? 0x5b8be6
+                : (freeRoam.busStyle === "tnstc_yellow_local" ? 0xf5c410 : 0x921424)));
+          var matched = null;
+          for (var pi = 0; pi < presets.length; pi++) {
+            if (presets[pi].hex === curHex) { matched = presets[pi]; break; }
+          }
+          var dot = document.getElementById("bus-sw-color-dot");
+          if (dot && matched) dot.style.backgroundColor = matched.css;
+          var nameEl = document.getElementById("garage-bus-color-name");
+          if (nameEl && matched) nameEl.textContent = matched.name;
+          var swatches = document.querySelectorAll(".bus-color-swatch");
+          for (var si = 0; si < swatches.length; si++) {
+            var swHex = parseInt(swatches[si].getAttribute("data-bus-color") || "0", 16);
+            var isAct = swHex === curHex;
+            swatches[si].style.borderColor = isAct ? "#facc15" : "rgba(255,255,255,0.35)";
+            swatches[si].style.transform = isAct ? "scale(1.18)" : "";
+          }
+        }
+        function applyPlayerBusCustomization(nextStyle, nextColorHex, announce) {
+          if (nextStyle) freeRoam.busStyle = nextStyle;
+          if (nextColorHex != null) freeRoam.busColorHex = nextColorHex;
+          if (sheruVehicles && freeRoam.busMesh && typeof sheruVehicles.setPlayerBusStyle === "function") {
+            var applied = sheruVehicles.setPlayerBusStyle(freeRoam.busMesh, freeRoam.busStyle, freeRoam.busColorHex);
+            if (applied) freeRoam.busColorHex = applied.hex;
+          }
+          syncBusColorUi();
+          syncLocalVehicleVisuals();
+          if (announce) {
+            var label = freeRoam.busStyle === "volvo_private"
+              ? "Private Volvo"
+              : (freeRoam.busStyle === "tnstc_blue_covai"
+                ? "TNSTC 32 Kovai Local Bus"
+                : (freeRoam.busStyle === "tnstc_yellow_local" ? "TNSTC 188 ECR Local Bus" : "SETC Volvo"));
+            var cName = (freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.busColorName) || "";
+            showStatusBanner(label + (cName ? " · " + cName : ""));
+          }
+        }
+        function getActiveGarageVehicleLabel() {
+          if (freeRoam.mode === "bus") {
+            if (freeRoam.busStyle === "volvo_private") return "Private Volvo";
+            if (freeRoam.busStyle === "tnstc_blue_covai") return "TNSTC 32 Kovai Bus";
+            if (freeRoam.busStyle === "tnstc_yellow_local") return "TNSTC 188 Local Bus";
+            return "SETC Volvo 9600";
+          }
+          if (freeRoam.mode === "bike") return "Sport Bike";
+          var sp = freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs;
+          return (sp && sp.name) ? sp.name : "MPV";
+        }
+        function applyGarageCategoryFilter(nextFilter) {
+          if (nextFilter) activeGarageFilter = nextFilter;
+          var fBtns = document.querySelectorAll(".garage-filter-btn");
+          for (var fi = 0; fi < fBtns.length; fi++) {
+            var isF = fBtns[fi].getAttribute("data-garage-filter") === activeGarageFilter;
+            fBtns[fi].className = "garage-filter-btn px-2.5 py-1 rounded-md text-[10px] cursor-pointer transition " +
+              (isF ? "bg-amber-400 text-slate-950 font-black" : "text-slate-200 hover:bg-white/10 font-bold");
+          }
           var gBtns = document.querySelectorAll(".garage-veh-btn");
           for (var gi = 0; gi < gBtns.length; gi++) {
-            var isSel = gBtns[gi].getAttribute("data-garage-veh") === activeKey;
-            gBtns[gi].className = "garage-veh-btn text-left p-3 rounded-xl transition cursor-pointer flex flex-col gap-1 border " +
-              (isSel
-                ? "bg-amber-400/18 border-amber-400 shadow-lg"
-                : "bg-slate-900/90 hover:bg-slate-800 border-white/12");
+            var cat = gBtns[gi].getAttribute("data-garage-cat") || "fleet";
+            var showCard = (activeGarageFilter === "all") || (cat === activeGarageFilter);
+            gBtns[gi].classList.toggle("hidden", !showCard);
           }
+        }
+        function highlightGarageButtons() {
+          var activeKey = freeRoam.mode === "car"
+            ? (freeRoam.carStyle || "mpv")
+            : (freeRoam.mode === "bus"
+              ? (freeRoam.busStyle === "volvo_private"
+                ? "private_bus"
+                : (freeRoam.busStyle === "tnstc_blue_covai"
+                  ? "covai_blue_bus"
+                  : (freeRoam.busStyle === "tnstc_yellow_local" ? "local_bus" : "bus")))
+              : freeRoam.mode);
+          var gBtns = document.querySelectorAll(".garage-veh-btn");
+          for (var gi = 0; gi < gBtns.length; gi++) {
+            var vKey = gBtns[gi].getAttribute("data-garage-veh");
+            var cat = gBtns[gi].getAttribute("data-garage-cat") || "fleet";
+            var isSel = vKey === activeKey;
+            var hideByFilter = (activeGarageFilter !== "all" && cat !== activeGarageFilter);
+            var wCls = vKey === "bike"
+              ? "w-[112px]"
+              : (cat === "buses" ? "w-[134px]" : "w-[120px]");
+            gBtns[gi].className = (hideByFilter ? "hidden " : "") + "garage-veh-btn shrink-0 " + wCls + " text-left p-1.5 rounded-xl transition cursor-pointer flex flex-col gap-1.5 border " +
+              (isSel
+                ? "bg-amber-400/20 border-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.35)]"
+                : "bg-slate-900/90 hover:bg-slate-800 border-white/15");
+          }
+          var isBusNow = (freeRoam.mode === "bus");
+          var colorRow = document.getElementById("garage-bus-color-row");
+          if (colorRow) colorRow.classList.toggle("hidden", !isBusNow);
+          if (garagePrevLightsBtn) {
+            garagePrevLightsBtn.classList.toggle("hidden", !isBusNow);
+            var ckL = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
+            var lOn = ckL ? !!ckL.cabinLightsOn : true;
+            garagePrevLightsBtn.className = (isBusNow ? "" : "hidden ") + "px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer active:scale-95 transition whitespace-nowrap " +
+              (lOn ? "bg-amber-400/25 border-amber-300/70 text-amber-200" : "bg-slate-900/85 border-white/20 text-slate-300");
+          }
+          if (garagePrevDoorBtn) {
+            var canDoor = (freeRoam.mode === "bus" || freeRoam.mode === "car");
+            garagePrevDoorBtn.classList.toggle("hidden", !canDoor);
+            var dOpen = Boolean(
+              (freeRoam.mode === "bus" && freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.desiredBusDoorOpen) ||
+              (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.desiredCarDoorOpen)
+            );
+            garagePrevDoorBtn.className = (canDoor ? "" : "hidden ") + "px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer active:scale-95 transition whitespace-nowrap " +
+              (dOpen ? "bg-emerald-500/25 border-emerald-400/70 text-emerald-200" : "bg-slate-900/85 border-white/20 text-slate-200");
+          }
+          if (garagePrevInsideBtn) {
+            var inPrv = Boolean(freeRoam.garagePreviewInside);
+            garagePrevInsideBtn.textContent = inPrv ? "Outside" : "Inside";
+            garagePrevInsideBtn.className = "px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold cursor-pointer active:scale-95 transition whitespace-nowrap " +
+              (inPrv ? "bg-amber-400 border-amber-200 text-slate-950" : "bg-slate-900/85 border-white/20 text-slate-200");
+          }
+          var subEl = document.getElementById("garage-active-subtitle");
+          if (subEl) {
+            subEl.textContent = getActiveGarageVehicleLabel() + (freeRoam.garagePreviewInside ? " · Inside Pilot & Co-Pilot Cabin (Drag to look)" : " · Drag screen to spin 360°");
+          }
+          if (garageDriveNowBtn) {
+            garageDriveNowBtn.textContent = isBusNow ? "Drive This Bus" : ("Drive " + getActiveGarageVehicleLabel());
+          }
+          syncBusColorUi();
+        }
+        function frameGarageShowcaseCamera(resetAngle) {
+          clearCameraOrbitMomentum();
+          var mNow = freeRoam.mode;
+          var sp = (mNow === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
+          var rad = mNow === "bus" ? 10.6 : (mNow === "bike" ? 4.9 : Math.max(6.4, ((sp && sp.halfL) ? sp.halfL : 2.5) * 2.15 + 1.6));
+          var tgtY = freeRoam.y + (mNow === "bus" ? 1.95 : (mNow === "bike" ? 1.05 : (sp ? (sp.camHeight || 1.35) : 1.35)));
+          camState.radius = rad;
+          camState.phi = 1.32;
+          if (resetAngle) {
+            camState.theta = freeRoam.rotY + 0.58; // Hero front-three-quarter angle showing bus front face, glass & livery!
+          }
+          camState.targetX = freeRoam.x;
+          camState.targetY = tgtY;
+          camState.targetZ = freeRoam.z;
+          var initPitchG = (mNow === "bus" ? -0.135 : -0.06);
+          freeRoam.cockpitYawOffset = 0;
+          freeRoam.cockpitYawTarget = 0;
+          freeRoam.cockpitPitchOffset = initPitchG;
+          freeRoam.cockpitPitchTarget = initPitchG;
+          freeRoam.cockpitVelYaw = 0;
+          freeRoam.cockpitVelPitch = 0;
+          syncCameraTransform();
+        }
+        function populateGarage3DPreviews() {
+          if (!sheruVehicles || typeof sheruVehicles.renderGarage3DThumbnails !== "function" || typeof renderer === "undefined" || !renderer) return;
+          var allVehKeys = ["covai_blue_bus", "local_bus", "private_bus", "bus", "mpv", "traveller", "minitruck", "eicher", "lorry", "mahindra_xuv7xo", "ferrari_car", "bike"];
+          sheruVehicles.renderGarage3DThumbnails(renderer, allVehKeys, function (vehKey, dataUrl) {
+            if (!dataUrl) return;
+            var card = document.querySelector('.garage-veh-btn[data-garage-veh="' + vehKey + '"]');
+            if (!card) return;
+            var imgEl = card.querySelector(".garage-thumb-img");
+            var fbEl = card.querySelector(".garage-thumb-fallback");
+            if (imgEl) {
+              imgEl.src = dataUrl;
+              imgEl.classList.remove("hidden");
+            }
+            if (fbEl) fbEl.classList.add("hidden");
+          });
+        }
+        function openGarageShowroom() {
+          if (!garageModal) return;
+          if (houseInterior.active) {
+            showStatusBanner("Step outside first to open the 3D Bus Garage.");
+            return;
+          }
+          if (!freeRoam.active) {
+            toggleFreeRoam(true, true);
+          }
+          if (freeRoam.insideBusWalk) {
+            freeRoam.insideBusWalk = false;
+          }
+          freeRoam.signedSpeed = 0;
+          freeRoam.speed = 0;
+          freeRoam.vehThrottle = false;
+          freeRoam.vehBrake = false;
+          freeRoam.vehSteerLeft = false;
+          freeRoam.vehSteerRight = false;
+          freeRoam.vehWheelActive = false;
+          freeRoam.vehWheelSteer = 0;
+          freeRoam.smoothSteer = 0;
+          if (freeRoam.mode !== "bus" && freeRoam.mode !== "car" && freeRoam.mode !== "bike") {
+            setFreeRoamMode("bus");
+          }
+          freeRoam.garageShowcase = true;
+          freeRoam.garagePreviewInside = false;
+          garageModal.classList.remove("hidden");
+          applyGarageCategoryFilter(activeGarageFilter);
+          highlightGarageButtons();
+          syncLocalVehicleVisuals();
+          frameGarageShowcaseCamera(true);
+          requestAnimationFrame(populateGarage3DPreviews);
+        }
+        function closeGarageShowroom(announceDrive) {
+          if (!garageModal) return;
+          freeRoam.garageShowcase = false;
+          freeRoam.garagePreviewInside = false;
+          garageModal.classList.add("hidden");
+          clearCameraOrbitMomentum();
+          if (freeRoam.driveCamView !== "inside") {
+            var spC = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
+            camState.theta = freeRoam.rotY + Math.PI;
+            camState.phi = 1.38;
+            camState.radius = freeRoam.mode === "bus" ? 13.8 : (freeRoam.mode === "bike" ? 6.2 : (spC ? spC.camRadius : 8.6));
+            freeRoam.vehAlignCameraUntil = performance.now() + 1800;
+          }
+          syncLocalVehicleVisuals();
+          syncCameraTransform();
+          if (announceDrive) {
+            showStatusBanner("Now Driving: " + getActiveGarageVehicleLabel());
+          }
+        }
+        var garageFilterBtns = document.querySelectorAll(".garage-filter-btn");
+        for (var gfi = 0; gfi < garageFilterBtns.length; gfi++) {
+          garageFilterBtns[gfi].addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            applyGarageCategoryFilter(this.getAttribute("data-garage-filter") || "all");
+            highlightGarageButtons();
+          });
         }
         if (openGarageBtn && garageModal) {
           openGarageBtn.addEventListener("click", function () {
-            highlightGarageButtons();
-            garageModal.classList.remove("hidden");
+            openGarageShowroom();
           });
         }
         if (closeGarageBtn && garageModal) {
-          closeGarageBtn.addEventListener("click", function () { garageModal.classList.add("hidden"); });
-          garageModal.addEventListener("click", function (ev) {
-            if (ev.target === garageModal) garageModal.classList.add("hidden");
+          closeGarageBtn.addEventListener("click", function () {
+            closeGarageShowroom(false);
+          });
+        }
+        if (garageDriveNowBtn) {
+          garageDriveNowBtn.addEventListener("click", function () {
+            closeGarageShowroom(true);
+          });
+        }
+        if (garagePrevLightsBtn) {
+          garagePrevLightsBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            var ck = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
+            if (ck) {
+              ck.cabinLightsOn = !ck.cabinLightsOn;
+              highlightGarageButtons();
+              if (typeof window.syncBusCockpitBarVisuals === "function") window.syncBusCockpitBarVisuals();
+            }
+          });
+        }
+        if (garagePrevDoorBtn) {
+          garagePrevDoorBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            if (freeRoam.mode === "bus" && typeof window.togglePlayerBusDoors === "function") {
+              window.togglePlayerBusDoors();
+            } else if (freeRoam.mode === "car" && typeof togglePlayerCarDoors === "function") {
+              togglePlayerCarDoors();
+            }
+            highlightGarageButtons();
+          });
+        }
+        if (garagePrevInsideBtn) {
+          garagePrevInsideBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            freeRoam.garagePreviewInside = !freeRoam.garagePreviewInside;
+            var initPitchIn = (freeRoam.mode === "bus" ? -0.135 : -0.06);
+            freeRoam.cockpitYawOffset = 0;
+            freeRoam.cockpitYawTarget = 0;
+            freeRoam.cockpitPitchOffset = initPitchIn;
+            freeRoam.cockpitPitchTarget = initPitchIn;
+            freeRoam.cockpitVelYaw = 0;
+            freeRoam.cockpitVelPitch = 0;
+            highlightGarageButtons();
+            syncLocalVehicleVisuals();
+            if (!freeRoam.garagePreviewInside) frameGarageShowcaseCamera(false);
+            else syncCameraTransform();
+          });
+        }
+        var busColorSwatches = document.querySelectorAll(".bus-color-swatch");
+        for (var bcs = 0; bcs < busColorSwatches.length; bcs++) {
+          busColorSwatches[bcs].addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            var chosenHex = parseInt(this.getAttribute("data-bus-color") || "0", 16);
+            if (!isNaN(chosenHex) && chosenHex > 0) {
+              applyPlayerBusCustomization(freeRoam.busStyle || "volvo_private", chosenHex, false);
+              if (freeRoam.mode !== "bus") setFreeRoamMode("bus");
+              highlightGarageButtons();
+            }
           });
         }
         var garageBtns = document.querySelectorAll(".garage-veh-btn");
         for (var gbi = 0; gbi < garageBtns.length; gbi++) {
           garageBtns[gbi].addEventListener("click", function () {
             var pick = this.getAttribute("data-garage-veh") || "mpv";
-            if (garageModal) garageModal.classList.add("hidden");
-            if (pick === "bus" || pick === "bike" || pick === "walk") {
-              setFreeRoamMode(pick);
+            if (pick === "covai_blue_bus") {
+              applyPlayerBusCustomization("tnstc_blue_covai", 0x5b8be6, false);
+              setFreeRoamMode("bus");
+            } else if (pick === "private_bus") {
+              var nextPrivCol = (freeRoam.busStyle !== "volvo_private" && (freeRoam.busColorHex === 0x921424 || freeRoam.busColorHex === 0xf5c410 || freeRoam.busColorHex === 0x5b8be6))
+                ? 0xdc1420
+                : (freeRoam.busColorHex || 0xdc1420);
+              applyPlayerBusCustomization("volvo_private", nextPrivCol, false);
+              setFreeRoamMode("bus");
+            } else if (pick === "local_bus") {
+              applyPlayerBusCustomization("tnstc_yellow_local", 0xf5c410, false);
+              setFreeRoamMode("bus");
+            } else if (pick === "bus") {
+              var nextSetcCol = (freeRoam.busStyle !== "volvo_tn") ? 0x921424 : (freeRoam.busColorHex || 0x921424);
+              applyPlayerBusCustomization("volvo_tn", nextSetcCol, false);
+              setFreeRoamMode("bus");
+            } else if (pick === "bike") {
+              setFreeRoamMode("bike");
             } else {
               freeRoam.carStyle = pick;
               if (sheruVehicles && freeRoam.carMesh) {
                 sheruVehicles.setPlayerCarStyle(freeRoam.carMesh, freeRoam.carWheels, pick, freeRoam.carFrontSteers);
               }
               setFreeRoamMode("car");
-              var sp = freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs;
-              if (sp && sp.name) {
-                showStatusBanner("Now Driving: " + sp.name);
-              }
             }
+            highlightGarageButtons();
             syncLocalVehicleVisuals();
+            if (!freeRoam.garagePreviewInside) frameGarageShowcaseCamera(false);
+            else syncCameraTransform();
           });
         }
 
@@ -23121,10 +23936,16 @@
             firePlayerWeapon();
             return;
           }
-          if (ev.code === "KeyH" && !houseInterior.active && freeRoam.hasGun) {
-            freeRoam.gunEquipped = !freeRoam.gunEquipped;
-            syncPlayerWeaponVisual();
-            return;
+          if (ev.code === "KeyH" && !houseInterior.active) {
+            if (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike" || freeRoam.mode === "cycle") {
+              if (typeof window.triggerVehicleHorn === "function") window.triggerVehicleHorn();
+              return;
+            }
+            if (freeRoam.hasGun) {
+              freeRoam.gunEquipped = !freeRoam.gunEquipped;
+              syncPlayerWeaponVisual();
+              return;
+            }
           }
           if (ev.code === "Space" && !houseInterior.active && freeRoam.mode === "walk") {
             triggerPlayerJumpOrWallClimb();
@@ -23410,9 +24231,14 @@
         function toggleDriveCamView() {
           freeRoam.driveCamView = (freeRoam.driveCamView === "inside") ? "outside" : "inside";
           freeRoam.cabinLookBack = false;
+          freeRoam.cabinLookMode = 0;
+          var initPitchToggle = (freeRoam.mode === "bus" ? -0.135 : -0.06);
           freeRoam.cockpitYawOffset = 0;
           freeRoam.cockpitYawTarget = 0;
-          freeRoam.cockpitPitchOffset = -0.055;
+          freeRoam.cockpitPitchOffset = initPitchToggle;
+          freeRoam.cockpitPitchTarget = initPitchToggle;
+          freeRoam.cockpitVelYaw = 0;
+          freeRoam.cockpitVelPitch = 0;
           clearCameraOrbitMomentum();
           if (freeRoam.driveCamView === "outside") {
             camState.theta = freeRoam.rotY + Math.PI;
@@ -23423,7 +24249,7 @@
           syncLocalVehicleVisuals();
           syncCameraTransform();
           showStatusBanner(freeRoam.driveCamView === "inside"
-            ? "Inside Driver View — Drag screen or tap Cabin/Passengers to look around!"
+            ? "Inside 360° Cockpit View — Drag screen to rotate smoothly 360°!"
             : "Outside Chase View — Clear highway view behind your vehicle!");
         }
         window.toggleDriveCamView = toggleDriveCamView;
@@ -23439,9 +24265,27 @@
           vehCabinBtn.addEventListener("click", function (ev) {
             ev.stopPropagation();
             if ((freeRoam.mode !== "bus" && freeRoam.mode !== "car") || freeRoam.driveCamView !== "inside") return;
-            freeRoam.cabinLookBack = !freeRoam.cabinLookBack;
-            freeRoam.cockpitYawTarget = freeRoam.cabinLookBack ? 2.72 : 0;
-            freeRoam.cockpitPitchOffset = freeRoam.cabinLookBack ? -0.10 : -0.055;
+            freeRoam.cockpitVelYaw = 0;
+            freeRoam.cockpitVelPitch = 0;
+            var baseTurns = Math.round((freeRoam.cockpitYawOffset || 0) / (Math.PI * 2)) * (Math.PI * 2);
+            if (freeRoam.mode === "bus") {
+              freeRoam.cabinLookMode = ((freeRoam.cabinLookMode || 0) + 1) % 3;
+              freeRoam.cabinLookBack = (freeRoam.cabinLookMode !== 0);
+              if (freeRoam.cabinLookMode === 1) {
+                freeRoam.cockpitYawTarget = baseTurns + 1.18;
+                freeRoam.cockpitPitchTarget = -0.18;
+              } else if (freeRoam.cabinLookMode === 2) {
+                freeRoam.cockpitYawTarget = baseTurns + 2.72;
+                freeRoam.cockpitPitchTarget = -0.10;
+              } else {
+                freeRoam.cockpitYawTarget = baseTurns;
+                freeRoam.cockpitPitchTarget = -0.135;
+              }
+            } else {
+              freeRoam.cabinLookBack = !freeRoam.cabinLookBack;
+              freeRoam.cockpitYawTarget = baseTurns + (freeRoam.cabinLookBack ? 2.72 : 0);
+              freeRoam.cockpitPitchTarget = freeRoam.cabinLookBack ? -0.10 : -0.06;
+            }
             syncLocalVehicleVisuals();
           });
         }
@@ -23482,7 +24326,10 @@
             if (ck) {
               ck.cabinLightsOn = !ck.cabinLightsOn;
               syncBusCockpitBarVisuals();
-              showStatusBanner(ck.cabinLightsOn ? "Bus Cabin Lights ON" : "Bus Cabin Lights OFF");
+              var lMsg = freeRoam.busStyle === "volvo_private"
+                ? (ck.cabinLightsOn ? "Bus & Exterior Lights ON" : "Bus & Exterior Lights OFF")
+                : (ck.cabinLightsOn ? "Bus Cabin Lights ON" : "Bus Cabin Lights OFF");
+              showStatusBanner(lMsg);
             }
           });
         }
@@ -23510,6 +24357,20 @@
             }
           });
         }
+        var swColorBtn = document.getElementById("bus-sw-color");
+        if (swColorBtn) {
+          swColorBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            var presets = (sheruVehicles && sheruVehicles.BUS_COLOR_PRESETS) || [];
+            if (!presets.length) return;
+            var curIdx = -1;
+            for (var ci = 0; ci < presets.length; ci++) {
+              if (presets[ci].hex === freeRoam.busColorHex) { curIdx = ci; break; }
+            }
+            var nextPreset = presets[(curIdx + 1) % presets.length];
+            applyPlayerBusCustomization(freeRoam.busStyle || "volvo_private", nextPreset.hex, true);
+          });
+        }
         var walkInsideBtn = document.getElementById("bus-walk-inside-btn");
         if (walkInsideBtn) {
           walkInsideBtn.addEventListener("click", function (ev) {
@@ -23517,6 +24378,7 @@
             standUpAndWalkInsideBus();
           });
         }
+        syncBusColorUi();
 
         // Seamless Single-Tap Walk-Up Enter Button & Inside-Bus Sit & Drive / Exit Bus Buttons!
         var busDoorPrimaryBtn = document.getElementById("bus-door-primary-btn");
@@ -23554,100 +24416,173 @@
           });
         }
 
-        // Context-Sensitive Vehicle Controls Bindings (Silky Precision Steering Wheel, Oversized Left/Right Buttons, ACC & BRAKE Pedals, Horn, Exit)
+        // Steering Mode Switcher (Arrows | Wheel)
+        var steerModeArrowsBtn = document.getElementById("steer-mode-arrows-btn");
+        var steerModeWheelBtn = document.getElementById("steer-mode-wheel-btn");
+        if (steerModeArrowsBtn) {
+          steerModeArrowsBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            freeRoam.steerUiMode = "arrows";
+            freeRoam.vehWheelActive = false;
+            freeRoam.vehWheelSteer = 0;
+            syncLocalVehicleVisuals();
+          });
+        }
+        if (steerModeWheelBtn) {
+          steerModeWheelBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            freeRoam.steerUiMode = "wheel";
+            freeRoam.vehSteerLeft = false;
+            freeRoam.vehSteerRight = false;
+            syncLocalVehicleVisuals();
+          });
+        }
+
+        // True Simultaneous Multi-Touch Vehicle Controls (Zero Pointer-Capture Contention Between ACC Pedal & Steering Wheel!)
+        function blockTouchScroll(el) {
+          if (!el) return;
+          el.addEventListener("touchstart", function (ev) { ev.preventDefault(); }, { passive: false });
+          el.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
+        }
         function bindHoldButton(elId, flagName, clearWheel) {
           var el = document.getElementById(elId);
           if (!el) return;
+          blockTouchScroll(el);
+          var activeIds = new Set();
           el.addEventListener("pointerdown", function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+            activeIds.add(ev.pointerId);
             if (clearWheel) {
               freeRoam.vehWheelActive = false;
               freeRoam.vehWheelSteer = 0;
             }
             freeRoam[flagName] = true;
           });
-          function release() { freeRoam[flagName] = false; }
-          el.addEventListener("pointerup", release);
-          el.addEventListener("pointercancel", release);
-          el.addEventListener("lostpointercapture", release);
+          function releaseById(ev) {
+            if (!activeIds.has(ev.pointerId)) return;
+            activeIds.delete(ev.pointerId);
+            if (activeIds.size === 0) freeRoam[flagName] = false;
+          }
+          window.addEventListener("pointerup", releaseById);
+          window.addEventListener("pointercancel", releaseById);
+          window.addEventListener("blur", function () {
+            activeIds.clear();
+            freeRoam[flagName] = false;
+          });
         }
         bindHoldButton("veh-acc-btn", "vehThrottle", false);
         bindHoldButton("veh-brake-btn", "vehBrake", false);
         bindHoldButton("veh-steer-left-btn", "vehSteerLeft", true);
         bindHoldButton("veh-steer-right-btn", "vehSteerRight", true);
 
-        // Drift-Free, Zero-Inversion Precision Steering Wheel (Dragging LEFT ALWAYS turns LEFT, RIGHT ALWAYS turns RIGHT!)
+        // Ultra-Responsive Multi-Touch Rotary Steering Wheel (Window-Level Pointer Tracking so Holding ACC NEVER Drops Steering!)
         var wheelWrap = document.getElementById("car-wheel-wrap");
+        var wheelCenterHornBtn = document.getElementById("wheel-center-horn-btn");
+        var WHEEL_INPUT_RAD = 1.65; // ~95° comfortable thumb twist = 100% full lock (visual wheel still spins ±360°!)
         var wheelPointerId = null;
         var wheelCenterX = 0;
-        var wheelStartX = 0;
-        var wheelBaseSteer = 0;
+        var wheelCenterY = 0;
+        var wheelPrevX = 0;
+        var wheelPrevAngle = 0;
+        var wheelAngleRad = 0;
         if (wheelWrap) {
+          blockTouchScroll(wheelWrap);
           wheelWrap.addEventListener("pointerdown", function (ev) {
+            if (wheelCenterHornBtn && (ev.target === wheelCenterHornBtn || wheelCenterHornBtn.contains(ev.target))) {
+              return;
+            }
             ev.preventDefault();
             ev.stopPropagation();
             var rect = wheelWrap.getBoundingClientRect();
             wheelCenterX = rect.left + rect.width * 0.5;
+            wheelCenterY = rect.top + rect.height * 0.5;
             wheelPointerId = ev.pointerId;
-            wheelStartX = ev.clientX;
+            wheelPrevX = ev.clientX;
+            wheelPrevAngle = Math.atan2(ev.clientY - wheelCenterY, ev.clientX - wheelCenterX);
+            // Pick up seamlessly from the wheel's exact current steer value (zero sudden jump!)
+            wheelAngleRad = (freeRoam.smoothSteer || 0) * WHEEL_INPUT_RAD;
             freeRoam.vehSteerLeft = false;
             freeRoam.vehSteerRight = false;
-            // Instant responsive bias when pressing left or right side of wheel, plus smooth drag from touch point!
-            var tapOffsetNorm = Math.max(-1, Math.min(1, (ev.clientX - wheelCenterX) / (rect.width * 0.44)));
-            wheelBaseSteer = Math.abs(tapOffsetNorm) > 0.28 ? (tapOffsetNorm * 0.42) : 0;
-            freeRoam.vehWheelSteer = wheelBaseSteer;
+            freeRoam.vehWheelSteer = Math.max(-1, Math.min(1, wheelAngleRad / WHEEL_INPUT_RAD));
             freeRoam.vehWheelActive = true;
-            try { wheelWrap.setPointerCapture(ev.pointerId); } catch (e) {}
           });
-          wheelWrap.addEventListener("pointermove", function (ev) {
-            if (ev.pointerId !== wheelPointerId) return;
-            ev.preventDefault();
-            ev.stopPropagation();
-            // Smooth 52px full-lock horizontal steering travel (zero bottom-half atan2 flipping or hub snapping!)
-            var dragNorm = (ev.clientX - wheelStartX) / 52;
-            var combined = Math.max(-1, Math.min(1, wheelBaseSteer + dragNorm));
-            freeRoam.vehWheelSteer = Math.abs(combined) < 0.04 ? 0 : combined;
-          });
+          window.addEventListener("pointermove", function (ev) {
+            if (wheelPointerId === null || ev.pointerId !== wheelPointerId) return;
+            if (ev.cancelable) ev.preventDefault();
+            var dx = ev.clientX - wheelCenterX;
+            var dy = ev.clientY - wheelCenterY;
+            var distFromHub = Math.hypot(dx, dy);
+            var curAng = Math.atan2(dy, dx);
+            if (distFromHub >= 20) {
+              var dAng = curAng - wheelPrevAngle;
+              while (dAng > Math.PI) dAng -= Math.PI * 2;
+              while (dAng < -Math.PI) dAng += Math.PI * 2;
+              wheelAngleRad += dAng;
+            } else {
+              // Smooth horizontal slide fallback when thumb crosses center hub
+              wheelAngleRad += (ev.clientX - wheelPrevX) / 34;
+            }
+            wheelPrevAngle = curAng;
+            wheelPrevX = ev.clientX;
+            wheelAngleRad = Math.max(-WHEEL_INPUT_RAD, Math.min(WHEEL_INPUT_RAD, wheelAngleRad));
+            var normSteer = wheelAngleRad / WHEEL_INPUT_RAD;
+            freeRoam.vehWheelSteer = Math.abs(normSteer) < 0.015 ? 0 : normSteer;
+          }, { passive: false });
           function releaseWheel(ev) {
             if (wheelPointerId === null || (ev && ev.pointerId !== wheelPointerId)) return;
             wheelPointerId = null;
-            wheelBaseSteer = 0;
             freeRoam.vehWheelActive = false;
-            freeRoam.vehWheelSteer = 0;
           }
-          wheelWrap.addEventListener("pointerup", releaseWheel);
-          wheelWrap.addEventListener("pointercancel", releaseWheel);
-          wheelWrap.addEventListener("lostpointercapture", releaseWheel);
+          window.addEventListener("pointerup", releaseWheel);
+          window.addEventListener("pointercancel", releaseWheel);
+          window.addEventListener("blur", function () {
+            wheelPointerId = null;
+            freeRoam.vehWheelActive = false;
+          });
         }
 
-        // Authentic Vehicle Horn / Commercial Air Horn Audio (Tailored per Vehicle!)
+        // Authentic Vehicle Horn / Commercial Air Horn Audio + Live 3D Cockpit Steering Center Horn Press Animation!
+        function triggerVehicleHorn() {
+          if (freeRoam.mode === "bus" && freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.busCockpit && typeof freeRoam.busMesh.userData.busCockpit.triggerHornVisual === "function") {
+            freeRoam.busMesh.userData.busCockpit.triggerHornVisual(performance.now());
+          }
+          var ac = getAudioContextSafe();
+          if (!ac) return;
+          try {
+            var t = ac.currentTime;
+            var isBell = (freeRoam.mode === "cycle");
+            var vSpecHorn = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
+            var freqs = isBell ? [1420, 2140] : (freeRoam.mode === "bus" ? [235, 298, 378] : (vSpecHorn && vSpecHorn.hornFreqs ? vSpecHorn.hornFreqs : (freeRoam.mode === "bike" ? [460, 580] : [360, 455])));
+            for (var fi = 0; fi < freqs.length; fi++) {
+              var o = ac.createOscillator();
+              var gn = ac.createGain();
+              o.type = isBell ? "sine" : "sawtooth";
+              o.frequency.setValueAtTime(freqs[fi], t);
+              gn.gain.setValueAtTime(isBell ? 0.08 : 0.06, t);
+              gn.gain.exponentialRampToValueAtTime(0.001, t + (isBell ? 0.35 : 0.38));
+              o.connect(gn);
+              gn.connect(ac.destination);
+              o.start(t);
+              o.stop(t + (isBell ? 0.37 : 0.40));
+            }
+          } catch (e) {}
+        }
+        window.triggerVehicleHorn = triggerVehicleHorn;
+
         var hornBtn = document.getElementById("veh-horn-btn");
         if (hornBtn) {
           hornBtn.addEventListener("pointerdown", function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            var ac = getAudioContextSafe();
-            if (!ac) return;
-            try {
-              var t = ac.currentTime;
-              var isBell = (freeRoam.mode === "cycle");
-              var vSpecHorn = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
-              var freqs = isBell ? [1420, 2140] : (freeRoam.mode === "bus" ? [240, 305, 385] : (vSpecHorn && vSpecHorn.hornFreqs ? vSpecHorn.hornFreqs : (freeRoam.mode === "bike" ? [460, 580] : [360, 455])));
-              for (var fi = 0; fi < freqs.length; fi++) {
-                var o = ac.createOscillator();
-                var gn = ac.createGain();
-                o.type = isBell ? "sine" : "sawtooth";
-                o.frequency.setValueAtTime(freqs[fi], t);
-                gn.gain.setValueAtTime(isBell ? 0.08 : 0.055, t);
-                gn.gain.exponentialRampToValueAtTime(0.001, t + (isBell ? 0.35 : 0.34));
-                o.connect(gn);
-                gn.connect(ac.destination);
-                o.start(t);
-                o.stop(t + (isBell ? 0.37 : 0.36));
-              }
-            } catch (e) {}
+            triggerVehicleHorn();
+          });
+        }
+        if (wheelCenterHornBtn) {
+          wheelCenterHornBtn.addEventListener("pointerdown", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            triggerVehicleHorn();
           });
         }
         var vehExitBtn = document.getElementById("veh-exit-btn");
@@ -23688,7 +24623,7 @@
         for (var rsk = 0; rsk < owRiverStreaks.length; rsk++) {
           var rso = owRiverStreaks[rsk];
           rso.mesh.position.z += rso.speed * dt;
-          if (rso.mesh.position.z > 1350) rso.mesh.position.z = -1350;
+          if (rso.mesh.position.z > 1440) rso.mesh.position.z = -155;
         }
         for (var sf = 0; sf < owShoreFoams.length; sf++) {
           var sfo = owShoreFoams[sf];
@@ -24033,6 +24968,69 @@
             }
           }
 
+          // Live 3D Visual Bus Garage Showroom Turntable Mode (Freeze driving physics, animate doors/LED lights/cabin live!)
+          if (freeRoam.garageShowcase) {
+            freeRoam.signedSpeed = 0;
+            freeRoam.speed = 0;
+            freeRoam.smoothSteer = 0;
+            if (freeRoam.busMesh && freeRoam.busMesh.visible && freeRoam.busMesh.userData) {
+              if (freeRoam.busMesh.userData.spawnRealBusPassengers && !freeRoam.busMesh.userData._realPaxSpawned && sheruAvatars) {
+                freeRoam.busMesh.userData.spawnRealBusPassengers(sheruAvatars);
+              }
+              if (freeRoam.busMesh.userData.busDoors && typeof freeRoam.busMesh.userData.busDoors.update === "function") {
+                freeRoam.busMesh.userData.busDoors.update(dt, 0, now, rainFactor > 0.15);
+              }
+              if (freeRoam.busMesh.userData.busCockpit && typeof freeRoam.busMesh.userData.busCockpit.update === "function") {
+                freeRoam.busMesh.userData.busCockpit.update(
+                  dt, 0, 0, false, false, now, rainFactor > 0.15,
+                  Boolean(freeRoam.busMesh.userData.desiredBusDoorOpen)
+                );
+              }
+            }
+            if (freeRoam.carMesh && freeRoam.carMesh.visible && freeRoam.carMesh.userData && freeRoam.carMesh.userData.carDoors && typeof freeRoam.carMesh.userData.carDoors.update === "function") {
+              freeRoam.carMesh.userData.carDoors.update(dt, 0, now, rainFactor > 0.15);
+            }
+            if (freeRoam.root) {
+              freeRoam.root.position.set(freeRoam.x, freeRoam.y, freeRoam.z);
+              freeRoam.root.rotation.order = "YXZ";
+              freeRoam.root.rotation.set(0, freeRoam.rotY, 0);
+            }
+            // Keep driver avatar accurately seated & posed live inside EVERY Garage Showcase vehicle!
+            var spShowPose = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
+            applyHumanPose(freeRoam.avatarObj, freeRoam.mode, 0, 0, now, "", false, 0, spShowPose ? spShowPose.driverSeat : null);
+            if (!freeRoam.garagePreviewInside) {
+              if (!camOrbit.isRotating && Math.abs(camOrbit.velTheta) < 0.01 && (now - camOrbit.lastMoveTime) > 900) {
+                camState.theta += dt * 0.28;
+              }
+              var wantShowY = freeRoam.y + (freeRoam.mode === "bus" ? 1.95 : (freeRoam.mode === "bike" ? 1.05 : (spShowPose ? (spShowPose.camHeight || 1.35) : 1.35)));
+              camState.targetX += (freeRoam.x - camState.targetX) * Math.min(1, dt * 8);
+              camState.targetY += (wantShowY - camState.targetY) * Math.min(1, dt * 8);
+              camState.targetZ += (freeRoam.z - camState.targetZ) * Math.min(1, dt * 8);
+            } else {
+              if (!freeRoam.cockpitDragging) {
+                if (Math.abs(freeRoam.cockpitVelYaw || 0) > 0.002) {
+                  freeRoam.cockpitYawTarget = (freeRoam.cockpitYawTarget || 0) + freeRoam.cockpitVelYaw * dt;
+                  freeRoam.cockpitVelYaw *= Math.exp(-6.2 * dt);
+                } else {
+                  freeRoam.cockpitVelYaw = 0;
+                }
+                if (Math.abs(freeRoam.cockpitVelPitch || 0) > 0.002) {
+                  var pCurG = (typeof freeRoam.cockpitPitchTarget === "number") ? freeRoam.cockpitPitchTarget : (freeRoam.cockpitPitchOffset || -0.06);
+                  freeRoam.cockpitPitchTarget = Math.max(-0.68, Math.min(0.58, pCurG + freeRoam.cockpitVelPitch * dt));
+                  freeRoam.cockpitVelPitch *= Math.exp(-7.0 * dt);
+                } else {
+                  freeRoam.cockpitVelPitch = 0;
+                }
+              }
+              var cSmoothG = 1 - Math.exp(-15.5 * dt);
+              freeRoam.cockpitYawOffset += ((freeRoam.cockpitYawTarget || 0) - (freeRoam.cockpitYawOffset || 0)) * cSmoothG;
+              var pTgtG = (typeof freeRoam.cockpitPitchTarget === "number") ? freeRoam.cockpitPitchTarget : (freeRoam.mode === "bus" ? -0.135 : -0.06);
+              freeRoam.cockpitPitchOffset += (pTgtG - (freeRoam.cockpitPitchOffset || pTgtG)) * cSmoothG;
+            }
+            syncCameraTransform();
+            return;
+          }
+
           var inWater = isPositionInWater(freeRoam.x, freeRoam.z);
           var effectiveMode = freeRoam.preferredMode;
           if (inWater && effectiveMode !== "boat") {
@@ -24054,7 +25052,7 @@
           if (isVehMode) {
             freeRoam.isWallClimbing = false;
             freeRoam.roofSupportY = 0;
-            // REALISTIC PROGRESSIVE VEHICLE DRIVING PHYSICS (Crisp Responsive Steering + Dynamic Specs for All 6 Fleet Vehicles!)
+            // EFFORTLESS RESPONSIVE VEHICLE DRIVING PHYSICS (Crisp Instant Steering + Dynamic Specs for All Fleet Vehicles!)
             var vSpecPhys = (effectiveMode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
             var wantAcc = Boolean(freeRoam.vehThrottle || freeRoam.keys.KeyW || freeRoam.keys.ArrowUp);
             var wantBrk = Boolean(freeRoam.vehBrake || freeRoam.keys.KeyS || freeRoam.keys.ArrowDown);
@@ -24063,24 +25061,30 @@
             if (freeRoam.vehSteerRight || freeRoam.keys.KeyD || freeRoam.keys.ArrowRight) btnKeySteer += 1;
             var targetSteer = Math.abs(btnKeySteer) > 0 ? btnKeySteer : (freeRoam.vehWheelActive ? freeRoam.vehWheelSteer : 0);
             if (typeof freeRoam.smoothSteer !== "number") freeRoam.smoothSteer = 0;
-            if (Math.abs(targetSteer) > 0.01) {
-              var rampRate = freeRoam.vehWheelActive ? 14.5 : 6.4;
-              var stepS = rampRate * dt;
+            if (freeRoam.vehWheelActive) {
+              // Real 1:1 lockstep with your rotary wheel hand movement (zero mushy lag!)
+              var wheelTrack = 1 - Math.exp(-26.0 * dt);
+              freeRoam.smoothSteer += (targetSteer - freeRoam.smoothSteer) * wheelTrack;
+            } else if (Math.abs(targetSteer) > 0.01) {
+              var stepS = 11.5 * dt;
               if (targetSteer > freeRoam.smoothSteer) freeRoam.smoothSteer = Math.min(targetSteer, freeRoam.smoothSteer + stepS);
               else freeRoam.smoothSteer = Math.max(targetSteer, freeRoam.smoothSteer - stepS);
             } else {
-              // Crisp automatic steering wheel self-centering when released
-              var recenter = 7.2 * dt;
+              // Authentic speed-dependent caster self-centering (glides cleanly back to 0° while moving, gentle unwind while parked!)
+              var recenterSpeed = freeRoam.speed > 1.2
+                ? (3.2 + Math.min(6.4, freeRoam.speed * 0.16))
+                : 1.45;
+              var recenter = recenterSpeed * dt;
               if (Math.abs(freeRoam.smoothSteer) <= recenter) freeRoam.smoothSteer = 0;
               else freeRoam.smoothSteer -= Math.sign(freeRoam.smoothSteer) * recenter;
             }
-            // Linear-responsive precision steering curve (no dead feel!)
-            var curvedSteer = Math.sign(freeRoam.smoothSteer) * Math.pow(Math.abs(freeRoam.smoothSteer), 1.06);
+            // Smooth progressive steering curve (ultra-precise straight-line highway stability + crisp hairpin lock!)
+            var curvedSteer = Math.sign(freeRoam.smoothSteer) * Math.pow(Math.abs(freeRoam.smoothSteer), 1.08);
 
-            var maxFwd = (vSpecPhys ? vSpecPhys.maxFwd : (effectiveMode === "car" ? 56 : (effectiveMode === "bike" ? 54 : (effectiveMode === "bus" ? 44 : (effectiveMode === "boat" ? 46 : 24))))) * boost;
+            var maxFwd = (vSpecPhys ? vSpecPhys.maxFwd : (effectiveMode === "car" ? 56 : (effectiveMode === "bike" ? 54 : (effectiveMode === "bus" ? 46 : (effectiveMode === "boat" ? 46 : 24))))) * boost;
             var maxRev = vSpecPhys ? vSpecPhys.maxRev : ((effectiveMode === "car" || effectiveMode === "bus") ? -16 : (effectiveMode === "boat" ? -14 : -9));
-            var accelRate = vSpecPhys ? vSpecPhys.accel : (effectiveMode === "car" ? 32 : (effectiveMode === "bike" ? 38 : (effectiveMode === "bus" ? 24 : (effectiveMode === "boat" ? 26 : 20))));
-            var brakeRate = vSpecPhys ? vSpecPhys.brake : (effectiveMode === "bus" ? 54 : 64);
+            var accelRate = vSpecPhys ? vSpecPhys.accel : (effectiveMode === "car" ? 32 : (effectiveMode === "bike" ? 38 : (effectiveMode === "bus" ? 26 : (effectiveMode === "boat" ? 26 : 20))));
+            var brakeRate = vSpecPhys ? vSpecPhys.brake : (effectiveMode === "bus" ? 56 : 64);
 
             if (freeRoam.raceMovementLocked) {
               freeRoam.signedSpeed = 0;
@@ -24112,12 +25116,12 @@
             freeRoam.speed = Math.abs(freeRoam.signedSpeed);
             rawSteer = -curvedSteer; // +1 = turn left (positive rotY), -1 = turn right
 
-            // Responsive Speed-Sensitive Ackermann Turning (Crisp highway cornering + low-speed maneuverability!)
-            var canSteerNow = (freeRoam.speed > 0.08) || ((Math.abs(rawSteer) > 0.04) && (wantAcc || wantBrk));
+            // Responsive Speed-Sensitive Turning (Crisp highway control even under full acceleration!)
+            var canSteerNow = (freeRoam.speed > 0.06) || ((Math.abs(rawSteer) > 0.03) && (wantAcc || wantBrk));
             if (canSteerNow) {
-              var baseTurnRate = vSpecPhys ? vSpecPhys.turnRate : (effectiveMode === "car" ? 1.92 : (effectiveMode === "bike" ? 2.15 : (effectiveMode === "bus" ? 1.56 : (effectiveMode === "cycle" ? 2.15 : 1.55))));
-              var lowSpeedFactor = Math.min(1.0, (freeRoam.speed + 2.8) / 5.5);
-              var highSpeedDamp = 1.0 / (1.0 + freeRoam.speed * 0.018);
+              var baseTurnRate = vSpecPhys ? Math.max(2.05, vSpecPhys.turnRate) : (effectiveMode === "car" ? 2.35 : (effectiveMode === "bike" ? 2.48 : (effectiveMode === "bus" ? 2.22 : (effectiveMode === "cycle" ? 2.35 : 1.85))));
+              var lowSpeedFactor = Math.min(1.0, (freeRoam.speed + 4.5) / 5.0);
+              var highSpeedDamp = 1.0 / (1.0 + freeRoam.speed * 0.0052);
               var dirSign = (freeRoam.signedSpeed < -0.05 || (wantBrk && freeRoam.signedSpeed <= 0.05)) ? -1 : 1;
               freeRoam.rotY += rawSteer * baseTurnRate * lowSpeedFactor * highSpeedDamp * dirSign * dt;
             }
@@ -24159,13 +25163,33 @@
               }
             }
 
-            // Smooth Cockpit Look-Around / Passenger Cabin Glance damping in Inside View
+            // Silky-Smooth Unrestricted 360° Cockpit Look-Around with Inertia Damping (Never snaps back mid-look!)
             if (freeRoam.driveCamView === "inside") {
-              if (!freeRoam.cabinLookBack && freeRoam.speed > 2.0 && now > (freeRoam.cockpitManualLookUntil || 0)) {
-                freeRoam.cockpitYawTarget = 0;
-                freeRoam.cockpitPitchOffset += (-0.055 - (freeRoam.cockpitPitchOffset || -0.055)) * Math.min(1, dt * 4.5);
+              var defaultCockpitPitch = (effectiveMode === "bus") ? -0.135 : -0.06;
+              if (typeof freeRoam.cockpitPitchTarget !== "number") freeRoam.cockpitPitchTarget = defaultCockpitPitch;
+              if (!freeRoam.cockpitDragging) {
+                if (Math.abs(freeRoam.cockpitVelYaw || 0) > 0.002) {
+                  freeRoam.cockpitYawTarget = (freeRoam.cockpitYawTarget || 0) + freeRoam.cockpitVelYaw * dt;
+                  freeRoam.cockpitVelYaw *= Math.exp(-6.2 * dt);
+                } else {
+                  freeRoam.cockpitVelYaw = 0;
+                }
+                if (Math.abs(freeRoam.cockpitVelPitch || 0) > 0.002) {
+                  freeRoam.cockpitPitchTarget = Math.max(-0.68, Math.min(0.58, freeRoam.cockpitPitchTarget + freeRoam.cockpitVelPitch * dt));
+                  freeRoam.cockpitVelPitch *= Math.exp(-7.0 * dt);
+                } else {
+                  freeRoam.cockpitVelPitch = 0;
+                }
+                // Only gently re-center toward nearest forward 360° turn when driving fast and idle > 8.5s
+                if (!freeRoam.cabinLookBack && freeRoam.speed > 6.5 && now > (freeRoam.cockpitManualLookUntil || 0) && Math.abs(freeRoam.cockpitVelYaw || 0) < 0.01) {
+                  var nearestFwd = Math.round((freeRoam.cockpitYawTarget || 0) / (Math.PI * 2)) * (Math.PI * 2);
+                  freeRoam.cockpitYawTarget += (nearestFwd - (freeRoam.cockpitYawTarget || 0)) * (1 - Math.exp(-2.6 * dt));
+                  freeRoam.cockpitPitchTarget += (defaultCockpitPitch - freeRoam.cockpitPitchTarget) * (1 - Math.exp(-2.6 * dt));
+                }
               }
-              freeRoam.cockpitYawOffset += ((freeRoam.cockpitYawTarget || 0) - (freeRoam.cockpitYawOffset || 0)) * (1 - Math.exp(-9.5 * dt));
+              var cSmoothD = 1 - Math.exp(-15.5 * dt);
+              freeRoam.cockpitYawOffset += ((freeRoam.cockpitYawTarget || 0) - (freeRoam.cockpitYawOffset || 0)) * cSmoothD;
+              freeRoam.cockpitPitchOffset += (freeRoam.cockpitPitchTarget - (freeRoam.cockpitPitchOffset || defaultCockpitPitch)) * cSmoothD;
             } else {
               // Rock-Steady Low Behind-Vehicle Chase Camera Alignment (tailored per vehicle length!)
               var userIdle = !camOrbit.isRotating && Math.abs(camOrbit.velTheta) < 0.01 && (now - camOrbit.lastMoveTime) > 1100;
@@ -24188,15 +25212,30 @@
               freeRoam.root.position.y = freeRoam.y + Math.abs(Math.sin(now * 0.014)) * 0.14;
             }
 
-            // Visually rotate BOTH the large HUD Steering Wheel SVG AND the 3D Bus Cockpit Steering Wheel!
+            // Visually rotate HUD Steering Wheel SVG (±360°), live Steering Angle Bar + Degree Readout, AND 3D Cockpit Wheel!
             var wheelSvg = document.getElementById("car-steering-wheel-svg");
             if (wheelSvg) {
-              wheelSvg.style.transform = "rotate(" + (freeRoam.smoothSteer * 180).toFixed(1) + "deg)";
+              wheelSvg.style.transform = "rotate(" + (freeRoam.smoothSteer * 360).toFixed(1) + "deg)";
+            }
+            var steerBarDot = document.getElementById("veh-steer-bar-dot");
+            if (steerBarDot) {
+              steerBarDot.style.left = "calc(" + (50 + freeRoam.smoothSteer * 44).toFixed(1) + "% - 6px)";
+            }
+            var steerDegEl = document.getElementById("veh-steer-deg");
+            if (steerDegEl) {
+              var wheelDegVal = Math.round(freeRoam.smoothSteer * 38);
+              steerDegEl.textContent = (wheelDegVal > 0 ? "+" : "") + wheelDegVal + "°";
+              steerDegEl.style.color = Math.abs(wheelDegVal) > 4 ? "#facc15" : "#cbd5e1";
             }
             if (effectiveMode === "bus" && freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.steeringWheel) {
-              freeRoam.busMesh.userData.steeringWheel.rotation.z = -freeRoam.smoothSteer * 2.1;
+              freeRoam.busMesh.userData.steeringWheel.rotation.z = -freeRoam.smoothSteer * 6.28;
             } else if (effectiveMode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.steeringWheel) {
-              freeRoam.carMesh.userData.steeringWheel.rotation.z = -freeRoam.smoothSteer * 2.1;
+              freeRoam.carMesh.userData.steeringWheel.rotation.z = -freeRoam.smoothSteer * 4.8;
+            } else if (effectiveMode === "bike" && freeRoam.bikeMesh && freeRoam.bikeMesh.userData) {
+              var bPivot = freeRoam.bikeMesh.userData.bikeSteerPivot || freeRoam.bikeMesh.userData.steeringWheel;
+              if (bPivot) {
+                bPivot.rotation.y = (freeRoam.steer || 0) * 0.48;
+              }
             }
             var gearEl = document.getElementById("veh-gear-label");
             if (gearEl) {
@@ -24242,39 +25281,39 @@
             var moveDirZ = Math.cos(freeRoam.rotY);
 
             if (isBusInteriorWalk) {
-              // Walk freely inside the Tamil Nadu Bus center aisle & driver cabin vestibule!
+              // TRUE First-Person Walk inside Tamil Nadu Bus center aisle & driver cabin!
               var pbW = freeRoam.parkedBus;
               var pbCosW = Math.cos(pbW.rotY);
               var pbSinW = Math.sin(pbW.rotY);
+              var wYawNow = (typeof freeRoam.busWalkYaw === "number") ? freeRoam.busWalkYaw : (pbW.rotY + Math.PI);
+              if (freeRoam.avatarObj && freeRoam.avatarObj.root) {
+                freeRoam.avatarObj.root.visible = false;
+              }
               if (mag > 0.08) {
-                var camFwdX = -Math.sin(camState.theta);
-                var camFwdZ = -Math.cos(camState.theta);
-                var camRgtX = Math.cos(camState.theta);
-                var camRgtZ = -Math.sin(camState.theta);
-                var mvX = camRgtX * inX - camFwdX * inY;
-                var mvZ = camRgtZ * inX - camFwdZ * inY;
+                var wFwdX = Math.sin(wYawNow);
+                var wFwdZ = Math.cos(wYawNow);
+                var wRgtX = -Math.cos(wYawNow);
+                var wRgtZ = Math.sin(wYawNow);
+                var mvX = wRgtX * inX - wFwdX * inY;
+                var mvZ = wRgtZ * inX - wFwdZ * inY;
                 var mvLen = Math.hypot(mvX, mvZ) || 1;
                 mvX /= mvLen;
                 mvZ /= mvLen;
-                var tgtRotB = Math.atan2(mvX, mvZ);
-                var dRotB = tgtRotB - freeRoam.rotY;
-                while (dRotB > Math.PI) dRotB -= Math.PI * 2;
-                while (dRotB < -Math.PI) dRotB += Math.PI * 2;
-                freeRoam.rotY += dRotB * Math.min(1, dt * 11);
 
                 var stepWX = mvX * freeRoam.speed * dt;
                 var stepWZ = mvZ * freeRoam.speed * dt;
                 // Project world step into parked bus local (lx, lz) frame
                 var dLx = stepWX * pbCosW - stepWZ * pbSinW;
                 var dLz = stepWX * pbSinW + stepWZ * pbCosW;
-                var nextLz = Math.max(-3.62, Math.min(3.66, (freeRoam.busWalkLz || 0) + dLz));
-                // Narrow cleanly between the 2+2 captain seats in aisle; widen at front vestibule & driver cabin!
-                var minLx = nextLz >= 2.86 ? -0.44 : -0.22;
-                var maxLx = nextLz >= 2.86 ? 0.44 : 0.22;
+                var nextLz = Math.max(-3.65, Math.min(3.52, (freeRoam.busWalkLz || 0) + dLz));
+                // Clean aisle between 2+2 captain seats; widens into front vestibule & driver cockpit!
+                var minLx = nextLz >= 2.85 ? -0.46 : -0.22;
+                var maxLx = nextLz >= 2.85 ? 0.46 : 0.22;
                 var nextLx = Math.max(minLx, Math.min(maxLx, (freeRoam.busWalkLx || 0) + dLx));
                 freeRoam.busWalkLx = nextLx;
                 freeRoam.busWalkLz = nextLz;
               }
+              freeRoam.rotY = wYawNow;
               freeRoam.x = pbW.x + (freeRoam.busWalkLx || 0) * pbCosW + (freeRoam.busWalkLz || 0) * pbSinW;
               freeRoam.z = pbW.z - (freeRoam.busWalkLx || 0) * pbSinW + (freeRoam.busWalkLz || 0) * pbCosW;
               freeRoam.y = pbW.y + 1.20;
@@ -24423,6 +25462,12 @@
                 pBusWheels[pbw].rotation.x += freeRoam.signedSpeed * dt * 1.15;
               }
             }
+            if (freeRoam.busMesh.userData.busFrontSteers) {
+              var pBusFrontSteers = freeRoam.busMesh.userData.busFrontSteers;
+              for (var pbf = 0; pbf < pBusFrontSteers.length; pbf++) {
+                pBusFrontSteers[pbf].rotation.y = freeRoam.steer * 0.44;
+              }
+            }
           } else if (effectiveMode === "boat" && freeRoam.boatWake) {
             var wakeScale = Math.max(0.1, Math.min(1.5, freeRoam.speed / 26));
             freeRoam.boatWake.scale.set(0.8 + wakeScale * 0.4, wakeScale, 1);
@@ -24456,7 +25501,10 @@
           }
 
           var poseMode = freeRoam.isWallClimbing ? "climb" : effectiveMode;
-          applyHumanPose(freeRoam.avatarObj, poseMode, freeRoam.speed, freeRoam.steer, now, freeRoam.emoteName, now < freeRoam.emoteUntil, 0);
+          var activeSeatSpec = (poseMode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs)
+            ? freeRoam.carMesh.userData.vehicleSpecs.driverSeat
+            : null;
+          applyHumanPose(freeRoam.avatarObj, poseMode, freeRoam.speed, freeRoam.steer, now, freeRoam.emoteName, now < freeRoam.emoteUntil, 0, activeSeatSpec);
 
           // Update interactive world items (Chests, Parkour Bounce Pads, Stunt Ramps, Chai/Food Boosts)
           if (sheruActivities) {
@@ -25469,9 +26517,11 @@
               // Authentic warm-amber enclosed Mountain Rock Tunnel atmosphere (blocks outdoor rain & dims sun cleanly!)
               if (hwState.tunnelFactor > 0.02) {
                 var tf = hwState.tunnelFactor;
-                var basePreset = SKY_PRESETS[currentSkyMode] || SKY_PRESETS.day;
-                sunLight.intensity = basePreset.sunIntensity * (1 - 0.72 * tf);
-                hemiLight.intensity = Math.max(0.34, basePreset.hemiIntensity * (1 - 0.42 * tf));
+                var basePreset = (typeof WEATHER_PRESETS !== "undefined" && (WEATHER_PRESETS[currentSkyMode] || WEATHER_PRESETS.day)) || { sunInt: 1.4, hemiInt: 0.7 };
+                var baseSun = (typeof basePreset.sunInt === "number") ? basePreset.sunInt : 1.4;
+                var baseHemi = (typeof basePreset.hemiInt === "number") ? basePreset.hemiInt : 0.7;
+                sunLight.intensity = baseSun * (1 - 0.72 * tf);
+                hemiLight.intensity = Math.max(0.34, baseHemi * (1 - 0.42 * tf));
                 if (rainLines && tf > 0.32) rainLines.visible = false;
                 if (splashInst && tf > 0.32) splashInst.visible = false;
               }
@@ -25594,6 +26644,9 @@
             var vdz = veh.mesh.position.z - vFocusZ;
             var isVisVeh = !raceActiveNow && (now > (veh.hijackedUntil || 0)) && ((vdx * vdx + vdz * vdz) < maxVehDistSq);
             veh.mesh.visible = isVisVeh;
+            if (isVisVeh && veh.mesh.userData && veh.mesh.userData.privateLightRig) {
+              veh.mesh.userData.privateLightRig.update(now, true);
+            }
             if (isVisVeh && !vYield) {
               var vWheels = veh.mesh.userData && veh.mesh.userData.wheels;
               if (vWheels) {
@@ -25620,13 +26673,16 @@
             }
             if (!hYield) {
               hveh.mesh.position.x += hveh.dir * hveh.speed * dt;
-              if (hveh.mesh.position.x > 1220) hveh.mesh.position.x = -1220;
-              if (hveh.mesh.position.x < -1220) hveh.mesh.position.x = 1220;
+              if (hveh.mesh.position.x > 1360) hveh.mesh.position.x = -2100;
+              if (hveh.mesh.position.x < -2100) hveh.mesh.position.x = 1360;
             }
             var hdx = hveh.mesh.position.x - vFocusX;
             var hdz = hveh.mesh.position.z - vFocusZ;
             var isVisHw = !raceActiveNow && (now > (hveh.hijackedUntil || 0)) && ((hdx * hdx + hdz * hdz) < maxHwDistSq);
             hveh.mesh.visible = isVisHw;
+            if (isVisHw && hveh.mesh.userData && hveh.mesh.userData.privateLightRig) {
+              hveh.mesh.userData.privateLightRig.update(now, true);
+            }
             if (isVisHw && !hYield) {
               var hwWheels = hveh.mesh.userData && hveh.mesh.userData.wheels;
               if (hwWheels) {
