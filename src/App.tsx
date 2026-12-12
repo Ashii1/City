@@ -98,6 +98,14 @@ export default function App() {
     setAdminOpen(false);
   }, []);
 
+  const openAdminConsole = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage({type: 'SHERU_CLOSE_IFRAME_OVERLAYS'}, window.location.origin);
+    }
+    setAdminOpen(true);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -128,7 +136,9 @@ export default function App() {
           sendFollowersToIframe(bundledFollowers, false, false);
         }
       } else if (data.type === 'SHERU_OPEN_UPLOAD_MODAL') {
-        setAdminOpen(true);
+        openAdminConsole();
+      } else if (data.type === 'SHERU_IFRAME_OVERLAY_OPENED') {
+        setAdminOpen(false);
       } else if (data.type === 'SHERU_HOUSE_SCREENSHOT_READY' && typeof data.requestId === 'string' && data.requestId) {
         const pending = pendingShotsRef.current.get(data.requestId);
         if (pending) {
@@ -157,7 +167,7 @@ export default function App() {
       }
       pendingShotsRef.current.clear();
     };
-  }, []);
+  }, [openAdminConsole]);
 
   const handleIframeLoad = () => {
     if (liveFollowersRef.current) {
@@ -168,7 +178,7 @@ export default function App() {
   };
 
   return (
-    <main className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#081226]">
+    <main className="fixed inset-0 w-screen h-[100dvh] overflow-hidden bg-[#081226]">
       <iframe
         ref={iframeRef}
         title="Sheru Village 3D"
@@ -178,7 +188,7 @@ export default function App() {
         allow="fullscreen"
       />
 
-      <SocialHub iframeRef={iframeRef} onOpenAdmin={() => setAdminOpen(true)} />
+      <SocialHub iframeRef={iframeRef} adminOpen={adminOpen} onOpenAdmin={openAdminConsole} />
 
       <AdminConsoleModal
         open={adminOpen}

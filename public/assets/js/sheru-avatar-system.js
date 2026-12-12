@@ -1781,9 +1781,13 @@
               this.root.scale.set(cs, cs, cs);
               this.root.position.set(cx, cy, cz);
             } else if (m === "bus") {
-              // Seat realistic rigged GLB human squarely ON the Indian RHD Volvo captain seat cushion
-              this.root.scale.set(0.82, 0.82, 0.82);
-              this.root.position.set(-0.46, 0.72, 3.22);
+              // Seat realistic rigged GLB human squarely ON the Indian RHD Volvo/TNSTC/Sheru captain seat cushion
+              var bs = (seatSpec && typeof seatSpec.scale === "number") ? seatSpec.scale : 0.82;
+              var bx = (seatSpec && typeof seatSpec.x === "number") ? seatSpec.x : -0.46;
+              var by = (seatSpec && typeof seatSpec.y === "number") ? seatSpec.y : 0.72;
+              var bz = (seatSpec && typeof seatSpec.z === "number") ? seatSpec.z : 3.22;
+              this.root.scale.set(bs, bs, bs);
+              this.root.position.set(bx, by, bz);
             } else if (m === "bike") {
               // Sport-bike rider saddle: hips planted forward in saddle pocket behind fuel tank so hands grip handlebars cleanly!
               this.root.scale.set(0.78, 0.78, 0.78);
@@ -2059,6 +2063,7 @@
       var safeDt = Math.min(dt, 0.1);
       var hasCam = typeof camX === "number" && typeof camZ === "number";
       var maxNpcDist = isMobileDevice ? 42 : 110;
+      var maxNpcDistSq = maxNpcDist * maxNpcDist;
       var maxVisibleNpcs = isMobileDevice ? 5 : 22;
       _visibleCrowdBuf.length = 0;
 
@@ -2069,6 +2074,7 @@
           continue;
         }
         if (!inst.root.visible) continue;
+        if (!inst.isPlayer && !inst.isMultiplayer && !inst.root.parent) continue;
 
         if (inst.avatarState === "loading") {
           if (inst.body && inst.body.children[0]) {
@@ -2087,12 +2093,14 @@
         }
         if (inst.isBusPassenger) {
           inst.root.getWorldPosition(_worldPos);
-          var bDist = Math.hypot(_worldPos.x - camX, _worldPos.z - camZ);
-          var showPax = bDist < 72;
+          var bdx = _worldPos.x - camX;
+          var bdz = _worldPos.z - camZ;
+          var bDistSq = bdx * bdx + bdz * bdz;
+          var showPax = bDistSq < (72 * 72);
           if (inst.modelWrap && inst.modelWrap.visible !== showPax) inst.modelWrap.visible = showPax;
           if (inst.contactShadow && inst.contactShadow.visible) inst.contactShadow.visible = false;
           if (showPax) {
-            if (bDist > 24) {
+            if (bDistSq > (24 * 24)) {
               inst.lodAccumDt += safeDt;
               inst.lodFrameSkip = (inst.lodFrameSkip + 1) % 3;
               if (inst.lodFrameSkip === 0) {
@@ -2106,20 +2114,20 @@
           continue;
         }
 
-        // Strict Distance Visibility Culling for Crowd NPCs (eliminates GPU skinning lag!)
+        // Strict Squared-Distance Visibility Culling for Crowd NPCs (eliminates GPU skinning lag & Math.hypot calls!)
         inst.root.getWorldPosition(_worldPos);
         var dx = _worldPos.x - camX;
         var dz = _worldPos.z - camZ;
-        var dist = Math.hypot(dx, dz);
+        var distSq = dx * dx + dz * dz;
 
-        if (dist > maxNpcDist) {
+        if (distSq > maxNpcDistSq) {
           if (inst.modelWrap && inst.modelWrap.visible) inst.modelWrap.visible = false;
           if (inst.contactShadow && inst.contactShadow.visible) inst.contactShadow.visible = false;
           if (inst.nameTagSprite && inst.nameTagSprite.visible) inst.nameTagSprite.visible = false;
           continue;
         }
 
-        inst._lastCamDist = dist;
+        inst._lastCamDist = Math.sqrt(distSq);
         _visibleCrowdBuf.push(inst);
       }
 

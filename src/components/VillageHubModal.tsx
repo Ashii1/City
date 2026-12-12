@@ -830,8 +830,13 @@ export default function VillageHubModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-2 sm:p-4 backdrop-blur-sm">
-      <div className="flex h-[90vh] max-h-[760px] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-slate-950/95 text-slate-100 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-2 sm:p-4"
+      onClick={(ev) => {
+        if (ev.target === ev.currentTarget) onClose();
+      }}
+    >
+      <div className="flex h-[90dvh] max-h-[760px] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-slate-950/95 text-slate-100 shadow-2xl">
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <div>

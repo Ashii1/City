@@ -100,6 +100,7 @@ interface MissionItem {
 
 interface SocialHubProps {
   iframeRef: RefObject<HTMLIFrameElement | null>;
+  adminOpen?: boolean;
   onOpenAdmin?: () => void;
 }
 
@@ -116,7 +117,7 @@ const EMOTES = [
 
 const LAST_HANDLE_KEY = 'sheru_city_last_ig_handle';
 
-export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
+export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: SocialHubProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [villageOpen, setVillageOpen] = useState(false);
@@ -125,6 +126,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
   const [liveAdminToast, setLiveAdminToast] = useState<AdminHouseMsg | null>(null);
   const [liveVillageToast, setLiveVillageToast] = useState('');
   const [drivingUiFocus, setDrivingUiFocus] = useState(false);
+  const [iframeOverlayOpen, setIframeOverlayOpen] = useState(false);
   const [latestScreenshot, setLatestScreenshot] = useState<{
     handle: string;
     purpose: string;
@@ -203,6 +205,71 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
     },
     [iframeRef],
   );
+
+  // Unified overlay coordinator: opening any React modal/drawer closes all others + all iframe popups!
+  const closeAllReactOverlays = useCallback(() => {
+    setDrawerOpen(false);
+    setLoginModalOpen(false);
+    setVillageOpen(false);
+  }, []);
+
+  const openLoginModal = useCallback(() => {
+    setAuthError('');
+    setDrawerOpen(false);
+    setVillageOpen(false);
+    postToWorld({type: 'SHERU_CLOSE_IFRAME_OVERLAYS'});
+    setLoginModalOpen(true);
+  }, [postToWorld]);
+
+  const openVillageHub = useCallback(
+    (tab: VillageTab) => {
+      setDrawerOpen(false);
+      setLoginModalOpen(false);
+      setLiveAdminToast(null);
+      postToWorld({type: 'SHERU_CLOSE_IFRAME_OVERLAYS'});
+      setVillageTab(tab);
+      setVillageOpen(true);
+    },
+    [postToWorld],
+  );
+
+  const toggleSocialDrawer = useCallback(() => {
+    setDrawerOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setLoginModalOpen(false);
+        setVillageOpen(false);
+        postToWorld({type: 'SHERU_CLOSE_IFRAME_OVERLAYS'});
+      }
+      return next;
+    });
+  }, [postToWorld]);
+
+  // Close SocialHub overlays whenever AdminConsoleModal opens
+  useEffect(() => {
+    if (adminOpen) {
+      closeAllReactOverlays();
+    }
+  }, [adminOpen, closeAllReactOverlays]);
+
+  // Auto-dismiss liveVillageToast cleanly after 5.5s so it never gets stuck on screen
+  useEffect(() => {
+    if (!liveVillageToast) return;
+    const t = window.setTimeout(() => setLiveVillageToast(''), 5500);
+    return () => window.clearTimeout(t);
+  }, [liveVillageToast]);
+
+  // Global Escape key closes any open React popup/drawer cleanly
+  useEffect(() => {
+    if (!drawerOpen && !loginModalOpen && !villageOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        closeAllReactOverlays();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen, loginModalOpen, villageOpen, closeAllReactOverlays]);
 
   const apiFetch = useCallback(async (url: string, init?: RequestInit) => {
     const headers: Record<string, string> = {
@@ -702,6 +769,13 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
         setProfile((prev) => (prev ? {...prev, coins: (prev.coins || 0) + bonus, xp: (prev.xp || 0) + Math.round(bonus * 0.4)} : prev));
       } else if (data.type === 'SHERU_DRIVE_UI_STATE') {
         setDrivingUiFocus(Boolean(data.driving || data.racing));
+      } else if (data.type === 'SHERU_OVERLAY_UI_STATE') {
+        setIframeOverlayOpen(Boolean(data.overlayOpen));
+      } else if (data.type === 'SHERU_IFRAME_OVERLAY_OPENED') {
+        // User opened a popup/modal/drawer inside the 3D world — immediately close any React popup!
+        setDrawerOpen(false);
+        setLoginModalOpen(false);
+        setVillageOpen(false);
       } else if (data.type === 'SHERU_ACTIVITY_REWARD' && typeof data.activityId === 'string') {
         const actId = data.activityId;
         const detail = typeof data.detail === 'string' ? data.detail : '';
@@ -776,7 +850,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
     } catch {
       // Ignore
     }
-    setLoginModalOpen(true);
+    openLoginModal();
   };
 
   const handleSendChat = (ev: FormEvent) => {
@@ -806,12 +880,15 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
   const handleOpenDm = async (targetUid: string, targetName: string) => {
     if (!signedInHandle) {
-      setLoginModalOpen(true);
+      openLoginModal();
       return;
     }
     setDmTarget({uid: targetUid, name: targetName});
     setChatChannel('dm');
     setActiveTab('chat');
+    setLoginModalOpen(false);
+    setVillageOpen(false);
+    postToWorld({type: 'SHERU_CLOSE_IFRAME_OVERLAYS'});
     setDrawerOpen(true);
     try {
       const res = await apiFetch(`/api/chat/history?dmWith=${encodeURIComponent(targetUid)}`);
@@ -833,7 +910,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
   const handleAddFriend = async (targetUid: string) => {
     if (!signedInHandle) {
-      setLoginModalOpen(true);
+      openLoginModal();
       return;
     }
     const res = await apiFetch('/api/friends/request', {
@@ -870,7 +947,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
   const handleClaimMission = async (missionId: string) => {
     if (!signedInHandle) {
-      setLoginModalOpen(true);
+      openLoginModal();
       return;
     }
     const res = await apiFetch('/api/missions/claim', {
@@ -925,26 +1002,31 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
   const friendUidSet = new Set(friends.map((f) => f.uid));
   const outgoingUidSet = new Set(outgoingReqs.map((o) => o.uid));
 
+  const anyModalBlockingBar =
+    drivingUiFocus || iframeOverlayOpen || loginModalOpen || villageOpen || adminOpen;
+
   return (
     <>
-      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Auto-hides while Driving/Racing for an unobstructed rider view!) */}
-      {!drivingUiFocus && (
-      <div className="fixed top-[54px] right-2.5 sm:top-3 sm:right-[172px] z-40 flex items-center gap-1 sm:gap-1.5">
+      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Non-overlapping with Vehicles/Race/Menu and auto-hides during modals & driving!) */}
+      {!anyModalBlockingBar && (
+      <div className="fixed top-[52px] right-2 sm:top-3 sm:right-[236px] md:right-[248px] z-40 flex items-center gap-1 sm:gap-1.5">
         {signedInHandle && profile ? (
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              closeAllReactOverlays();
+              postToWorld({type: 'SHERU_CLOSE_IFRAME_OVERLAYS'});
               postToWorld({
                 type: 'SHERU_SPAWN_AT_HOUSE',
                 handle: profile.houseHandle || signedInHandle,
                 hasHouse: hasMatchedHouse,
-              })
-            }
+              });
+            }}
             title="Go to your Instagram House"
-            className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+            className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
           >
             <Home className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-            <span className="max-w-[72px] sm:max-w-[116px] truncate">@{signedInHandle}</span>
+            <span className="max-w-[56px] sm:max-w-[100px] truncate">@{signedInHandle}</span>
             {hasMatchedHouse && (
               <span title="Verified House Owner" className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[9px] font-black text-white shrink-0">✓</span>
             )}
@@ -952,11 +1034,8 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setAuthError('');
-              setLoginModalOpen(true);
-            }}
-            className="flex items-center gap-1 sm:gap-1.5 rounded-xl bg-amber-400 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
+            onClick={openLoginModal}
+            className="flex items-center gap-1 sm:gap-1.5 rounded-xl bg-amber-400 px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
           >
             <Home className="h-3.5 w-3.5 shrink-0" />
             <span className="sm:hidden">Name</span>
@@ -966,15 +1045,12 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
         <button
           type="button"
-          onClick={() => {
-            setVillageTab(unreadInboxCount > 0 ? 'inbox' : 'houses');
-            setVillageOpen(true);
-          }}
+          onClick={() => openVillageHub(unreadInboxCount > 0 ? 'inbox' : 'houses')}
           title="Open Sheru Village Hub (Houses, Poster, Daily Rewards, Jobs, Inbox)"
-          className="relative flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+          className="relative flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
         >
           <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="hidden sm:inline">Village</span>
+          <span className="hidden lg:inline">Village</span>
           {unreadInboxCount > 0 && (
             <span className="flex h-4 min-w-[16px] items-center justify-center rounded-md bg-rose-500 px-1 text-[10px] font-black text-white">
               {unreadInboxCount}
@@ -984,12 +1060,16 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
         <button
           type="button"
-          onClick={() => setDrawerOpen((o) => !o)}
-          className="relative flex items-center gap-1 sm:gap-1.5 rounded-xl border border-white/15 bg-slate-950/90 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-100 shadow-lg hover:border-amber-400/50 hover:text-white transition whitespace-nowrap"
+          onClick={toggleSocialDrawer}
+          className={`relative flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-bold shadow-lg transition whitespace-nowrap ${
+            drawerOpen
+              ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+              : 'border-white/15 bg-slate-950/90 text-slate-100 hover:border-amber-400/50 hover:text-white'
+          }`}
         >
           <Users className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
           <span className="tabular-nums">{Math.max(1, onlinePlayers.length)}</span>
-          <span className="hidden md:inline">Social</span>
+          <span className="hidden lg:inline">Social</span>
           {(unreadCount > 0 || incomingReqs.length > 0) && (
             <span className="ml-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-md bg-amber-400 px-1 text-[10px] font-black text-slate-950">
               {unreadCount + incomingReqs.length}
@@ -1000,8 +1080,8 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
       )}
 
       {/* Live Personalized House Message Notification from Sheru Admin */}
-      {liveAdminToast && (
-        <div className="fixed top-[102px] sm:top-14 left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 rounded-2xl border border-amber-400/60 bg-slate-950/95 p-3.5 text-slate-100 shadow-2xl">
+      {liveAdminToast && !anyModalBlockingBar && !drawerOpen && (
+        <div className="fixed top-[102px] sm:top-[60px] left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 rounded-2xl border border-amber-400/60 bg-slate-950/95 p-3.5 text-slate-100 shadow-2xl">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
               <Mail className="h-4 w-4 text-amber-400 shrink-0" />
@@ -1020,11 +1100,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
           <div className="mt-2.5 flex items-center justify-end gap-2">
             <button
               type="button"
-              onClick={() => {
-                setLiveAdminToast(null);
-                setVillageTab('inbox');
-                setVillageOpen(true);
-              }}
+              onClick={() => openVillageHub('inbox')}
               className="rounded-lg bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-300"
             >
               Open House Inbox
@@ -1034,10 +1110,10 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
       )}
 
       {/* Live Village Toast (Job Complete / House Visits / Knocks) */}
-      {liveVillageToast && !liveAdminToast && (
-        <div className="fixed top-[102px] sm:top-14 left-1/2 z-40 flex max-w-md -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-400/45 bg-slate-950/92 px-3.5 py-2 text-xs font-bold text-emerald-200 shadow-xl">
-          <span>{liveVillageToast}</span>
-          <button type="button" onClick={() => setLiveVillageToast('')} className="text-slate-400 hover:text-white">
+      {liveVillageToast && !liveAdminToast && !anyModalBlockingBar && !drawerOpen && (
+        <div className="fixed top-[102px] sm:top-[60px] left-1/2 z-40 flex max-w-[92vw] sm:max-w-md -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-400/45 bg-slate-950/92 px-3.5 py-2 text-xs font-bold text-emerald-200 shadow-xl">
+          <span className="truncate">{liveVillageToast}</span>
+          <button type="button" onClick={() => setLiveVillageToast('')} className="text-slate-400 hover:text-white shrink-0">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -1045,7 +1121,12 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
 
       {/* Instant Instagram Username Entry & House Match Modal */}
       {loginModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4"
+          onClick={(ev) => {
+            if (ev.target === ev.currentTarget) setLoginModalOpen(false);
+          }}
+        >
           <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-slate-900 p-5 text-slate-100 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1098,9 +1179,15 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
         </div>
       )}
 
-      {/* Sheru City Multiplayer Social Hub Drawer */}
+      {/* Sheru City Multiplayer Social Hub Drawer (with tap-outside dismiss backdrop) */}
       {drawerOpen && (
-        <aside className="fixed top-[102px] sm:top-14 right-3 z-50 flex h-[70vh] sm:h-[74vh] max-h-[580px] w-[92vw] max-w-sm flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-slate-950/95 text-slate-100 shadow-2xl">
+        <>
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/25"
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+        />
+        <aside className="fixed top-[98px] sm:top-[58px] right-2.5 sm:right-3 z-50 flex h-[68dvh] sm:h-[74dvh] max-h-[580px] w-[92vw] max-w-sm flex-col overflow-hidden rounded-2xl border border-amber-400/35 bg-slate-950/95 text-slate-100 shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div className="min-w-0">
@@ -1770,6 +1857,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
             </div>
           )}
         </aside>
+        </>
       )}
 
       <VillageHubModal
@@ -1780,8 +1868,7 @@ export default function SocialHub({iframeRef, onOpenAdmin}: SocialHubProps) {
         postToWorld={postToWorld}
         onClose={() => setVillageOpen(false)}
         onRequireSignIn={() => {
-          setVillageOpen(false);
-          setLoginModalOpen(true);
+          openLoginModal();
         }}
         onWalletUpdated={(coins, xp) => {
           if (typeof coins === 'number') {

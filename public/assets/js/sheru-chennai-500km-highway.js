@@ -50,32 +50,35 @@
       { startKm: 19.2, endKm: 24.4, type: "tunnel",       name: "Eastern Ghats Rock Tunnel #1",     tamil: "கிழக்கு தொடர்ச்சி மலை சுரங்கப்பாதை", sub: "MOUNTAIN ROCK TUNNEL • SWITCH ON HEADLIGHTS" },
       { startKm: 24.4, endKm: 32.0, type: "hills_bend",   name: "Chengalpattu Scenic Ghat Bends",   tamil: "செங்கல்பட்டு மலை வளைவுகள்",      sub: "SWEEPING CURVES & COCONUT VALLEYS" },
 
-      // Stage 2: 32 -> 115 KM (Pondicherry Sea Coast, Pennaiyar Bridge, Pichavaram Forest)
+      // Stage 2: 32 -> 115 KM (Pondicherry Sea Coast, Pennaiyar Bridge, Yercaud Hills, Gingee Fort, Hogenakkal Gorge)
       { startKm: 32.0, endKm: 52.0, type: "sea_coast",    name: "Pondicherry Promenade Sea Drive",  tamil: "புதுச்சேரி கடற்கரை நெடுஞ்சாலை",   sub: "OCEAN CLIFF HIGHWAY • LIGHTHOUSE & SURF" },
       { startKm: 52.0, endKm: 58.0, type: "river_bridge", name: "Pennaiyar Twin-Arch Bridge",       tamil: "பெண்ணையாறு ஆற்றுப்பாலம்",        sub: "HIGH-SPAN STEEL ARCH RIVER BRIDGE", archStyle: "arch" },
-      { startKm: 58.0, endKm: 82.0, type: "forest",       name: "Pichavaram Deep Forest Belt",      tamil: "பிச்சாவரம் பசுமைக் காடு",        sub: "LUSH FOREST CANOPY & WINDING ROADS" },
+      { startKm: 58.0, endKm: 74.0, type: "hill_station", name: "Yercaud Shevaroy Hills Ghat",      tamil: "ஏற்காடு சேர்வராயன் மலைப்பாதை",    sub: "COFFEE ESTATES • EMERALD LAKE • 1,515m", hillStyle: "yercaud" },
+      { startKm: 74.0, endKm: 82.0, type: "forest",       name: "Pichavaram Deep Forest Belt",      tamil: "பிச்சாவரம் பசுமைக் காடு",        sub: "LUSH FOREST CANOPY & WINDING ROADS" },
       { startKm: 82.0, endKm: 89.0, type: "tunnel",       name: "Gingee Granite Hill Tunnel #2",    tamil: "செஞ்சி மலை சுரங்கம்",            sub: "ROCK-HEWN HIGHWAY TUNNEL" },
-      { startKm: 89.0, endKm: 115.0, type: "hills_bend",  name: "Cuddalore Palm Valley Curves",     tamil: "கடலூர் பசுமை வளைவுகள்",          sub: "SCENIC SWEEPING HIGHWAY BENDS" },
+      { startKm: 89.0, endKm: 115.0, type: "hills_bend",  name: "Hogenakkal Cauvery Canyon Ghats",  tamil: "ஒகேனக்கல் காவிரி மலை வளைவுகள்",  sub: "CARBONATITE GORGE • WATERFALLS & CORACLES" },
 
-      // Stage 3: 115 -> 215 KM (Kollidam Bridge, Cauvery Delta, Pachamalai Forest & Tunnel)
+      // Stage 3: 115 -> 215 KM (Kollidam Bridge, Ooty Nilgiris Hill Station, Thanjavur, Cauvery, Velankanni)
       { startKm: 115.0, endKm: 123.0, type: "river_bridge", name: "Kollidam Mega River Bridge",     tamil: "கொள்ளிடம் மெகா பாலம்",           sub: "CABLE-STAYED EXPRESSWAY BRIDGE", archStyle: "cable" },
-      { startKm: 123.0, endKm: 154.0, type: "forest",       name: "Pachamalai Reserve Forest",      tamil: "பச்சைமலை வனச்சரகம்",             sub: "ELEPHANT & WILDLIFE CORRIDOR" },
-      { startKm: 154.0, endKm: 162.0, type: "tunnel",       name: "Pachamalai Mountain Tunnel #3",  tamil: "பச்சைமலை சுரங்கப்பாதை",          sub: "ILLUMINATED MOUNTAIN TUNNEL" },
+      { startKm: 123.0, endKm: 154.0, type: "hill_station", name: "Ooty Nilgiri Hills & Tea Valley", tamil: "உதகமண்டலம் (ஊட்டி) நீலகிரி மலை", sub: "QUEEN OF HILL STATIONS • TOY TRAIN • TEA ESTATES", hillStyle: "ooty" },
+      { startKm: 154.0, endKm: 162.0, type: "tunnel",       name: "Nilgiri Mountain Rock Tunnel #3", tamil: "நீலகிரி மலை சுரங்கப்பாதை",       sub: "ILLUMINATED MOUNTAIN TUNNEL" },
       { startKm: 162.0, endKm: 186.0, type: "hills_bend",   name: "Thanjavur Green Bend Corridor",  tamil: "தஞ்சாவூர் நெடுஞ்சாலை வளைவுகள்",  sub: "SWEEPING DELTA EXPRESSWAY" },
       { startKm: 186.0, endKm: 194.0, type: "river_bridge", name: "Cauvery Grand River Bridge",     tamil: "காவிரி மகா ஆற்றுப்பாலம்",        sub: "GRAND ARCH BRIDGE OVER CAUVERY", archStyle: "arch" },
-      { startKm: 194.0, endKm: 215.0, type: "sea_coast",    name: "Nagapattinam Coastal Highway",   tamil: "நாகப்பட்டினம் கடற்கரை சாலை",     sub: "GOLDEN BEACH & BAY OF BENGAL" },
+      { startKm: 194.0, endKm: 215.0, type: "sea_coast",    name: "Nagapattinam & Velankanni Coast", tamil: "நாகப்பட்டினம் • வேளாங்கண்ணி சாலை", sub: "GOLDEN BEACH & BAY OF BENGAL" },
 
-      // Stage 4: 215 -> 325 KM (Sirumalai Ghat Forest, Tunnel, Vaigai Bridge, Madurai Hills)
-      { startKm: 215.0, endKm: 248.0, type: "forest",       name: "Sirumalai Rainforest Ghat",      tamil: "சிறுமலை அடர் வனப்பகுதி",         sub: "MISTY MOUNTAIN FOREST & S-BENDS" },
-      { startKm: 248.0, endKm: 256.0, type: "tunnel",       name: "Sirumalai Rock Tunnel #4",       tamil: "சிறுமலை பாறை சுரங்கம்",          sub: "MOUNTAIN PASS TUNNEL" },
-      { startKm: 256.0, endKm: 282.0, type: "hills_bend",   name: "Madurai Alagar Hills Bends",     tamil: "மதுரை அழகர் மலை வளைவுகள்",      sub: "SWEEPING HILLTOP CURVES" },
+      // Stage 4: 215 -> 325 KM (Sirumalai Ghat, Kodaikanal Palani Hills, Madurai Meenakshi, Vaigai Bridge, Valparai Tea Hills)
+      { startKm: 215.0, endKm: 236.0, type: "forest",       name: "Sirumalai Rainforest Ghat",      tamil: "சிறுமலை அடர் வனப்பகுதி",         sub: "MISTY MOUNTAIN FOREST & WATERFALLS" },
+      { startKm: 236.0, endKm: 252.0, type: "hill_station", name: "Kodaikanal Palani Hills Ghat",   tamil: "கொடைக்கானல் பழனி மலைப்பாதை",     sub: "PRINCESS OF HILL STATIONS • PILLAR ROCKS • 2,133m", hillStyle: "kodaikanal" },
+      { startKm: 252.0, endKm: 260.0, type: "tunnel",       name: "Palani Hills Rock Tunnel #4",    tamil: "பழனி மலை பாறை சுரங்கம்",         sub: "MOUNTAIN PASS TUNNEL" },
+      { startKm: 260.0, endKm: 282.0, type: "hills_bend",   name: "Madurai Meenakshi & Alagar Hills", tamil: "மதுரை மீனாட்சி & அழகர் மலை",   sub: "TEMPLE CITY CORRIDOR & HILLTOP CURVES" },
       { startKm: 282.0, endKm: 290.0, type: "river_bridge", name: "Vaigai Express River Bridge",    tamil: "வைகை ஆற்றுப்பாலம்",              sub: "ELEVATED CABLE-STAYED BRIDGE", archStyle: "cable" },
-      { startKm: 290.0, endKm: 325.0, type: "sea_coast",    name: "Ramanathapuram Coastal Drive",   tamil: "ராமநாதபுரம் கடற்கரை சாலை",       sub: "TURQUOISE SEA & PALM DUNES" },
+      { startKm: 290.0, endKm: 318.0, type: "hill_station", name: "Valparai 40 Hairpin Tea Ghats",  tamil: "வால்பாறை ஆனைமலை தேயிலை மலை",    sub: "ANAMALAI RAINFOREST • TEA ESTATES • ALIYAR DAM", hillStyle: "valparai" },
+      { startKm: 318.0, endKm: 325.0, type: "sea_coast",    name: "Ramanathapuram Coastal Drive",   tamil: "ராமநாதபுரம் கடற்கரை சாலை",       sub: "TURQUOISE SEA & PALM DUNES" },
 
-      // Stage 5: 325 -> 425 KM (Pamban Open-Sea Causeway Bridge, Tuticorin Coast, Western Ghats Forest)
+      // Stage 5: 325 -> 425 KM (Pamban Open-Sea Bridge, Rameswaram & Dhanushkodi Coast, Courtallam Western Ghats)
       { startKm: 325.0, endKm: 342.0, type: "sea_bridge",   name: "Pamban Open-Sea Bridge",         tamil: "பாம்பன் கடல் பாலம்",             sub: "OCEAN ON BOTH SIDES • SEA BRIDGE", archStyle: "cable" },
-      { startKm: 342.0, endKm: 372.0, type: "sea_coast",    name: "Thoothukudi Pearl Sea Coast",    tamil: "தூத்துக்குடி முத்து கடற்கரை",     sub: "SEA-WALL HIGHWAY & WAVES" },
-      { startKm: 372.0, endKm: 405.0, type: "forest",       name: "Kalakad Mundanthurai Forest",    tamil: "களக்காடு முண்டந்துறை காடு",      sub: "WESTERN GHATS TIGER RESERVE BELT" },
+      { startKm: 342.0, endKm: 372.0, type: "sea_coast",    name: "Rameswaram & Dhanushkodi Coast", tamil: "ராமேஸ்வரம் • தனுஷ்கோடி கடற்கரை", sub: "TEMPLE ISLAND • TURQUOISE SANDBAR HIGHWAY" },
+      { startKm: 372.0, endKm: 405.0, type: "forest",       name: "Kalakad & Courtallam Western Ghats", tamil: "களக்காடு • குற்றாலம் மேற்கு மலை", sub: "WESTERN GHATS WATERFALLS & TIGER RESERVE" },
       { startKm: 405.0, endKm: 414.0, type: "tunnel",       name: "Western Ghats Grand Tunnel #5",  tamil: "மேற்கு தொடர்ச்சி மலை சுரங்கம்",  sub: "DEEP GRANITE MOUNTAIN TUNNEL" },
       { startKm: 414.0, endKm: 425.0, type: "hills_bend",   name: "Tirunelveli Ghat Descent Bends", tamil: "திருநெல்வேலி மலை வளைவுகள்",      sub: "PANORAMIC VALLEY CURVES" },
 
@@ -87,7 +90,7 @@
       { startKm: 494.0, endKm: 500.0, type: "finish",       name: "KM 500 Cape Comorin Sea Terminus", tamil: "500 கி.மீ கன்னியாகுமரி முனை",  sub: "CHENNAI 500 KM EXPRESSWAY COMPLETE!" }
     ];
 
-    // 15 Iconic Tamil Nadu Exploration & Discovery Checkpoints across all 500 KM
+    // 22 Iconic Tamil Nadu Hill Stations, Temples, Waterfalls & Coastal Landmarks across all 500 KM
     var DISCOVERY_SPOTS = [
       { id: "chennai_gateway",  km: 0.6,   radiusKm: 1.6, name: "Chennai Gateway Expressway",            tamil: "சென்னை விரைவுச்சாலை நுழைவாயில்", region: "North Tamil Nadu" },
       { id: "palar_bridge",     km: 4.5,   radiusKm: 2.0, name: "Palar Grand Cable-Stayed Bridge",       tamil: "பாலாறு மெகா பாலம்",               region: "Kanchipuram" },
@@ -95,13 +98,20 @@
       { id: "vandalur_forest",  km: 15.8,  radiusKm: 2.4, name: "Vandalur Tropical Rainforest",          tamil: "வண்டலூர் அடர்ந்த காடு",            region: "Chengalpattu" },
       { id: "ghat_tunnel",      km: 21.5,  radiusKm: 2.4, name: "Eastern Ghats Rock Tunnel",             tamil: "கிழக்கு தொடர்ச்சி மலை சுரங்கம்",  region: "Eastern Ghats" },
       { id: "pondicherry",      km: 40.0,  radiusKm: 3.5, name: "Pondicherry Promenade Sea Drive",       tamil: "புதுச்சேரி கடற்கரை சாலை",         region: "Coromandel Coast" },
+      { id: "yercaud_hills",    km: 67.0,  radiusKm: 3.2, name: "Yercaud Shevaroy Hills & Emerald Lake", tamil: "ஏற்காடு மலை & ஏரி",                region: "Shevaroy Hills" },
       { id: "gingee_fort",      km: 85.0,  radiusKm: 3.0, name: "Gingee Granite Hill Fort",              tamil: "செஞ்சி கோட்டை",                   region: "Villupuram" },
+      { id: "hogenakkal_falls", km: 105.0, radiusKm: 3.2, name: "Hogenakkal Waterfalls & Coracle Gorge", tamil: "ஒகேனக்கல் அருவி & பரிசல்",        region: "Dharmapuri Gorge" },
+      { id: "ooty_nilgiris",    km: 137.0, radiusKm: 3.8, name: "Ooty Nilgiri Hills, Toy Train & Lake",  tamil: "ஊட்டி மலை ரயில் • தேயிலை தோட்டம்", region: "Nilgiri Hills • 2,240m" },
       { id: "thanjavur_temple", km: 171.0, radiusKm: 3.2, name: "Thanjavur Brihadeeswarar Big Temple",   tamil: "தஞ்சை பெரிய கோவில்",              region: "Cauvery Delta" },
       { id: "trichy_kallanai",  km: 189.0, radiusKm: 3.2, name: "Trichy Rockfort & Kallanai Dam",        tamil: "திருச்சி மலைக்கோட்டை & கல்லணை",   region: "Central Tamil Nadu" },
       { id: "velankanni",       km: 201.0, radiusKm: 3.0, name: "Velankanni Coastal Basilica",           tamil: "வேளாங்கண்ணி பேராலயம்",            region: "Nagapattinam Coast" },
       { id: "sirumalai_falls",  km: 233.0, radiusKm: 3.0, name: "Sirumalai Ghat Waterfalls",             tamil: "சிறுமலை அருவி & மலைப்பாதை",       region: "Dindigul Hills" },
+      { id: "kodaikanal_hills", km: 243.0, radiusKm: 3.6, name: "Kodaikanal Pillar Rocks & Star Lake",   tamil: "கொடைக்கானல் தூண் பாறை & ஏரி",      region: "Palani Hills • 2,133m" },
       { id: "sheru_hq",         km: 267.0, radiusKm: 3.5, name: "Sheru Bhai Central Tamil Nadu HQ",      tamil: "ஷேரு பாய் மத்திய தலைமையகம்",      region: "Sheru Sovereign Hub" },
+      { id: "madurai_meenakshi", km: 277.0, radiusKm: 3.2, name: "Madurai Meenakshi Amman Temple",       tamil: "மதுரை மீனாட்சி அம்மன் கோவில்",    region: "Madurai Heritage" },
+      { id: "valparai_ghats",   km: 307.0, radiusKm: 3.5, name: "Valparai 40 Hairpin Bends & Tea Hills", tamil: "வால்பாறை 40 கொண்டை ஊசி வளைவு",    region: "Anamalai Hills" },
       { id: "pamban_bridge",    km: 332.0, radiusKm: 4.0, name: "Pamban Open-Sea Causeway Bridge",       tamil: "பாம்பன் கடல் பாலம்",               region: "Rameswaram Sea" },
+      { id: "rameswaram_coast", km: 347.0, radiusKm: 3.5, name: "Rameswaram Temple & Dhanushkodi Pier",  tamil: "ராமேஸ்வரம் • தனுஷ்கோடி",          region: "Palk Strait Island" },
       { id: "courtallam_falls", km: 387.0, radiusKm: 3.2, name: "Courtallam Western Ghats Waterfalls",   tamil: "குற்றாலம் அருவி & மேற்கு மலை",    region: "Western Ghats" },
       { id: "kanyakumari",      km: 497.0, radiusKm: 3.5, name: "Kanyakumari Vivekananda Rock & Statue", tamil: "கன்னியாகுமரி திருவள்ளுவர் சிலை",  region: "Cape Comorin" }
     ];
@@ -159,14 +169,26 @@
       // Smooth startup ramp over first 180m so z(0)=START_Z and z'(0)=0 (seamless join with NH-44!)
       var ramp = smoothstep(0, 180, s);
       // Multi-frequency sweeping real-world highway bends:
-      //  - Grand regional sweep (wavelength ~3800m, ±175m)
-      //  - Medium highway curves (wavelength ~1150m, ±72m)
-      //  - Exciting ghat S-bends (wavelength ~480m, ±26m)
       var bend =
         Math.sin(s * 0.00165) * 165 +
         Math.sin(s * 0.0054 + 0.45) * 68 +
         Math.sin(s * 0.0128 - 0.35) * 24;
-      return START_Z + bend * ramp;
+
+      // Real tighter mountain ghat S-bend / hairpin switchbacks inside Ooty, Kodaikanal, Yercaud & Valparai hill stations!
+      var km = s / METERS_PER_KM;
+      var zInfo = getZoneAtKm(km);
+      var ghatSwitch = 0;
+      if (zInfo.type === "hill_station") {
+        var gs0 = zInfo.startKm * METERS_PER_KM;
+        var gs1 = zInfo.endKm * METERS_PER_KM;
+        var gEnv = smoothstep(0, 160, s - gs0) * smoothstep(0, 160, gs1 - s);
+        var amp = zInfo.hillStyle === "valparai" ? 28 : (zInfo.hillStyle === "ooty" ? 24 : 21);
+        ghatSwitch = (Math.sin(s * 0.031) * amp + Math.cos(s * 0.019 + 0.9) * (amp * 0.58)) * gEnv;
+      } else if (zInfo.type === "gateway") {
+        // Chennai Gateway Expressway stays sleek, wide & fast with gentle urban sweeps
+        bend *= 0.42;
+      }
+      return START_Z + (bend + ghatSwitch) * ramp;
     }
 
     function sampleCenterY(s) {
@@ -213,10 +235,17 @@
         var cEnv = smoothstep(0, cRamp, dIn) * smoothstep(0, cRamp, dOut);
         return base + 2.25 * cEnv + Math.sin(s * 0.006) * 0.65 * cEnv + roll * (1 - cEnv);
       }
+      if (zone.type === "hill_station") {
+        // Dramatic, silky-smooth C² mountain ghat climb into Ooty, Kodaikanal, Yercaud & Valparai high ranges (+14m..+22m panoramic ridges!)
+        var hsRamp = Math.min(180, span * 0.22);
+        var hsEnv = smoothstep(0, hsRamp, dIn) * smoothstep(0, hsRamp, dOut);
+        var hsClimb = 13.8 + Math.sin(s * 0.0046) * 4.6 + Math.cos(s * 0.0112) * 2.1;
+        return base + hsClimb * hsEnv + roll * (1 - hsEnv * 0.6);
+      }
       if (zone.type === "forest" || zone.type === "hills_bend") {
         var hRamp = Math.min(120, span * 0.25);
         var hEnv = smoothstep(0, hRamp, dIn) * smoothstep(0, hRamp, dOut);
-        return base + (2.6 + Math.sin(s * 0.0085) * 2.1) * hEnv + roll * (1 - hEnv * 0.5);
+        return base + (4.2 + Math.sin(s * 0.0085) * 3.1) * hEnv + roll * (1 - hEnv * 0.5);
       }
       return Math.max(base, base + roll * 0.5);
     }
@@ -316,76 +345,192 @@
     var sharedTextures = [];
     var signTexCache = new Map();
 
-    function makeAsphaltRoadTexture() {
+    function makeAsphaltRoadTexture(style) {
+      var mode = style || "madurai_nh44";
       var c = document.createElement("canvas");
       c.width = 1024;
       c.height = 512;
       var ctx = c.getContext("2d");
 
-      // Photorealistic charcoal-slate Indian NHAI expressway dense bitumen base
-      ctx.fillStyle = "#222933";
+      // Regional real-world Tamil Nadu road asphalt tones
+      var baseFill = mode === "ooty_ghat" ? "#1e2329"
+        : (mode === "kodai_ghat" ? "#2b333d"
+          : (mode === "chennai_exp" ? "#1b212b"
+            : (mode === "ecr_coast" ? "#333942" : "#282e36")));
+      ctx.fillStyle = baseFill;
       ctx.fillRect(0, 0, 1024, 512);
 
-      // Fine granite aggregate mineral grain
-      for (var i = 0; i < 12000; i++) {
+      // Fine granite aggregate mineral grain (coarser on hill ghats, sleeker on Chennai expressway)
+      var grainCount = mode === "chennai_exp" ? 9000 : 13000;
+      for (var i = 0; i < grainCount; i++) {
         var gx = (i * 173 + (i % 19) * 7) % 1024;
         var gy = (i * 251 + (i % 13) * 11) % 512;
-        var v = 28 + ((i * 37) % 28);
-        ctx.fillStyle = "rgb(" + v + "," + (v + 3) + "," + (v + 8) + ")";
+        var vBase = mode === "ecr_coast" ? 44 : (mode === "kodai_ghat" ? 38 : 26);
+        var v = vBase + ((i * 37) % 28);
+        ctx.fillStyle = "rgb(" + v + "," + (v + 3) + "," + (v + 7) + ")";
         ctx.fillRect(gx, gy, 2, 2);
       }
 
-      // Subtle darker rubber tire-polished wheel tracks in all 4 lanes
-      [126, 200, 326, 400, 624, 698, 824, 898].forEach(function (tx) {
-        var g = ctx.createLinearGradient(tx - 24, 0, tx + 24, 0);
-        g.addColorStop(0, "rgba(8,12,18,0)");
-        g.addColorStop(0.5, "rgba(8,12,18,0.28)");
-        g.addColorStop(1, "rgba(8,12,18,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(tx - 24, 0, 48, 512);
-      });
+      if (mode === "ooty_ghat" || mode === "kodai_ghat") {
+        // AUTHENTIC 2-LANE UNDIVIDED MOUNTAIN GHAT ROAD (Ooty Nilgiris / Kodaikanal Palani Hills!)
+        // Mossy red-laterite / pine-needle outer hill shoulders
+        ctx.fillStyle = mode === "kodai_ghat" ? "#3b473a" : "#5a3b2a";
+        ctx.fillRect(0, 0, 118, 512);
+        ctx.fillRect(906, 0, 118, 512);
+        // Inner wet stone drainage gutter edge
+        ctx.fillStyle = mode === "kodai_ghat" ? "#475569" : "#4b3629";
+        ctx.fillRect(118, 0, 26, 512);
+        ctx.fillRect(880, 0, 26, 512);
 
-      // Outer paved emergency hard shoulders (lighter concrete-aggregate tone)
-      ctx.fillStyle = "#394658";
-      ctx.fillRect(0, 0, 56, 512);
-      ctx.fillRect(968, 0, 56, 512);
-      // Shoulder rumble-strip indents
-      ctx.fillStyle = "rgba(15,23,42,0.45)";
-      for (var ry = 8; ry < 512; ry += 24) {
-        ctx.fillRect(14, ry, 28, 7);
-        ctx.fillRect(982, ry, 28, 7);
-      }
+        // Tire tracks for 2-lane undivided hill traffic (left lane & right lane)
+        [270, 385, 639, 754].forEach(function (tx) {
+          var g = ctx.createLinearGradient(tx - 32, 0, tx + 32, 0);
+          g.addColorStop(0, "rgba(6,10,14,0)");
+          g.addColorStop(0.5, "rgba(6,10,14,0.34)");
+          g.addColorStop(1, "rgba(6,10,14,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(tx - 32, 0, 64, 512);
+        });
 
-      // Crisp continuous thermoplastic outer edge lines (bright white/amber)
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(58, 0, 12, 512);
-      ctx.fillRect(954, 0, 12, 512);
+        // High-visibility fog edge lines (amber-white on misty Kodaikanal, crisp white on Ooty!)
+        ctx.fillStyle = mode === "kodai_ghat" ? "#fde047" : "#f8fafc";
+        ctx.fillRect(146, 0, 14, 512);
+        ctx.fillRect(864, 0, 14, 512);
 
-      // Central median concrete apron + crisp double yellow guide stripes
-      ctx.fillStyle = "#475569";
-      ctx.fillRect(474, 0, 76, 512);
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(462, 0, 11, 512);
-      ctx.fillRect(551, 0, 11, 512);
+        // Iconic DOUBLE SOLID YELLOW NO-OVERTAKING GHAT CENTER LINE (NO concrete median!)
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(496, 0, 11, 512);
+        ctx.fillRect(517, 0, 11, 512);
 
-      // Crisp bright white dashed lane dividers (2 lanes Eastbound, 2 lanes Westbound)
-      ctx.fillStyle = "#f8fafc";
-      for (var y = 16; y < 512; y += 128) {
-        ctx.fillRect(262, y, 12, 68);
-        ctx.fillRect(750, y, 12, 68);
-      }
-
-      // Reflective cat's-eye road studs (amber along median, white along lanes, red on shoulders)
-      for (var sy = 64; sy < 512; sy += 128) {
-        ctx.fillStyle = "#fef08a";
-        ctx.fillRect(463, sy, 9, 8);
-        ctx.fillRect(552, sy, 9, 8);
+        // Bright amber/white mountain fog cat's-eye reflector studs
+        for (var syG = 32; syG < 512; syG += 96) {
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(508, syG, 8, 10);
+          ctx.fillStyle = mode === "kodai_ghat" ? "#fb923c" : "#ffffff";
+          ctx.fillRect(148, syG + 24, 10, 10);
+          ctx.fillRect(866, syG + 24, 10, 10);
+        }
+      } else if (mode === "ecr_coast") {
+        // SCENIC 2-LANE COASTAL ECR HIGHWAY (Bay of Bengal / Rameswaram / Kanyakumari!)
+        // Drifting golden beach sand shoulders on sea edge
+        ctx.fillStyle = "#c8ab74";
+        ctx.fillRect(0, 0, 96, 512);
+        ctx.fillRect(928, 0, 96, 512);
+        // Sun-faded edge lines
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(104, 0, 13, 512);
+        ctx.fillRect(907, 0, 13, 512);
+        // Wheel wear tracks
+        [265, 375, 649, 759].forEach(function (tx) {
+          var g = ctx.createLinearGradient(tx - 28, 0, tx + 28, 0);
+          g.addColorStop(0, "rgba(10,14,20,0)");
+          g.addColorStop(0.5, "rgba(10,14,20,0.24)");
+          g.addColorStop(1, "rgba(10,14,20,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(tx - 28, 0, 56, 512);
+        });
+        // Crisp single dashed white coastal highway center line (open ocean view, no concrete median!)
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(264, sy + 24, 8, 8);
-        ctx.fillRect(752, sy + 24, 8, 8);
-        ctx.fillStyle = "#f87171";
-        ctx.fillRect(60, sy + 12, 8, 8);
-        ctx.fillRect(956, sy + 12, 8, 8);
+        for (var cy = 16; cy < 512; cy += 128) {
+          ctx.fillRect(505, cy, 14, 72);
+        }
+        // Coastal aqua/white reflective road studs
+        for (var syC = 54; syC < 512; syC += 128) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(106, syC, 9, 9);
+          ctx.fillRect(909, syC, 9, 9);
+        }
+      } else if (mode === "chennai_exp") {
+        // MODERN 6-LANE CHENNAI URBAN EXPRESSWAY (GST / OMR / Expressway Gateway!)
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(0, 0, 44, 512);
+        ctx.fillRect(980, 0, 44, 512);
+        // Continuous bright thermoplastic white edge lines
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(46, 0, 12, 512);
+        ctx.fillRect(966, 0, 12, 512);
+        // Central expressway median apron + crisp double yellow guide lines
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(474, 0, 76, 512);
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(462, 0, 11, 512);
+        ctx.fillRect(551, 0, 11, 512);
+        // 3 lanes Eastbound + 3 lanes Westbound crisp dashed white dividers
+        ctx.fillStyle = "#f8fafc";
+        for (var y6 = 16; y6 < 512; y6 += 128) {
+          ctx.fillRect(184, y6, 10, 68);
+          ctx.fillRect(324, y6, 10, 68);
+          ctx.fillRect(690, y6, 10, 68);
+          ctx.fillRect(830, y6, 10, 68);
+        }
+        // Painted white forward highway lane arrows in expressway lanes
+        ctx.fillStyle = "rgba(248, 250, 252, 0.72)";
+        [254, 760].forEach(function (ax) {
+          ctx.fillRect(ax - 5, 220, 10, 72);
+          ctx.beginPath();
+          ctx.moveTo(ax - 18, 232);
+          ctx.lineTo(ax + 18, 232);
+          ctx.lineTo(ax, 198);
+          ctx.closePath();
+          ctx.fill();
+        });
+        // Bright modern white & blue expressway LED cat's-eye studs
+        for (var sy6 = 48; sy6 < 512; sy6 += 128) {
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(463, sy6, 9, 8);
+          ctx.fillRect(552, sy6, 9, 8);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fillRect(48, sy6 + 18, 8, 8);
+          ctx.fillRect(968, sy6 + 18, 8, 8);
+        }
+      } else {
+        // CLASSIC 4-LANE TAMIL NADU NH-44 NATIONAL HIGHWAY (Madurai / Trichy / Thanjavur / Tirunelveli!)
+        // Warm Tamil Nadu terracotta-red laterite outer earth shoulders + concrete rumble strip
+        ctx.fillStyle = "#6c4832";
+        ctx.fillRect(0, 0, 44, 512);
+        ctx.fillRect(980, 0, 44, 512);
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(44, 0, 22, 512);
+        ctx.fillRect(958, 0, 22, 512);
+        // Tire-polished wheel tracks in all 4 NH-44 lanes
+        [136, 206, 330, 400, 624, 694, 818, 888].forEach(function (tx) {
+          var g = ctx.createLinearGradient(tx - 24, 0, tx + 24, 0);
+          g.addColorStop(0, "rgba(8,12,18,0)");
+          g.addColorStop(0.5, "rgba(8,12,18,0.28)");
+          g.addColorStop(1, "rgba(8,12,18,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(tx - 24, 0, 48, 512);
+        });
+        // Crisp white thermoplastic edge lines
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(68, 0, 12, 512);
+        ctx.fillRect(944, 0, 12, 512);
+        // Classic NH-44 black-and-white kerbed median apron + double yellow edge lines
+        for (var ky = 0; ky < 512; ky += 64) {
+          ctx.fillStyle = (ky / 64) % 2 === 0 ? "#e2e8f0" : "#1e293b";
+          ctx.fillRect(474, ky, 76, 64);
+        }
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(462, 0, 11, 512);
+        ctx.fillRect(551, 0, 11, 512);
+        // Dashed white lane dividers (2 lanes each side)
+        ctx.fillStyle = "#f8fafc";
+        for (var y4 = 16; y4 < 512; y4 += 128) {
+          ctx.fillRect(268, y4, 12, 68);
+          ctx.fillRect(744, y4, 12, 68);
+        }
+        // Reflective cat's-eye road studs
+        for (var sy4 = 64; sy4 < 512; sy4 += 128) {
+          ctx.fillStyle = "#fef08a";
+          ctx.fillRect(463, sy4, 9, 8);
+          ctx.fillRect(552, sy4, 9, 8);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(270, sy4 + 24, 8, 8);
+          ctx.fillRect(746, sy4 + 24, 8, 8);
+          ctx.fillStyle = "#f87171";
+          ctx.fillRect(70, sy4 + 12, 8, 8);
+          ctx.fillRect(946, sy4 + 12, 8, 8);
+        }
       }
 
       var tex = new THREE.CanvasTexture(c);
@@ -621,8 +766,16 @@
       return tex;
     }
 
-    var roadTex = makeAsphaltRoadTexture();
+    var roadTex = makeAsphaltRoadTexture("madurai_nh44");
     roadTex.repeat.set(1, 14);
+    var roadTexChennai = makeAsphaltRoadTexture("chennai_exp");
+    roadTexChennai.repeat.set(1, 14);
+    var roadTexOoty = makeAsphaltRoadTexture("ooty_ghat");
+    roadTexOoty.repeat.set(1, 14);
+    var roadTexKodai = makeAsphaltRoadTexture("kodai_ghat");
+    roadTexKodai.repeat.set(1, 14);
+    var roadTexCoast = makeAsphaltRoadTexture("ecr_coast");
+    roadTexCoast.repeat.set(1, 14);
     var seaTex = makeWaterTexture("#0277b5", "rgba(56,189,248,0.44)", "rgba(224,242,254,0.56)");
     seaTex.repeat.set(22, 8);
     var riverTex = makeWaterTexture("#0369a1", "rgba(34,211,238,0.48)", "rgba(224,242,254,0.58)");
@@ -641,6 +794,47 @@
     var natGeos = rKit ? rKit.getNatureGeometries() : null;
 
     var matAsphalt = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.86, metalness: 0.04 });
+    var matAsphaltChennai = new THREE.MeshStandardMaterial({ map: roadTexChennai, roughness: 0.78, metalness: 0.06 });
+    var matAsphaltOoty = new THREE.MeshStandardMaterial({ map: roadTexOoty, roughness: 0.82, metalness: 0.07 });
+    var matAsphaltKodai = new THREE.MeshStandardMaterial({ map: roadTexKodai, roughness: 0.74, metalness: 0.09 });
+    var matAsphaltCoast = new THREE.MeshStandardMaterial({ map: roadTexCoast, roughness: 0.88, metalness: 0.03 });
+    var matCoastalBluePost = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.42, metalness: 0.15 });
+    var matBougainvillea = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.75 });
+    var matMedianShrub = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+    var matWoodViewpoint = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.82 });
+    var matMirrorGlass = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.08, metalness: 0.94 });
+
+    // Authentic South Indian Police Highway Checkpost Barricade Texture (just like TN / Kerala Police barricades!)
+    var policeBarricadeTex = (function () {
+      var c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 192;
+      var ctx = c.getContext("2d");
+      // Reflective safety orange-gold barricade panel
+      ctx.fillStyle = "#ea580c";
+      ctx.fillRect(0, 0, 512, 192);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(0, 0, 512, 54);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 504, 184);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 32px Inter, sans-serif";
+      ctx.fillText("TN / KERALA POLICE", 256, 28);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 28px Inter, sans-serif";
+      ctx.fillText("STOP & PROCEED · SLOW DOWN", 256, 98);
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "800 22px Inter, sans-serif";
+      ctx.fillText("DON'T DRINK & DRIVE · WEAR SEATBELT", 256, 148);
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      sharedTextures.push(tex);
+      return tex;
+    })();
+    var matPoliceBarricade = new THREE.MeshStandardMaterial({ map: policeBarricadeTex, roughness: 0.45, metalness: 0.15 });
     var matConcrete = new THREE.MeshStandardMaterial({
       map: concPair ? concPair.map : null,
       bumpMap: concPair ? concPair.bumpMap : null,
@@ -664,9 +858,39 @@
     var matBridgeArchRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.38, metalness: 0.50 });
     var matBeaconRed = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
     var matTunnelLining = new THREE.MeshStandardMaterial({ map: tunnelWallTex, roughness: 0.78, metalness: 0.08, side: THREE.DoubleSide });
-    var matMountainRock = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.94, metalness: 0.04, flatShading: true });
+    var matMountainRock = new THREE.MeshStandardMaterial({ color: 0x5d5852, roughness: 0.93, metalness: 0.04, flatShading: true });
     var matHillForest = new THREE.MeshStandardMaterial({ map: forestTex, color: 0x35783d, roughness: 0.92, metalness: 0.02 });
     var matPlainsGrass = new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4b8a42, roughness: 0.92, metalness: 0.02 });
+    // Realistic vertex-colored multi-biome mountain & terraced hill terrain material (stratified cliffs + tea gardens + misty peaks!)
+    var matRealisticHills = new THREE.MeshStandardMaterial({
+      map: forestTex,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.91,
+      metalness: 0.02
+    });
+    var matPineFoliage = new THREE.MeshStandardMaterial({ color: 0x1e4d32, roughness: 0.86, metalness: 0.02 });
+    var matLakeWater = new THREE.MeshStandardMaterial({
+      map: riverTex,
+      color: 0x0d9488,
+      emissive: 0x064e5a,
+      emissiveIntensity: 0.28,
+      roughness: 0.10,
+      metalness: 0.42
+    });
+    var matOotyTrainBlue = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.34, metalness: 0.22 });
+    var matOotyTrainCream = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.38, metalness: 0.08 });
+    var matGlasshouse = new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      roughness: 0.08,
+      metalness: 0.15,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.62
+    });
+    var matCoracleWoven = new THREE.MeshStandardMaterial({ color: 0x784421, roughness: 0.92, metalness: 0.04, side: THREE.DoubleSide });
+    var matGhatParapetY = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.52, metalness: 0.05 });
+    var matGhatParapetB = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.58, metalness: 0.08 });
     var matBeachSand = new THREE.MeshStandardMaterial({ map: sandTex, color: 0xe6cb95, roughness: 0.92, metalness: 0.02 });
     var matRiverbed = new THREE.MeshStandardMaterial({ color: 0x1e3a4c, roughness: 0.95, metalness: 0.04 });
     var matSeaWater = new THREE.MeshStandardMaterial({
@@ -865,6 +1089,11 @@
     var geoPalmHead = natGeos ? natGeos.palmCrown : new THREE.ConeGeometry(3.8, 2.4, 7);
     var geoPalmTop = new THREE.ConeGeometry(2.6, 1.8, 7);
     var useOrganicNature = !!natGeos;
+    // Tall pointed Nilgiri / Palani Pine & Eucalyptus Conifer tree geometries for Ooty, Kodaikanal, Yercaud & Valparai!
+    var geoPineTrunk = new THREE.CylinderGeometry(0.18, 0.34, 8.8, 6);
+    var geoPineTier1 = new THREE.ConeGeometry(3.2, 6.2, 7);
+    var geoPineTier2 = new THREE.ConeGeometry(2.3, 5.4, 7);
+    var geoPineTier3 = new THREE.ConeGeometry(1.4, 4.2, 7);
     var geoBoulder = new THREE.DodecahedronGeometry(2.4, 0);
     var geoLampPole = new THREE.CylinderGeometry(0.14, 0.20, 10.6, 6);
     var geoLampArm = new THREE.BoxGeometry(0.22, 0.20, 5.0);
@@ -989,29 +1218,58 @@
       return geo;
     }
 
+    // Deterministic 4-octave ridged fBM terrain height noise for authentic Western & Eastern Ghats ridges, crags & tea terraces!
+    function hillRidgeNoise(wx, wz) {
+      var n1 = Math.sin(wx * 0.0072 + wz * 0.0054) * Math.cos(wx * 0.0041 - wz * 0.0083);
+      var r1 = 1.0 - Math.abs(n1);
+      var n2 = Math.sin(wx * 0.0175 - wz * 0.0132 + 1.2) * Math.cos(wx * 0.0118 + wz * 0.0195 - 0.7);
+      var r2 = 1.0 - Math.abs(n2);
+      var n3 = Math.sin(wx * 0.039 + wz * 0.031 + 2.4) * Math.sin(wx * 0.028 - wz * 0.044 + 0.9);
+      var n4 = Math.cos(wx * 0.085 - wz * 0.072) * 0.5 + 0.5;
+      return r1 * r1 * 0.52 + r2 * r2 * 0.28 + (n3 * 0.5 + 0.5) * 0.14 + n4 * 0.06;
+    }
+
     // Terrain skirt mesh flanking Left (-North) or Right (+South) of the curved highway
-    function buildCurvedTerrainSide(frames, sideSign, profileFn) {
+    // Supports optional vertex-colored realistic stratified hills (laterite cutbank -> tea terraces -> granite cliff -> misty peaks!)
+    function buildCurvedTerrainSide(frames, sideSign, profileFn, colorFn) {
       var n = frames.length;
-      var cols = 7; // 7 lateral elevation stations out to 240m
+      var cols = colorFn ? 13 : 7; // 13 high-res lateral elevation stations out to 340m for sculpted mountains!
+      var maxReach = colorFn ? 335 : 228;
       var positions = new Float32Array(n * cols * 3);
       var uvs = new Float32Array(n * cols * 2);
+      var colors = colorFn ? new Float32Array(n * cols * 3) : null;
       var indices = [];
       var vAccum = 0;
 
       for (var i = 0; i < n; i++) {
         var f = frames[i];
         if (i > 0) vAccum += Math.hypot(f.x - frames[i - 1].x, f.z - frames[i - 1].z);
+        var prevWy = f.y - 0.35;
+        var prevLat = ROAD_HALF_W + 0.5;
         for (var c = 0; c < cols; c++) {
-          var t = c / (cols - 1); // 0 at road edge -> 1 at 240m out
-          var latDist = ROAD_HALF_W + 0.65 + t * t * 228;
+          var t = c / (cols - 1); // 0 at road edge -> 1 at horizon
+          var latDist = ROAD_HALF_W + 0.65 + Math.pow(t, 1.82) * maxReach;
           var signedLat = sideSign * latDist;
-          var wy = profileFn(f, t, latDist, sideSign);
+          var wx = f.x + f.rx * signedLat;
+          var wz = f.z + f.rz * signedLat;
+          var wy = profileFn(f, t, latDist, sideSign, wx, wz);
           var idx = (i * cols + c);
-          positions[idx * 3] = f.x + f.rx * signedLat;
+          positions[idx * 3] = wx;
           positions[idx * 3 + 1] = wy;
-          positions[idx * 3 + 2] = f.z + f.rz * signedLat;
-          uvs[idx * 2] = latDist * 0.032;
-          uvs[idx * 2 + 1] = vAccum * 0.032;
+          positions[idx * 3 + 2] = wz;
+          uvs[idx * 2] = latDist * 0.028;
+          uvs[idx * 2 + 1] = vAccum * 0.028;
+          if (colorFn) {
+            var dLat = Math.max(0.8, latDist - prevLat);
+            var slope = Math.abs(wy - prevWy) / dLat;
+            var relH = wy - f.y;
+            var col = colorFn(f, t, relH, slope, wx, wz);
+            colors[idx * 3] = col[0];
+            colors[idx * 3 + 1] = col[1];
+            colors[idx * 3 + 2] = col[2];
+          }
+          prevWy = wy;
+          prevLat = latDist;
         }
         if (i < n - 1) {
           for (var c2 = 0; c2 < cols - 1; c2++) {
@@ -1032,6 +1290,7 @@
       var geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+      if (colors) geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
       geo.setIndex(indices);
       geo.computeVertexNormals();
       return geo;
@@ -1049,17 +1308,24 @@
     var dummy = new THREE.Object3D();
     var tempColor = new THREE.Color();
 
-    // Exact chunk indices reserved for monumental Tamil Nadu Hero Landmarks!
+    // Exact chunk indices reserved for monumental Tamil Nadu Hill Stations & Hero Landmarks!
     var HERO_LANDMARK_CHUNKS = {
-      4: "mahabalipuram",    // KM 8-10: Shore Temple & Krishna's Butter Ball
-      42: "gingee_fort",     // KM 84-86: Hilltop Gingee Fort
-      85: "thanjavur",       // KM 170-172: Brihadeeswarar Big Temple + Cauvery Paddy Fields
-      94: "trichy_kallanai", // KM 188-190: Trichy Rockfort Hill Temple & Kallanai Dam
-      100: "velankanni",     // KM 200-202: Velankanni White Coastal Basilica
-      116: "sirumalai_falls",// KM 232-234: Sirumalai Multi-Tier Ghat Waterfall
-      133: "sheru_hq",       // KM 266-268: SHERU BHAI CENTRAL TAMIL NADU HEADQUARTERS
-      193: "courtallam_falls",// KM 386-388: Courtallam Western Ghats Waterfall
-      248: "kanyakumari"     // KM 496-498: Vivekananda Rock Memorial & 133ft Thiruvalluvar Statue
+      4: "mahabalipuram",      // KM 8-10: Shore Temple & Krishna's Butter Ball
+      33: "yercaud_hills",     // KM 66-68: Yercaud Shevaroy Hills, Coffee Terraces & Emerald Lake
+      42: "gingee_fort",       // KM 84-86: Hilltop Gingee Fort
+      52: "hogenakkal_falls",  // KM 104-106: Hogenakkal Cauvery Canyon Waterfalls & Coracle Boats
+      68: "ooty_nilgiris",     // KM 136-138: OOTY — Nilgiri Mountain Toy Train Viaduct, Tea Estates & Boat Lake!
+      85: "thanjavur",         // KM 170-172: Brihadeeswarar Big Temple + Cauvery Paddy Fields
+      94: "trichy_kallanai",   // KM 188-190: Trichy Rockfort Hill Temple & Kallanai Dam
+      100: "velankanni",       // KM 200-202: Velankanni White Coastal Basilica
+      116: "sirumalai_falls",  // KM 232-234: Sirumalai Multi-Tier Ghat Waterfall
+      121: "kodaikanal_hills", // KM 242-244: KODAIKANAL — Soaring Pillar Rocks in Clouds, Star Lake & Silver Cascade!
+      133: "sheru_hq",         // KM 266-268: SHERU BHAI CENTRAL TAMIL NADU HEADQUARTERS
+      138: "madurai_meenakshi",// KM 276-278: Madurai Meenakshi Amman Temple (4 Polychrome Gopurams + Lotus Tank!)
+      153: "valparai_ghats",   // KM 306-308: Valparai 40 Hairpin Tea Estates & Aliyar Dam Viewpoint
+      173: "rameswaram_coast", // KM 346-348: Rameswaram Ramanathaswamy Temple & Dhanushkodi Sea Pier
+      193: "courtallam_falls", // KM 386-388: Courtallam Western Ghats Waterfall
+      248: "kanyakumari"       // KM 496-498: Vivekananda Rock Memorial & 133ft Thiruvalluvar Statue
     };
 
     function deterministicRand(seedVal) {
@@ -1101,9 +1367,23 @@
         return m;
       }
 
-      // 5A. Curved 4-Lane Expressway Asphalt Deck (solid upward-facing normals!)
+      // Determine distinct real-world regional road style for this chunk!
+      var isHillRoad = (zone.type === "hill_station");
+      var isKodaiRoad = (isHillRoad && zone.hillStyle === "kodaikanal");
+      var isCoastRoad = (zone.type === "sea_coast" || zone.type === "finish");
+      var isChennaiExp = (zone.type === "gateway");
+      var isUndivided2Lane = (isHillRoad || isCoastRoad);
+      var chunkRoadMat = isKodaiRoad
+        ? matAsphaltKodai
+        : (isHillRoad
+          ? matAsphaltOoty
+          : (isCoastRoad
+            ? matAsphaltCoast
+            : (isChennaiExp ? matAsphaltChennai : matAsphalt)));
+
+      // 5A. Regional Curved Road Asphalt Deck (distinct road surface, lane count & shoulder markings per Tamil Nadu region!)
       var roadGeo = buildCurvedRibbonGeometry(frames, -ROAD_HALF_W, ROAD_HALF_W, 0, 1, 0.068, false);
-      addGeoMesh(roadGeo, matAsphalt, true);
+      addGeoMesh(roadGeo, chunkRoadMat, true);
 
       // On chunk 0 (s = 0..200m), add a flared entry apron tapering smoothly from NH-44's 36m width (18m half-width)
       // down to the 500 KM expressway's 22.4m width over the first 48m so there is ZERO abrupt step or wall!
@@ -1135,34 +1415,54 @@
         flareGeo.setAttribute("uv", new THREE.BufferAttribute(fUv, 2));
         flareGeo.setIndex(fIdx);
         flareGeo.computeVertexNormals();
-        addGeoMesh(flareGeo, matAsphalt, true);
+        addGeoMesh(flareGeo, chunkRoadMat, true);
         // Start side kerbs & guardrails cleanly after the 40m NH-44 merge flare!
         sideFrames = frames.slice(4);
       }
 
-      // 5B. Sculpted Highway Side Parapet Walls (Bridges) OR Concrete Kerbs + Galvanized W-Beam Guardrails (Land)
+      // 5B. Region-Specific Roadside Walls, Mountain Stone Retaining Walls, Coastal Bollards & Highway Crash Rails!
       var deckDepth = isBridgeZone ? -0.52 : -1.15;
-      var barrierTopY = isBridgeZone ? 1.02 : 0.42;
-      var sideApronProfileL = [
-        { r: -ROAD_HALF_W - 1.05, y: deckDepth },
-        { r: -ROAD_HALF_W - 1.05, y: barrierTopY },
-        { r: -ROAD_HALF_W - 0.34, y: barrierTopY },
-        { r: -ROAD_HALF_W - 0.16, y: 0.30 },
-        { r: -ROAD_HALF_W, y: 0.01 }
-      ];
-      var sideApronProfileR = [
-        { r: ROAD_HALF_W, y: 0.01 },
-        { r: ROAD_HALF_W + 0.16, y: 0.30 },
-        { r: ROAD_HALF_W + 0.34, y: barrierTopY },
-        { r: ROAD_HALF_W + 1.05, y: barrierTopY },
-        { r: ROAD_HALF_W + 1.05, y: deckDepth }
-      ];
-      addGeoMesh(buildExtrudedProfileGeometry(sideFrames, sideApronProfileL, 0.05, false), matConcrete, true);
-      addGeoMesh(buildExtrudedProfileGeometry(sideFrames, sideApronProfileR, 0.05, false), matConcrete, true);
+      var barrierTopY = isBridgeZone ? 1.02 : (isChennaiExp ? 0.82 : 0.36);
+      if (isHillRoad) {
+        // AUTHENTIC NILGIRI / PALANI MOUNTAIN GHAT EDGE ARCHITECTURE:
+        // Left (-1, Uphill Cliff Side): Tall rough-cut granite masonry mountain retaining wall (2.45m tall!)
+        var retainWallProfile = [
+          { r: -ROAD_HALF_W - 1.55, y: -1.15 },
+          { r: -ROAD_HALF_W - 1.45, y: 2.45 },
+          { r: -ROAD_HALF_W - 0.65, y: 2.45 },
+          { r: -ROAD_HALF_W - 0.25, y: 0.24 },
+          { r: -ROAD_HALF_W, y: 0.01 }
+        ];
+        addGeoMesh(buildExtrudedProfileGeometry(sideFrames, retainWallProfile, 0.06, false), matGraniteDark, true);
+        // Right (+1, Valley Drop-Off Side): Low stone ghat kerb (topped with authentic Yellow/Black parapet blocks below!)
+        var valleyKerbProfile = [
+          { r: ROAD_HALF_W, y: 0.01 },
+          { r: ROAD_HALF_W + 0.22, y: 0.26 },
+          { r: ROAD_HALF_W + 0.95, y: 0.26 },
+          { r: ROAD_HALF_W + 1.05, y: -1.45 }
+        ];
+        addGeoMesh(buildExtrudedProfileGeometry(sideFrames, valleyKerbProfile, 0.05, false), matDarkConcrete, true);
+      } else {
+        var sideApronProfileL = [
+          { r: -ROAD_HALF_W - 1.05, y: deckDepth },
+          { r: -ROAD_HALF_W - 1.05, y: barrierTopY },
+          { r: -ROAD_HALF_W - 0.34, y: barrierTopY },
+          { r: -ROAD_HALF_W - 0.16, y: 0.30 },
+          { r: -ROAD_HALF_W, y: 0.01 }
+        ];
+        var sideApronProfileR = [
+          { r: ROAD_HALF_W, y: 0.01 },
+          { r: ROAD_HALF_W + 0.16, y: 0.30 },
+          { r: ROAD_HALF_W + 0.34, y: barrierTopY },
+          { r: ROAD_HALF_W + 1.05, y: barrierTopY },
+          { r: ROAD_HALF_W + 1.05, y: deckDepth }
+        ];
+        addGeoMesh(buildExtrudedProfileGeometry(sideFrames, sideApronProfileL, 0.05, false), matConcrete, true);
+        addGeoMesh(buildExtrudedProfileGeometry(sideFrames, sideApronProfileR, 0.05, false), matConcrete, true);
+      }
 
-      // Steel Safety Handrails on Bridges OR W-Beam Highway Crash Guardrails on Land Roads!
+      // Steel Safety Handrails on Bridges, White-Blue Coastal Bollards on ECR, or W-Beam Guardrails on NH-44 / Chennai!
       if (isBridgeZone) {
-        // Dual tubular steel safety railings above the bridge Jersey concrete parapet!
         [-1, 1].forEach(function (side) {
           var rOuter = side * (ROAD_HALF_W + 0.68);
           var railProfile1 = [
@@ -1182,7 +1482,6 @@
           addGeoMesh(buildExtrudedProfileGeometry(frames, railProfile1, 0.08, false), matGuardrailSteel, false);
           addGeoMesh(buildExtrudedProfileGeometry(frames, railProfile2, 0.08, false), matGuardrailSteel, false);
         });
-        // Vertical steel railing stanchions every 10m along both bridge edges
         var stanchionGeo = new THREE.BoxGeometry(0.10, 0.62, 0.10);
         disposableGeos.push(stanchionGeo);
         var stanchions = new THREE.InstancedMesh(stanchionGeo, matGuardrailSteel, (steps + 1) * 2);
@@ -1200,8 +1499,35 @@
         stanchions.instanceMatrix.needsUpdate = true;
         stanchions.frustumCulled = false;
         chunkGroup.add(stanchions);
-      } else if (zone.type !== "tunnel") {
-        // Authentic Indian NH-44 Galvanized Metallic W-Beam Guardrails + Steel Posts!
+      } else if (isCoastRoad) {
+        // Low-profile White-and-Blue Coastal ECR Scenic Bollards (keeps full ocean & beach horizon wide open!)
+        var cBolGeo = new THREE.CylinderGeometry(0.13, 0.15, 0.86, 8);
+        var cCapGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.22, 8);
+        disposableGeos.push(cBolGeo, cCapGeo);
+        var cBols = new THREE.InstancedMesh(cBolGeo, matWhiteTower, sideFrames.length * 2);
+        var cCaps = new THREE.InstancedMesh(cCapGeo, matCoastalBluePost, sideFrames.length * 2);
+        var cbIdx = 0;
+        for (var cbi = 0; cbi < sideFrames.length; cbi++) {
+          var cbf = sideFrames[cbi];
+          for (var cbs = -1; cbs <= 1; cbs += 2) {
+            dummy.position.set(cbf.x + cbf.rx * (cbs * (ROAD_HALF_W + 0.62)), cbf.y + 0.56, cbf.z + cbf.rz * (cbs * (ROAD_HALF_W + 0.62)));
+            dummy.rotation.set(0, cbf.rotY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            cBols.setMatrixAt(cbIdx, dummy.matrix);
+            dummy.position.y = cbf.y + 0.88;
+            dummy.updateMatrix();
+            cCaps.setMatrixAt(cbIdx, dummy.matrix);
+            cbIdx++;
+          }
+        }
+        cBols.instanceMatrix.needsUpdate = true;
+        cCaps.instanceMatrix.needsUpdate = true;
+        cBols.frustumCulled = false;
+        cCaps.frustumCulled = false;
+        chunkGroup.add(cBols, cCaps);
+      } else if (zone.type !== "tunnel" && !isHillRoad) {
+        // Authentic Indian NH-44 / Chennai Expressway Galvanized Metallic W-Beam Guardrails + Steel Posts!
         [-1, 1].forEach(function (side) {
           var gr = side * (ROAD_HALF_W + 0.62);
           var wBeamProfile = [
@@ -1232,16 +1558,46 @@
         chunkGroup.add(gPosts);
       }
 
-      // 5C. Central Tapered New-Jersey Concrete Median Divider
-      var medProfile = [
-        { r: -0.66, y: 0.0 },
-        { r: -0.52, y: 0.28 },
-        { r: -0.34, y: 0.90 },
-        { r: 0.34, y: 0.90 },
-        { r: 0.52, y: 0.28 },
-        { r: 0.66, y: 0.0 }
-      ];
-      addGeoMesh(buildExtrudedProfileGeometry(frames, medProfile, 0.05, false), matConcrete, true);
+      // 5C. Central Median Divider — ONLY on 4/6-Lane Divided Highways (Chennai Expressway, NH-44 Madurai, Bridges & Tunnels)!
+      // Ooty, Kodaikanal, Valparai, Yercaud Mountain Ghats & ECR Coastal Roads are authentic UNDIVIDED 2-lane scenic roads!
+      if (!isUndivided2Lane) {
+        var medProfile = [
+          { r: -0.66, y: 0.0 },
+          { r: -0.52, y: 0.28 },
+          { r: -0.34, y: isChennaiExp ? 0.96 : 0.82 },
+          { r: 0.34, y: isChennaiExp ? 0.96 : 0.82 },
+          { r: 0.52, y: 0.28 },
+          { r: 0.66, y: 0.0 }
+        ];
+        addGeoMesh(buildExtrudedProfileGeometry(frames, medProfile, 0.05, false), matConcrete, true);
+
+        // Chennai Expressway Signature Bougainvillea & Oleander Median Planter Shrubs!
+        if (isChennaiExp) {
+          var shGeo = new THREE.DodecahedronGeometry(0.46, 0);
+          var flGeo = new THREE.DodecahedronGeometry(0.26, 0);
+          disposableGeos.push(shGeo, flGeo);
+          var shCount = Math.floor(steps / 2);
+          var shInst = new THREE.InstancedMesh(shGeo, matMedianShrub, shCount);
+          var flInst = new THREE.InstancedMesh(flGeo, matBougainvillea, shCount);
+          for (var shi = 0; shi < shCount; shi++) {
+            var shf = frames[shi * 2 + 1];
+            dummy.position.set(shf.x, shf.y + 1.18, shf.z);
+            dummy.rotation.set(0, shi * 0.8, 0);
+            dummy.scale.set(1.1, 0.85, 1.5);
+            dummy.updateMatrix();
+            shInst.setMatrixAt(shi, dummy.matrix);
+            dummy.position.set(shf.x, shf.y + 1.48, shf.z);
+            dummy.scale.set(1.0, 0.65, 1.2);
+            dummy.updateMatrix();
+            flInst.setMatrixAt(shi, dummy.matrix);
+          }
+          shInst.instanceMatrix.needsUpdate = true;
+          flInst.instanceMatrix.needsUpdate = true;
+          shInst.frustumCulled = false;
+          flInst.frustumCulled = false;
+          chunkGroup.add(shInst, flInst);
+        }
+      }
 
       // Shared helper: Engineered Trapezoidal Box-Girder + Grounded Hammerhead Concrete Bridge Piers
       function buildEngineeredBridgeStructure(isMarine) {
@@ -1557,22 +1913,44 @@
           }
         }
 
-        // Flanking steep rocky hills outside the barrel on approach/exit
-        var tunnelSideProfile = function (f, t) {
-          var boost = f.inTunnelBarrel ? 26 : 16;
-          return f.y - 0.8 + Math.pow(t, 0.72) * boost + Math.sin(f.s * 0.045 + t * 6) * 2.8;
+        // Flanking steep realistic craggy mountain slopes outside the barrel on approach/exit
+        var tunnelSideProfile = function (f, t, latDist, sign, wx, wz) {
+          var rn = hillRidgeNoise(wx, wz);
+          var boost = f.inTunnelBarrel ? 64 : 44;
+          return f.y - 0.8 + Math.pow(t, 0.74) * boost * (0.58 + rn * 0.78) + Math.sin(f.s * 0.032 + t * 5) * 3.2;
         };
-        addGeoMesh(buildCurvedTerrainSide(frames, -1, tunnelSideProfile), matMountainRock, false);
-        addGeoMesh(buildCurvedTerrainSide(frames, 1, tunnelSideProfile), matMountainRock, false);
+        var tunnelHillColor = function (f, t, relH, slope, wx, wz) {
+          var rn = hillRidgeNoise(wx * 1.5, wz * 1.5);
+          var rockMix = smoothstep(0.24, 0.62, slope);
+          var r = 0.22 + rn * 0.10, g = 0.42 + rn * 0.12, b = 0.19 + rn * 0.05;
+          r = r * (1 - rockMix) + (0.37 + rn * 0.14) * rockMix;
+          g = g * (1 - rockMix) + (0.35 + rn * 0.13) * rockMix;
+          b = b * (1 - rockMix) + (0.32 + rn * 0.11) * rockMix;
+          var hMix = smoothstep(0.55, 1.0, t) * 0.42;
+          return [r * (1 - hMix) + 0.34 * hMix, g * (1 - hMix) + 0.46 * hMix, b * (1 - hMix) + 0.52 * hMix];
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, tunnelSideProfile, tunnelHillColor), matRealisticHills, false);
+        addGeoMesh(buildCurvedTerrainSide(frames, 1, tunnelSideProfile, tunnelHillColor), matRealisticHills, false);
       }
 
       // 5G. ECR BAY OF BENGAL / INDIAN OCEAN SEA COAST HIGHWAY!
       else if (zone.type === "sea_coast" || zone.type === "finish") {
-        // North side (-1): Lush Green Coastal Hills rising gently with palm groves
-        var northCoastProfile = function (f, t) {
-          return f.y - 0.35 + Math.pow(t, 0.85) * 14.5 + Math.sin(f.s * 0.025 + t * 4) * 1.8;
+        // North side (-1): Realistic Lush Green Coastal Hills & Granite Outcrops rising inland
+        var northCoastProfile = function (f, t, latDist, sign, wx, wz) {
+          var rn = hillRidgeNoise(wx, wz);
+          return f.y - 0.35 + Math.pow(t, 0.85) * 36.0 * (0.45 + rn * 0.85) + Math.sin(f.s * 0.02 + t * 4) * 2.2;
         };
-        addGeoMesh(buildCurvedTerrainSide(frames, -1, northCoastProfile), matHillForest, false);
+        var northCoastColor = function (f, t, relH, slope, wx, wz) {
+          var rn = hillRidgeNoise(wx * 1.4, wz * 1.4);
+          var rockMix = smoothstep(0.38, 0.72, slope);
+          var r = 0.24 + rn * 0.11, g = 0.50 + rn * 0.12, b = 0.21 + rn * 0.05;
+          r = r * (1 - rockMix) + (0.42 + rn * 0.12) * rockMix;
+          g = g * (1 - rockMix) + (0.39 + rn * 0.11) * rockMix;
+          b = b * (1 - rockMix) + (0.34 + rn * 0.10) * rockMix;
+          var hMix = smoothstep(0.55, 1.0, t) * 0.38;
+          return [r * (1 - hMix) + 0.34 * hMix, g * (1 - hMix) + 0.49 * hMix, b * (1 - hMix) + 0.56 * hMix];
+        };
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, northCoastProfile, northCoastColor), matRealisticHills, false);
 
         // South side (+1): Reinforced Coastal Riprap Sea-Wall dropping onto Golden Sandy Beach & Submerged Seabed!
         var beachProfile = function (f, t) {
@@ -1614,29 +1992,155 @@
         }
       }
 
-      // 5H. DENSE TROPICAL FOREST / SCENIC HILLS / GATEWAY TERRAIN
+      // 5H. REALISTIC MULTI-OCTAVE SCULPTED HILLS, TEA ESTATES, GRANITE GHATS & MISTY PEAKS!
       else {
+        var isHillStation = (zone.type === "hill_station");
         var isForest = (zone.type === "forest");
-        var hillHeight = isForest ? 18.5 : (zone.type === "hills_bend" ? 22.0 : 9.5);
-        var terrMat = isForest ? matHillForest : matPlainsGrass;
-        var greenProfile = function (f, t, latDist, sign) {
-          var h = Math.pow(t, 0.85) * hillHeight;
-          var wave = Math.sin(f.s * 0.022 + sign * 1.4 + t * 5) * (isForest ? 2.6 : 1.6);
-          return f.y - 0.35 + h + wave * t;
+        var isHillsBend = (zone.type === "hills_bend");
+        var isTeaHills = isHillStation && (zone.hillStyle === "ooty" || zone.hillStyle === "valparai" || zone.hillStyle === "yercaud");
+        var peakHeight = isHillStation ? 96.0 : (isHillsBend ? 62.0 : (isForest ? 54.0 : 18.0));
+
+        // Realistic asymmetric mountain ghat profile:
+        // On high hill stations, Left (-1) rises dramatically into soaring terraced peaks & granite cliffs,
+        // while Right (+1) drops into a scenic misty valley before rising into distant blue mountain ranges!
+        var realisticHillProfile = function (f, t, latDist, sign, wx, wz) {
+          var rn = hillRidgeNoise(wx, wz);
+          var rn2 = hillRidgeNoise(wx * 1.9 + 140, wz * 1.9 - 90);
+          if (isHillStation) {
+            if (sign < 0) {
+              // Towering Nilgiri / Palani / Anamalai terraced cliffside mountain rising up to ~105m!
+              var baseRise = Math.pow(t, 0.78) * peakHeight * (0.58 + rn * 0.78);
+              var terrace = isTeaHills ? Math.sin(t * 28.0 + rn * 5.0) * 1.15 * smoothstep(0.06, 0.55, t) : 0;
+              var ridgeBump = (rn2 - 0.35) * 14.0 * smoothstep(0.10, 0.75, t);
+              return f.y - 0.35 + baseRise + terrace + ridgeBump;
+            } else {
+              // Dramatic panoramic hill-station valley plunge (-14m) rising into sweeping layered blue ranges (+74m) in distance!
+              var valleyDip = -Math.sin(Math.min(1, t / 0.38) * Math.PI) * 14.5 * smoothstep(0.02, 0.14, t);
+              var farRange = Math.pow(Math.max(0, (t - 0.24) / 0.76), 1.05) * (peakHeight * 0.88) * (0.52 + rn * 0.85);
+              var teaWave = isTeaHills ? Math.sin(t * 24.0 + rn * 4.5) * 0.95 * smoothstep(0.08, 0.65, t) : 0;
+              return f.y - 0.35 + valleyDip + farRange + teaWave;
+            }
+          }
+          if (isHillsBend || isForest) {
+            // Layered rolling Western/Eastern Ghats foothills with rocky crests & natural gullies!
+            var climb = Math.pow(t, 0.86) * peakHeight * (0.45 + rn * 0.85);
+            var gully = Math.sin(f.s * 0.015 + sign * 1.7 + rn * 3.8) * 5.2 * smoothstep(0.08, 0.65, t);
+            return f.y - 0.35 + climb + gully;
+          }
+          // Gentle scenic Tamil Nadu countryside undulations with distant hillocks
+          var gentle = Math.pow(t, 0.95) * peakHeight * (0.35 + rn * 0.85);
+          return f.y - 0.35 + gentle;
         };
-        addGeoMesh(buildCurvedTerrainSide(frames, -1, greenProfile), terrMat, false);
-        addGeoMesh(buildCurvedTerrainSide(frames, 1, greenProfile), terrMat, false);
+
+        // Natural elevation + slope + biome vertex coloring (laterite road-cut -> emerald tea/shola -> weathered granite cliff -> misty blue peaks!)
+        var hillColorFn = function (f, t, relH, slope, wx, wz) {
+          var rn = hillRidgeNoise(wx * 1.6, wz * 1.6);
+          // 1. Base vegetation palette
+          var r = 0.28, g = 0.56, b = 0.24;
+          if (isTeaHills) {
+            // Lush sunlit Nilgiri / Valparai / Yercaud terraced emerald tea-leaf & coffee greens!
+            var stripe = 0.5 + 0.5 * Math.sin(t * 32.0 + rn * 4.0);
+            r = 0.20 + stripe * 0.12 + rn * 0.05;
+            g = 0.52 + stripe * 0.16 + rn * 0.06;
+            b = 0.18 + stripe * 0.05;
+          } else if (isHillStation || isForest) {
+            // Deep cool shola & pine mountain forest greens
+            r = 0.15 + rn * 0.10;
+            g = 0.38 + rn * 0.14;
+            b = 0.18 + rn * 0.06;
+          } else if (isHillsBend) {
+            r = 0.24 + rn * 0.12;
+            g = 0.46 + rn * 0.13;
+            b = 0.20 + rn * 0.06;
+          } else {
+            r = 0.30 + rn * 0.10;
+            g = 0.55 + rn * 0.11;
+            b = 0.24 + rn * 0.06;
+          }
+
+          // 2. Warm red Tamil Nadu laterite & earthy rock road-cut right beside ghat shoulder
+          if (t < 0.12 && (isHillStation || isHillsBend || isForest)) {
+            var cutMix = (1 - t / 0.12) * 0.58;
+            r = r * (1 - cutMix) + 0.48 * cutMix;
+            g = g * (1 - cutMix) + 0.34 * cutMix;
+            b = b * (1 - cutMix) + 0.23 * cutMix;
+          }
+
+          // 3. Exposed weathered Western/Eastern Ghats granite cliffs on steep slopes!
+          var rockMix = smoothstep(0.36, 0.72, slope);
+          if (rockMix > 0.01) {
+            var rCol = 0.38 + rn * 0.14;
+            var gCol = 0.36 + rn * 0.13;
+            var bCol = 0.33 + rn * 0.11;
+            r = r * (1 - rockMix) + rCol * rockMix;
+            g = g * (1 - rockMix) + gCol * rockMix;
+            b = b * (1 - rockMix) + bCol * rockMix;
+          }
+
+          // 4. Atmospheric Nilgiri blue-green mountain mist & depth on high distant ridges!
+          var hazeMix = smoothstep(0.50, 1.0, t) * (isHillStation ? 0.55 : 0.38) + smoothstep(45, 110, relH) * 0.22;
+          hazeMix = Math.min(0.68, hazeMix);
+          if (hazeMix > 0.01) {
+            var hR = isHillStation ? 0.36 : 0.32;
+            var hG = isHillStation ? 0.52 : 0.46;
+            var hB = isHillStation ? 0.58 : 0.52;
+            r = r * (1 - hazeMix) + hR * hazeMix;
+            g = g * (1 - hazeMix) + hG * hazeMix;
+            b = b * (1 - hazeMix) + hB * hazeMix;
+          }
+          return [r, g, b];
+        };
+
+        addGeoMesh(buildCurvedTerrainSide(frames, -1, realisticHillProfile, hillColorFn), matRealisticHills, false);
+        addGeoMesh(buildCurvedTerrainSide(frames, 1, realisticHillProfile, hillColorFn), matRealisticHills, false);
+
+        // Drifting Translucent Mountain Valley Mist Clouds floating along Hill Station valleys & ridges!
+        if (isHillStation || (isForest && chunkIdx % 2 === 0)) {
+          var mistCount = isHillStation ? (isMobile ? 2 : 4) : 2;
+          for (var hmi = 0; hmi < mistCount; hmi++) {
+            var mf = frames[Math.min(steps, Math.floor((hmi + 0.5) * (steps / mistCount)))];
+            var mSide = (hmi % 2 === 0) ? 1 : -1;
+            var mLat = ROAD_HALF_W + 42 + hmi * 28;
+            var mGeo = new THREE.DodecahedronGeometry(isHillStation ? 14.5 : 10.5, 1);
+            disposableGeos.push(mGeo);
+            var mCloud = new THREE.Mesh(mGeo, matMist);
+            mCloud.scale.set(2.4, 0.45, 1.7);
+            var mBaseY = mf.y + (mSide > 0 ? 4.0 : 24.0) + (hmi % 2) * 8.5;
+            mCloud.position.set(mf.x + mf.rx * (mSide * mLat), mBaseY, mf.z + mf.rz * (mSide * mLat));
+            chunkGroup.add(mCloud);
+            chunkMists.push({ mesh: mCloud, baseY: mBaseY, phase: chunkIdx * 0.7 + hmi * 1.9 });
+          }
+        }
+
+        // Authentic Tamil Nadu Yellow-and-Black Ghat Parapet Guard Blocks along high-altitude hill-station drop-offs!
+        if (isHillStation) {
+          var paraGeo = new THREE.BoxGeometry(0.65, 0.85, 1.85);
+          disposableGeos.push(paraGeo);
+          for (var gpi = 0; gpi < steps; gpi += 2) {
+            var gpf = frames[gpi];
+            var paraMesh = new THREE.Mesh(paraGeo, (gpi % 4 === 0) ? matGhatParapetY : matGhatParapetB);
+            paraMesh.position.set(
+              gpf.x + gpf.rx * (ROAD_HALF_W + 0.55),
+              gpf.y + 0.42,
+              gpf.z + gpf.rz * (ROAD_HALF_W + 0.55)
+            );
+            paraMesh.rotation.y = gpf.rotY;
+            chunkGroup.add(paraMesh);
+          }
+        }
       }
 
-      // 5I. GPU-INSTANCED ROADSIDE TREES, DENSE FOREST CANOPY & COCONUT PALMS
+      // 5I. GPU-INSTANCED ROADSIDE TREES, HIGH-ALTITUDE PINE/EUCALYPTUS CONIFERS & COCONUT PALMS
       if (zone.type !== "sea_bridge") {
         var treeList = [];
         var palmList = [];
+        var pineList = [];
         var boulderList = [];
         var isDenseForest = (zone.type === "forest");
+        var isHillSt = (zone.type === "hill_station");
         var isCoast = (zone.type === "sea_coast" || zone.type === "finish");
-        var stepInc = isDenseForest ? 1 : 2;
-        var rowsPerSide = isDenseForest ? (isMobile ? 3 : 4) : (isMobile ? 1 : 2);
+        var stepInc = (isDenseForest || isHillSt) ? 1 : 2;
+        var rowsPerSide = (isDenseForest || isHillSt) ? (isMobile ? 3 : 4) : (isMobile ? 1 : 2);
 
         for (var ti = 0; ti < steps; ti += stepInc) {
           var tf = frames[ti];
@@ -1659,30 +2163,81 @@
             }
 
             for (var rIdx = 0; rIdx < rowsPerSide; rIdx++) {
-              var lat = ROAD_HALF_W + 5.5 + rIdx * (isDenseForest ? 10.5 : 14.0) + rand() * 6.5;
-              var latT = Math.min(1, (lat - ROAD_HALF_W) / 165);
-              var estY = tf.y - 0.25 + Math.pow(latT, 0.85) * (isDenseForest ? 16 : 12);
+              var lat = ROAD_HALF_W + 5.5 + rIdx * ((isDenseForest || isHillSt) ? 11.5 : 14.0) + rand() * 6.5;
+              var latT = Math.min(1, Math.pow((lat - ROAD_HALF_W) / 335, 1 / 1.82));
               var px = tf.x + tf.rx * (side * lat) + (rand() - 0.5) * 4.5;
               var pz = tf.z + tf.rz * (side * lat) + (rand() - 0.5) * 4.5;
-              var sc = (isDenseForest ? 0.95 : 0.82) + rand() * 0.65;
+              var rn = hillRidgeNoise(px, pz);
+              var estY = tf.y - 0.25 + (isHillSt
+                ? (side < 0 ? Math.pow(latT, 0.78) * 96.0 * (0.58 + rn * 0.78) : -Math.sin(Math.min(1, latT / 0.38) * Math.PI) * 14.5 * smoothstep(0.02, 0.14, latT))
+                : Math.pow(latT, 0.86) * (isDenseForest ? 54 : 32) * (0.45 + rn * 0.85));
+              var sc = ((isDenseForest || isHillSt) ? 0.98 : 0.82) + rand() * 0.68;
 
-              if (isCoast || rand() < (isDenseForest ? 0.24 : 0.44)) {
+              if (isHillSt) {
+                // High-altitude Nilgiri / Palani / Shevaroy hill stations feature tall Eucalyptus & Pine conifers + Shola broadleaf!
+                if (rand() < 0.72) {
+                  pineList.push({ x: px, y: estY, z: pz, s: sc * 1.15, r: rand() * Math.PI * 2 });
+                } else {
+                  treeList.push({ x: px, y: estY, z: pz, s: sc, r: rand() * Math.PI * 2 });
+                }
+              } else if (isCoast || rand() < (isDenseForest ? 0.20 : 0.44)) {
                 palmList.push({ x: px, y: estY, z: pz, s: sc, r: rand() * Math.PI * 2 });
               } else {
                 treeList.push({ x: px, y: estY, z: pz, s: sc, r: rand() * Math.PI * 2 });
               }
             }
-            if ((isDenseForest || zone.type === "tunnel" || zone.type === "hills_bend") && rand() < 0.35) {
+            if ((isDenseForest || isHillSt || zone.type === "tunnel" || zone.type === "hills_bend") && rand() < 0.38) {
               var bLat = ROAD_HALF_W + 4.8 + rand() * 14;
               boulderList.push({
                 x: tf.x + tf.rx * (side * bLat),
                 y: tf.y + 0.4,
                 z: tf.z + tf.rz * (side * bLat),
-                s: 0.65 + rand() * 1.35,
+                s: 0.72 + rand() * 1.55,
                 r: rand() * Math.PI * 2
               });
             }
           }
+        }
+
+        if (pineList.length > 0) {
+          var piCount = pineList.length;
+          var piTrunk = new THREE.InstancedMesh(geoPineTrunk, matBark, piCount);
+          var piT1 = new THREE.InstancedMesh(geoPineTier1, matPineFoliage, piCount);
+          var piT2 = new THREE.InstancedMesh(geoPineTier2, matPineFoliage, piCount);
+          var piT3 = new THREE.InstancedMesh(geoPineTier3, matPineFoliage, piCount);
+          var pineTints = [0x1c4b30, 0x225c39, 0x183f2c, 0x2a6640, 0x1f4f38];
+          for (var pii = 0; pii < piCount; pii++) {
+            var pp2 = pineList[pii];
+            var sy2 = pp2.s * (0.90 + (pii % 4) * 0.08);
+            dummy.position.set(pp2.x, pp2.y + 4.2 * sy2, pp2.z);
+            dummy.rotation.set(0, pp2.r, 0);
+            dummy.scale.set(pp2.s, sy2, pp2.s);
+            dummy.updateMatrix();
+            piTrunk.setMatrixAt(pii, dummy.matrix);
+
+            dummy.position.set(pp2.x, pp2.y + 6.4 * sy2, pp2.z);
+            dummy.updateMatrix();
+            piT1.setMatrixAt(pii, dummy.matrix);
+
+            dummy.position.set(pp2.x, pp2.y + 9.4 * sy2, pp2.z);
+            dummy.updateMatrix();
+            piT2.setMatrixAt(pii, dummy.matrix);
+
+            dummy.position.set(pp2.x, pp2.y + 12.1 * sy2, pp2.z);
+            dummy.updateMatrix();
+            piT3.setMatrixAt(pii, dummy.matrix);
+
+            tempColor.setHex(pineTints[pii % pineTints.length]);
+            piT1.setColorAt(pii, tempColor);
+            piT2.setColorAt(pii, tempColor);
+            piT3.setColorAt(pii, tempColor);
+          }
+          [piTrunk, piT1, piT2, piT3].forEach(function (im) {
+            im.instanceMatrix.needsUpdate = true;
+            if (im.instanceColor) im.instanceColor.needsUpdate = true;
+            im.frustumCulled = false;
+          });
+          chunkGroup.add(piTrunk, piT1, piT2, piT3);
         }
 
         if (treeList.length > 0) {
@@ -1800,10 +2355,13 @@
         }
       }
 
-      // 5J. MEDIAN HIGHWAY COBRA-HEAD STREETLIGHTS (Every 50m, skipped inside rock tunnels!)
+      // 5J. HIGHWAY COBRA-HEAD STREETLIGHTS (Only on Urban Expressways, NH-44 & Bridges — skipped on natural Mountain Ghats, Forests & Tunnels!)
       var lampFrames = [];
-      for (var lmi = 2; lmi < steps; lmi += 5) {
-        if (!frames[lmi].inTunnelBarrel) lampFrames.push(frames[lmi]);
+      if (!isHillRoad && zone.type !== "forest") {
+        var lampStep = isChennaiExp ? 4 : 5;
+        for (var lmi = 2; lmi < steps; lmi += lampStep) {
+          if (!frames[lmi].inTunnelBarrel) lampFrames.push(frames[lmi]);
+        }
       }
       if (lampFrames.length > 0) {
         var lCount = lampFrames.length;
@@ -1813,22 +2371,26 @@
         var lHead2 = new THREE.InstancedMesh(geoLampHead, matLampGlow, lCount);
         for (var li2 = 0; li2 < lCount; li2++) {
           var lf2 = lampFrames[li2];
-          dummy.position.set(lf2.x, lf2.y + 5.3, lf2.z);
+          // On Coastal ECR (no central median!), mount single-side roadside coastal lamps cleanly on the landward side (-1)!
+          var poleOff = isCoastRoad ? -(ROAD_HALF_W + 1.35) : 0;
+          var pxL = lf2.x + lf2.rx * poleOff;
+          var pzL = lf2.z + lf2.rz * poleOff;
+          dummy.position.set(pxL, lf2.y + 5.3, pzL);
           dummy.rotation.set(0, lf2.rotY, 0);
           dummy.scale.set(1, 1, 1);
           dummy.updateMatrix();
           lPoles.setMatrixAt(li2, dummy.matrix);
 
-          dummy.position.set(lf2.x, lf2.y + 10.6, lf2.z);
+          dummy.position.set(pxL, lf2.y + 10.6, pzL);
           dummy.rotation.set(0, lf2.rotY + Math.PI * 0.5, 0);
           dummy.updateMatrix();
           lArms.setMatrixAt(li2, dummy.matrix);
 
-          dummy.position.set(lf2.x + lf2.rx * 2.1, lf2.y + 10.46, lf2.z + lf2.rz * 2.1);
+          dummy.position.set(pxL + lf2.rx * 2.1, lf2.y + 10.46, pzL + lf2.rz * 2.1);
           dummy.updateMatrix();
           lHead1.setMatrixAt(li2, dummy.matrix);
 
-          dummy.position.set(lf2.x - lf2.rx * 2.1, lf2.y + 10.46, lf2.z - lf2.rz * 2.1);
+          dummy.position.set(pxL - lf2.rx * (isCoastRoad ? -2.1 : 2.1), lf2.y + 10.46, pzL - lf2.rz * (isCoastRoad ? -2.1 : 2.1));
           dummy.updateMatrix();
           lHead2.setMatrixAt(li2, dummy.matrix);
         }
@@ -1841,6 +2403,139 @@
         lHead1.frustumCulled = false;
         lHead2.frustumCulled = false;
         chunkGroup.add(lPoles, lArms, lHead1, lHead2);
+      }
+
+      // 5J-2. AUTHENTIC MOUNTAIN GHAT CONVEX BLIND-TURN MIRRORS, HAIRPIN SIGNS & CLIFFSIDE SCENIC VIEWPOINT PULL-OUTS!
+      if (isHillRoad && !midFrame.inTunnelBarrel) {
+        // Convex red-and-white safety mirror at tightest bend in every hill chunk
+        var mirF = frames[Math.floor(steps * 0.32)];
+        var mirGrp = new THREE.Group();
+        mirGrp.position.set(mirF.x + mirF.rx * (ROAD_HALF_W + 1.25), mirF.y, mirF.z + mirF.rz * (ROAD_HALF_W + 1.25));
+        mirGrp.rotation.y = mirF.rotY;
+        var mirPoleGeo = new THREE.CylinderGeometry(0.06, 0.07, 3.1, 8);
+        var mirRimGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.12, 16);
+        var mirFaceGeo = new THREE.CircleGeometry(0.45, 16);
+        disposableGeos.push(mirPoleGeo, mirRimGeo, mirFaceGeo);
+        var mirPole = new THREE.Mesh(mirPoleGeo, matRedStripe);
+        mirPole.position.set(0, 1.55, 0);
+        var mirRim = new THREE.Mesh(mirRimGeo, matRedStripe);
+        mirRim.rotation.x = Math.PI / 2;
+        mirRim.position.set(0, 2.95, 0);
+        var mirFace = new THREE.Mesh(mirFaceGeo, matMirrorGlass);
+        mirFace.position.set(0, 2.95, -0.07);
+        mirFace.rotation.y = Math.PI;
+        mirGrp.add(mirPole, mirRim, mirFace);
+        chunkGroup.add(mirGrp);
+
+        // Numbered Hairpin Bend / Sound Horn Ghat Signboard on uphill cliff side
+        var hpNum = ((chunkIdx % 36) + 1);
+        var hpTitle = zone.hillStyle === "kodaikanal" ? ("KODAI HAIRPIN " + hpNum) : (zone.hillStyle === "valparai" ? ("VALPARAI BEND " + hpNum + "/40") : ("OOTY HAIRPIN " + hpNum + "/36"));
+        var hpBoardTex = makeSmallBoardTex("#facc15", "#0f172a", hpTitle, "SOUND HORN · DRIVE SLOW IN GHAT");
+        var hpPostGeo = new THREE.CylinderGeometry(0.07, 0.08, 2.9, 6);
+        var hpFaceGeo = new THREE.PlaneGeometry(2.8, 1.05);
+        disposableGeos.push(hpPostGeo, hpFaceGeo);
+        var hpF = frames[Math.floor(steps * 0.68)];
+        var hpGrp = new THREE.Group();
+        hpGrp.position.set(hpF.x - hpF.rx * (ROAD_HALF_W + 1.55), hpF.y, hpF.z - hpF.rz * (ROAD_HALF_W + 1.55));
+        hpGrp.rotation.y = hpF.rotY + Math.PI;
+        var hpPost = new THREE.Mesh(hpPostGeo, matPole);
+        hpPost.position.set(0, 1.45, 0);
+        var hpBoard = new THREE.Mesh(hpFaceGeo, new THREE.MeshBasicMaterial({ map: hpBoardTex, side: THREE.DoubleSide }));
+        hpBoard.position.set(0, 2.55, 0);
+        hpGrp.add(hpPost, hpBoard);
+        chunkGroup.add(hpGrp);
+      }
+
+      // Scenic Valley / Ocean Cliff Viewpoint Lookout Balcony Pull-Out (Ooty, Kodaikanal, Yercaud, Valparai & ECR Coast!)
+      if ((isHillRoad || isCoastRoad) && chunkIdx % 2 === 0 && !HERO_LANDMARK_CHUNKS[chunkIdx] && !midFrame.inTunnelBarrel) {
+        var vpF = frames[Math.floor(steps * 0.55)];
+        var vpGrp = new THREE.Group();
+        vpGrp.position.set(vpF.x + vpF.rx * (ROAD_HALF_W + 5.8), vpF.y, vpF.z + vpF.rz * (ROAD_HALF_W + 5.8));
+        vpGrp.rotation.y = vpF.rotY;
+
+        // Cantilevered paved stone viewing balcony + support piers plunging into valley
+        var vpDeckGeo = new THREE.BoxGeometry(10.5, 0.65, 18.0);
+        var vpPierGeo = new THREE.BoxGeometry(1.4, 14.0, 1.4);
+        var vpRailGeo = new THREE.BoxGeometry(0.18, 1.05, 17.6);
+        var vpRoofGeo = new THREE.ConeGeometry(3.4, 1.8, 6);
+        var vpColGeo = new THREE.CylinderGeometry(0.12, 0.14, 3.1, 6);
+        var vpBenchGeo = new THREE.BoxGeometry(0.65, 0.48, 2.2);
+        var vpScopeGeo = new THREE.CylinderGeometry(0.08, 0.11, 0.72, 8);
+        disposableGeos.push(vpDeckGeo, vpPierGeo, vpRailGeo, vpRoofGeo, vpColGeo, vpBenchGeo, vpScopeGeo);
+
+        var vpDeck = new THREE.Mesh(vpDeckGeo, matConcrete);
+        vpDeck.position.set(0, -0.25, 0);
+        vpGrp.add(vpDeck);
+        [-6.5, 6.5].forEach(function (pzV) {
+          var prV = new THREE.Mesh(vpPierGeo, matGraniteDark);
+          prV.position.set(3.8, -7.2, pzV);
+          vpGrp.add(prV);
+        });
+        // Valley-side safety viewing railing
+        var vpRail = new THREE.Mesh(vpRailGeo, isHillRoad ? matWoodViewpoint : matWhiteTower);
+        vpRail.position.set(5.05, 0.55, 0);
+        vpGrp.add(vpRail);
+        // Scenic Hill-Station Wooden Pagoda / Coastal Gazebo Shelter
+        var vpRoof = new THREE.Mesh(vpRoofGeo, isHillRoad ? matTerracottaRoof : matCoastalBluePost);
+        vpRoof.position.set(1.2, 3.85, -3.2);
+        vpGrp.add(vpRoof);
+        for (var vc = 0; vc < 4; vc++) {
+          var angV = (vc / 4) * Math.PI * 2 + Math.PI / 4;
+          var vCol = new THREE.Mesh(vpColGeo, matWoodViewpoint);
+          vCol.position.set(1.2 + Math.cos(angV) * 2.1, 1.55, -3.2 + Math.sin(angV) * 2.1);
+          vpGrp.add(vCol);
+        }
+        // Tourist Benches & Twin Brass Coin-Operated Viewpoint Telescopes
+        [-3.2, 3.5].forEach(function (bzV) {
+          var bV = new THREE.Mesh(vpBenchGeo, matWoodViewpoint);
+          bV.position.set(2.2, 0.34, bzV);
+          vpGrp.add(bV);
+        });
+        [1.5, 5.2].forEach(function (tzV) {
+          var tPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.25, 6), matPole);
+          tPost.position.set(4.35, 0.65, tzV);
+          var tScope = new THREE.Mesh(vpScopeGeo, matGoldEmblem);
+          tScope.rotation.z = Math.PI * 0.45;
+          tScope.position.set(4.52, 1.32, tzV);
+          vpGrp.add(tPost, tScope);
+        });
+        // Bold Regional Viewpoint Signboard
+        var vpName = zone.hillStyle === "ooty" ? "OOTY DODDABETTA VIEWPOINT"
+          : (zone.hillStyle === "kodaikanal" ? "KODAI COAKER'S WALK POINT"
+            : (zone.hillStyle === "valparai" ? "VALPARAI LOAM'S VIEWPOINT"
+              : (zone.hillStyle === "yercaud" ? "YERCAUD PAGODA VIEWPOINT" : "ECR BAY OF BENGAL VIEWPOINT")));
+        var vpSub = isHillRoad ? "STOP & ENJOY PANORAMIC VALLEY · TEA & SNACKS" : "SCENIC OCEAN LOOKOUT · BREEZE POINT";
+        var vpSignTex = makeSmallBoardTex(isHillRoad ? "#0f766e" : "#0369a1", "#ffffff", vpName, vpSub);
+        var vpSignGeo = new THREE.PlaneGeometry(4.4, 1.45);
+        disposableGeos.push(vpSignGeo);
+        var vpSign = new THREE.Mesh(vpSignGeo, new THREE.MeshBasicMaterial({ map: vpSignTex, side: THREE.DoubleSide }));
+        vpSign.position.set(-1.5, 2.35, -7.8);
+        vpSign.rotation.y = Math.PI;
+        vpGrp.add(vpSign);
+        chunkGroup.add(vpGrp);
+      }
+
+      // 5J-3. AUTHENTIC SOUTH INDIAN POLICE ZIG-ZAG CHECKPOST BARRICADES (Spaced wide so buses weave cleanly!)
+      if (!isBridgeZone && zone.type !== "tunnel" && chunkIdx > 0 && (chunkIdx % 9 === 3 || chunkIdx === 2 || chunkIdx === 67 || chunkIdx === 120 || chunkIdx === 137)) {
+        var barGeo = new THREE.BoxGeometry(3.8, 1.35, 0.18);
+        var barLegGeo = new THREE.BoxGeometry(0.14, 1.42, 0.68);
+        disposableGeos.push(barGeo, barLegGeo);
+        // Staggered chicane: left lane barricade at step 6, right lane barricade 30m ahead at step 9 (wide open passable slot!)
+        [{ idx: 6, lat: -5.4 }, { idx: 9, lat: 5.4 }].forEach(function (bc) {
+          var bf = frames[bc.idx];
+          if (!bf || bf.inTunnelBarrel) return;
+          var bGrp = new THREE.Group();
+          bGrp.position.set(bf.x + bf.rx * bc.lat, bf.y, bf.z + bf.rz * bc.lat);
+          bGrp.rotation.y = bf.rotY;
+          var bPanel = new THREE.Mesh(barGeo, matPoliceBarricade);
+          bPanel.position.set(0, 0.86, 0);
+          var legL = new THREE.Mesh(barLegGeo, matPole);
+          legL.position.set(-1.75, 0.71, 0);
+          var legR = new THREE.Mesh(barLegGeo, matPole);
+          legR.position.set(1.75, 0.71, 0);
+          bGrp.add(bPanel, legL, legR);
+          chunkGroup.add(bGrp);
+        });
       }
 
       // 5K. REFLECTIVE YELLOW/BLACK CHEVRON BEND SIGNS ON OUTER CURVE OF REAL BENDS!
@@ -1917,7 +2612,8 @@
             if (!gf.inTunnelBarrel) {
               var gBg = fz.type === "sea_coast" || fz.type === "sea_bridge" ? "#0369a1"
                 : (fz.type === "tunnel" ? "#9a3412"
-                  : (fz.type === "finish" ? "#b45309" : "#065f46"));
+                  : (fz.type === "hill_station" ? "#0f766e"
+                    : (fz.type === "finish" ? "#b45309" : "#065f46")));
               addHighwayGantryAtFrame(
                 chunkGroup, disposableGeos, gf,
                 gBg, "#facc15",
@@ -1944,7 +2640,7 @@
       if (heroKey) {
         buildTamilNaduHeroLandmark(
           heroKey, chunkGroup, disposableGeos, frames, midFrame,
-          chunkMists, chunkRotors, chunkGates
+          chunkMists, chunkRotors, chunkGates, chunkBoats
         );
       } else if (
         chunkIdx > 0 &&
@@ -2154,8 +2850,9 @@
     // ==========================================================================
     // 5N-2. ICONIC REAL TAMIL NADU HERO LANDMARKS & SHERU BHAI CENTRAL HQ
     // ==========================================================================
-    function buildTamilNaduHeroLandmark(heroKey, parent, geoList, frames, midF, chunkMists, chunkRotors, chunkGates) {
+    function buildTamilNaduHeroLandmark(heroKey, parent, geoList, frames, midF, chunkMists, chunkRotors, chunkGates, chunkBoats) {
       if (!midF) return;
+      chunkBoats = chunkBoats || [];
 
       // Helper to add disposable box/cylinder/cone cleanly to a group
       function mkBox(grp, w, h, d, mat, x, y, z, ry) {
@@ -2454,10 +3151,30 @@
         wfGrp.position.set(midF.x + midF.rx * wfLat, midF.y - 0.5, midF.z + midF.rz * wfLat);
         wfGrp.rotation.y = midF.rotY;
 
-        // Towering Mossy Granite Ghat Cliff Massif behind the waterfall
-        mkBox(wfGrp, 26, 44, 58, matMountainRock, -16, 20, 0);
-        mkBox(wfGrp, 18, 22, 42, matHillForest, -6, 9, -22);
-        mkBox(wfGrp, 18, 22, 42, matHillForest, -6, 9, 22);
+        // Sculpted Multi-Tiered Natural Granite Ghat Cliff Amphitheater behind the waterfall (zero rectangular boxes!)
+        var cliffClusters = [
+          { x: -19, y: 18, z: 0,   rx: 15, ry: 26, rz: 28, mat: matMountainRock },
+          { x: -16, y: 26, z: -18, rx: 14, ry: 22, rz: 18, mat: matMountainRock },
+          { x: -16, y: 24, z: 18,  rx: 14, ry: 21, rz: 18, mat: matMountainRock },
+          { x: -12, y: 34, z: -6,  rx: 12, ry: 15, rz: 16, mat: matGraniteDark },
+          { x: -12, y: 32, z: 10,  rx: 11, ry: 14, rz: 15, mat: matGraniteDark },
+          { x: -7,  y: 12, z: -24, rx: 14, ry: 16, rz: 18, mat: matHillForest },
+          { x: -7,  y: 12, z: 24,  rx: 14, ry: 16, rz: 18, mat: matHillForest }
+        ];
+        cliffClusters.forEach(function (cc) {
+          var cg = new THREE.DodecahedronGeometry(1.0, 1);
+          var cpos = cg.attributes.position;
+          for (var cvi = 0; cvi < cpos.count; cvi++) {
+            var vx = cpos.getX(cvi), vy = cpos.getY(cvi), vz = cpos.getZ(cvi);
+            var jag = 0.82 + 0.34 * Math.abs(Math.sin(vx * 3.4 + vy * 2.1 - vz * 2.8));
+            cpos.setXYZ(cvi, vx * cc.rx * jag, vy * cc.ry * (vy < 0 ? 0.78 : jag), vz * cc.rz * jag);
+          }
+          cg.computeVertexNormals();
+          geoList.push(cg);
+          var cm = new THREE.Mesh(cg, cc.mat);
+          cm.position.set(cc.x, cc.y, cc.z);
+          wfGrp.add(cm);
+        });
 
         // 3 Cascading Animated White Waterfall Ribbons tumbling down the cliff!
         var fallsSpec = [
@@ -2658,6 +3375,403 @@
         tvBun.position.set(0, 41.8, -0.5);
         tvGrp.add(tvHead, tvBun);
         parent.add(tvGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // I. OOTY — QUEEN OF HILL STATIONS (NILGIRIS: TOY TRAIN VIADUCT, TEA HILLS,
+      //    OOTY BOAT LAKE & BOTANICAL GLASSHOUSE! — Chunk 68, KM 136-138)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "ooty_nilgiris") {
+        // 1. North side (-1): Iconic Nilgiri Mountain Railway Stone Viaduct Arch Bridge + UNESCO Blue & Cream Steam Toy Train!
+        var ootyGrp = new THREE.Group();
+        var oLat = -(ROAD_HALF_W + 34);
+        ootyGrp.position.set(midF.x + midF.rx * oLat, midF.y + 0.4, midF.z + midF.rz * oLat);
+        ootyGrp.rotation.y = midF.rotY;
+
+        // Multi-arch stone mountain viaduct spanning the terraced tea ravine
+        mkBox(ootyGrp, 6.2, 1.4, 88, matGraniteDark, -8, 12.6, 0);
+        for (var vp = -36; vp <= 36; vp += 14.4) {
+          mkBox(ootyGrp, 5.6, 14.0, 3.2, matMountainRock, -8, 5.5, vp);
+          var archG = new THREE.TorusGeometry(5.6, 1.0, 6, 12, Math.PI);
+          geoList.push(archG);
+          var archM = new THREE.Mesh(archG, matGraniteDark);
+          archM.position.set(-8, 6.8, vp + 7.2);
+          archM.rotation.y = Math.PI / 2;
+          if (vp < 35) ootyGrp.add(archM);
+        }
+        // Classic Blue & Cream Nilgiri Mountain Railway Steam Engine + 3 Heritage Passenger Coaches on the viaduct!
+        mkBox(ootyGrp, 2.7, 3.1, 8.6, matHqDark, -8, 15.2, -26); // Black steam locomotive boiler & cab
+        mkCyl(ootyGrp, 0.48, 0.56, 2.4, 8, matHqDark, -8, 17.5, -28.6); // Steam funnel chimney
+        mkBox(ootyGrp, 2.8, 1.0, 3.2, matRedStripe, -8, 14.0, -29.8); // Red buffer beam
+        // Puffing white steam plume above funnel
+        for (var sp = 0; sp < 3; sp++) {
+          var smG = new THREE.DodecahedronGeometry(1.4 + sp * 0.65, 1);
+          geoList.push(smG);
+          var smM = new THREE.Mesh(smG, matMist);
+          smM.position.set(-8, 19.8 + sp * 1.8, -28.6 + sp * 2.8);
+          ootyGrp.add(smM);
+          chunkMists.push({ mesh: smM, baseY: smM.position.y, phase: sp * 1.6 });
+        }
+        for (var oc = 0; oc < 3; oc++) {
+          var cz = -14 + oc * 12.6;
+          mkBox(ootyGrp, 2.75, 1.65, 11.2, matOotyTrainBlue, -8, 14.4, cz);
+          mkBox(ootyGrp, 2.78, 1.45, 11.2, matOotyTrainCream, -8, 15.9, cz);
+          mkBox(ootyGrp, 2.95, 0.42, 11.6, matWhiteTower, -8, 16.85, cz);
+          mkBox(ootyGrp, 2.84, 0.72, 9.4, matWarmWindow, -8, 15.9, cz);
+        }
+
+        // Botanical Garden Victorian Glasshouse Conservatory nestled on a landscaped hill terrace
+        mkBox(ootyGrp, 16, 4.8, 22, matWhiteTower, 6, 2.4, 24);
+        var ghRoofG = new THREE.CylinderGeometry(8.0, 8.0, 22, 12, 1, false, 0, Math.PI);
+        ghRoofG.rotateX(Math.PI / 2);
+        ghRoofG.rotateZ(-Math.PI / 2);
+        geoList.push(ghRoofG);
+        var ghRoof = new THREE.Mesh(ghRoofG, matGlasshouse);
+        ghRoof.position.set(6, 4.8, 24);
+        ootyGrp.add(ghRoof);
+
+        // Welcome to Ooty Iconic Tamil Nadu Tourism Arch Signboard
+        var oSignGeo = new THREE.PlaneGeometry(16, 3.4);
+        geoList.push(oSignGeo);
+        var oSign = new THREE.Mesh(oSignGeo, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#065f46", "#fef08a", "WELCOME TO OOTY • 2,240m", "உதகமண்டலம் • நீலகிரி மலை ராணி")
+        }));
+        oSign.position.set(17.5, 5.2, -16);
+        oSign.rotation.y = Math.PI / 2;
+        mkCyl(ootyGrp, 0.22, 0.26, 6.2, 6, matPole, 17.5, 3.1, -23.2);
+        mkCyl(ootyGrp, 0.22, 0.26, 6.2, 6, matPole, 17.5, 3.1, -8.8);
+        ootyGrp.add(oSign);
+        parent.add(ootyGrp);
+
+        // 2. South side (+1): Shimmering Ooty Boat Lake & Wooden Boat House with Colorful Paddle Boats!
+        var lakeGrp = new THREE.Group();
+        var lkLat = ROAD_HALF_W + 46;
+        lakeGrp.position.set(midF.x + midF.rx * lkLat, midF.y - 6.8, midF.z + midF.rz * lkLat);
+        lakeGrp.rotation.y = midF.rotY;
+        var lkGeo = new THREE.CylinderGeometry(36, 38, 1.4, 20);
+        geoList.push(lkGeo);
+        var lkMesh = new THREE.Mesh(lkGeo, matLakeWater);
+        lkMesh.scale.set(1.0, 1.0, 1.55);
+        lakeGrp.add(lkMesh);
+        // Classic Red-Roofed Ooty Boat House & Jetty Pier
+        mkBox(lakeGrp, 10, 4.8, 15, matWhiteTower, -26, 3.1, 0);
+        var bhRoofG = new THREE.ConeGeometry(9.2, 3.6, 4);
+        geoList.push(bhRoofG);
+        var bhRoof = new THREE.Mesh(bhRoofG, matRedStripe);
+        bhRoof.position.set(-26, 7.2, 0);
+        bhRoof.rotation.y = Math.PI / 4;
+        mkBox(lakeGrp, 14, 0.65, 4.2, matTerracottaRoof, -15, 1.0, 0);
+        lakeGrp.add(bhRoof);
+        // 4 Colorful Rowboats gently bobbing on Ooty Lake!
+        var boatCols = [matRedStripe, matGoldEmblem, matOotyTrainBlue, matWhiteTower];
+        for (var bi = 0; bi < 4; bi++) {
+          var bt = new THREE.Group();
+          mkBox(bt, 1.8, 0.72, 4.2, boatCols[bi], 0, 0.36, 0);
+          bt.position.set(-4 + bi * 8, 0.85, -18 + bi * 13);
+          bt.rotation.y = 0.4 + bi * 0.7;
+          lakeGrp.add(bt);
+          chunkBoats.push({ mesh: bt, baseY: 0.85, phase: bi * 1.5 });
+        }
+        parent.add(lakeGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // J. KODAIKANAL — PRINCESS OF HILL STATIONS (PALANI HILLS: PILLAR ROCKS,
+      //    STAR LAKE, COAKER'S WALK & SILVER CASCADE FALLS! — Chunk 121, KM 242-244)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "kodaikanal_hills") {
+        // 1. Iconic KODAIKANAL PILLAR ROCKS (3 towering sheer sculpted vertical granite monoliths rising out of clouds!)
+        var kodaiGrp = new THREE.Group();
+        var kLat = -(ROAD_HALF_W + 46);
+        kodaiGrp.position.set(midF.x + midF.rx * kLat, midF.y - 2.0, midF.z + midF.rz * kLat);
+        kodaiGrp.rotation.y = midF.rotY;
+
+        var pillarSpecs = [
+          { x: -16, z: -18, rBot: 11.5, rTop: 7.4, h: 74 },
+          { x: -18, z: 0,   rBot: 13.0, rTop: 8.2, h: 88 },
+          { x: -14, z: 19,  rBot: 10.8, rTop: 6.8, h: 70 }
+        ];
+        pillarSpecs.forEach(function (ps, pi) {
+          var pg = new THREE.CylinderGeometry(ps.rTop, ps.rBot, ps.h, 11, 8);
+          var ppos = pg.attributes.position;
+          for (var vi = 0; vi < ppos.count; vi++) {
+            var vx = ppos.getX(vi), vy = ppos.getY(vi), vz = ppos.getZ(vi);
+            var crag = 0.84 + 0.30 * Math.abs(Math.sin(vx * 0.32 + vy * 0.14 + pi) * Math.cos(vz * 0.28 - vy * 0.11));
+            ppos.setXYZ(vi, vx * crag, vy, vz * crag);
+          }
+          pg.computeVertexNormals();
+          geoList.push(pg);
+          var pm = new THREE.Mesh(pg, pi === 1 ? matGraniteDark : matMountainRock);
+          pm.position.set(ps.x, ps.h * 0.5, ps.z);
+          kodaiGrp.add(pm);
+          // Lush green shola moss cap crowning each Pillar Rock monolith!
+          var capG = new THREE.DodecahedronGeometry(ps.rTop * 0.92, 1);
+          geoList.push(capG);
+          var capM = new THREE.Mesh(capG, matPineFoliage);
+          capM.scale.set(1.1, 0.42, 1.1);
+          capM.position.set(ps.x, ps.h + 1.2, ps.z);
+          kodaiGrp.add(capM);
+        });
+
+        // Silver Cascade Waterfall cascading beside Pillar Rocks!
+        var scGeo = new THREE.PlaneGeometry(7.5, 42);
+        geoList.push(scGeo);
+        var scMesh = new THREE.Mesh(scGeo, matWaterfall);
+        scMesh.position.set(-4.5, 22, 30);
+        scMesh.rotation.y = Math.PI / 2;
+        kodaiGrp.add(scMesh);
+        // Drifting White Valley Clouds hugging Pillar Rocks!
+        for (var kmi = 0; kmi < 5; kmi++) {
+          var kmG = new THREE.DodecahedronGeometry(7.2 + (kmi % 2) * 2.5, 1);
+          geoList.push(kmG);
+          var kmM = new THREE.Mesh(kmG, matMist);
+          kmM.scale.set(1.9, 0.55, 1.6);
+          kmM.position.set(-4 + kmi * 2.5, 22 + (kmi % 3) * 14, -22 + kmi * 12);
+          kodaiGrp.add(kmM);
+          chunkMists.push({ mesh: kmM, baseY: kmM.position.y, phase: kmi * 1.3 });
+        }
+
+        // Welcome to Kodaikanal Arch Signboard
+        var kSignG = new THREE.PlaneGeometry(16, 3.4);
+        geoList.push(kSignG);
+        var kSign = new THREE.Mesh(kSignG, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#0f766e", "#fef08a", "KODAIKANAL • PILLAR ROCKS • 2,133m", "கொடைக்கானல் • மலைகளின் இளவரசி")
+        }));
+        kSign.position.set(27, 5.8, -14);
+        kSign.rotation.y = Math.PI / 2;
+        mkCyl(kodaiGrp, 0.22, 0.26, 6.5, 6, matPole, 27, 3.2, -21);
+        mkCyl(kodaiGrp, 0.22, 0.26, 6.5, 6, matPole, 27, 3.2, -7);
+        kodaiGrp.add(kSign);
+        parent.add(kodaiGrp);
+
+        // 2. South side (+1): Coaker's Walk Viewpoint Pavilion & Kodaikanal Star Lake gleaming in the valley below!
+        var cwGrp = new THREE.Group();
+        var cwLat = ROAD_HALF_W + 24;
+        cwGrp.position.set(midF.x + midF.rx * cwLat, midF.y - 0.3, midF.z + midF.rz * cwLat);
+        cwGrp.rotation.y = midF.rotY;
+        mkBox(cwGrp, 10, 1.2, 46, matConcrete, 0, 0.3, 0);
+        mkBox(cwGrp, 0.45, 1.2, 46, matWhiteTower, 4.8, 1.5, 0); // Coaker's Walk cliff railing
+        // Star-shaped Kodaikanal Lake down in the pine valley
+        var stLakeG = new THREE.CylinderGeometry(28, 30, 1.2, 10);
+        geoList.push(stLakeG);
+        var stLake = new THREE.Mesh(stLakeG, matLakeWater);
+        stLake.position.set(26, -8.5, 0);
+        cwGrp.add(stLake);
+        parent.add(cwGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // K. YERCAUD — JEWEL OF THE SOUTH (SHEVAROY HILLS: EMERALD LAKE & PAGODA POINT! — Chunk 33, KM 66-68)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "yercaud_hills") {
+        var yrGrp = new THREE.Group();
+        var yrLat = ROAD_HALF_W + 42;
+        yrGrp.position.set(midF.x + midF.rx * yrLat, midF.y - 5.5, midF.z + midF.rz * yrLat);
+        yrGrp.rotation.y = midF.rotY;
+        // Yercaud Emerald Lake with Central Island & Pagoda Gazebo
+        var yLakeG = new THREE.CylinderGeometry(32, 34, 1.2, 18);
+        geoList.push(yLakeG);
+        var yLake = new THREE.Mesh(yLakeG, matLakeWater);
+        yLake.scale.set(1.0, 1.0, 1.4);
+        var yIslG = new THREE.CylinderGeometry(7.5, 10.5, 2.4, 10);
+        geoList.push(yIslG);
+        var yIsl = new THREE.Mesh(yIslG, matHillForest);
+        yIsl.position.set(0, 1.4, 0);
+        mkBox(yrGrp, 4.8, 3.6, 4.8, matWhiteTower, 0, 4.4, 0);
+        var pagG = new THREE.ConeGeometry(4.4, 2.8, 4);
+        geoList.push(pagG);
+        var pag = new THREE.Mesh(pagG, matTerracottaRoof);
+        pag.position.set(0, 7.6, 0);
+        pag.rotation.y = Math.PI / 4;
+        var ySignG = new THREE.PlaneGeometry(14.5, 3.1);
+        geoList.push(ySignG);
+        var ySign = new THREE.Mesh(ySignG, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#065f46", "#fef08a", "YERCAUD SHEVAROY HILLS • 1,515m", "ஏற்காடு ஏரி & காபி தோட்டங்கள்")
+        }));
+        ySign.position.set(-24, 9.2, -16);
+        ySign.rotation.y = -Math.PI / 2;
+        yrGrp.add(yLake, yIsl, pag, ySign);
+        parent.add(yrGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // L. HOGENAKKAL WATERFALLS — NIAGARA OF INDIA (CAUVERY GORGE & CORACLE BOATS! — Chunk 52, KM 104-106)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "hogenakkal_falls") {
+        var hgGrp = new THREE.Group();
+        var hgLat = -(ROAD_HALF_W + 36);
+        hgGrp.position.set(midF.x + midF.rx * hgLat, midF.y - 1.5, midF.z + midF.rz * hgLat);
+        hgGrp.rotation.y = midF.rotY;
+
+        // Carved dark carbonatite horseshoe canyon gorge cliffs
+        [
+          { x: -18, y: 15, z: -20, rx: 14, ry: 20, rz: 16 },
+          { x: -24, y: 18, z: 0,   rx: 15, ry: 24, rz: 20 },
+          { x: -18, y: 15, z: 20,  rx: 14, ry: 20, rz: 16 }
+        ].forEach(function (hc) {
+          var cg = new THREE.DodecahedronGeometry(1.0, 1);
+          cg.scale(hc.rx, hc.ry, hc.rz);
+          geoList.push(cg);
+          var cm = new THREE.Mesh(cg, matGraniteDark);
+          cm.position.set(hc.x, hc.y, hc.z);
+          hgGrp.add(cm);
+        });
+        // Wide multi-curtain roaring horseshoe waterfalls!
+        [-14, -5, 4, 13].forEach(function (fz, fi) {
+          var fg = new THREE.PlaneGeometry(7.6, 26 + (fi % 2) * 5);
+          geoList.push(fg);
+          var fm = new THREE.Mesh(fg, matWaterfall);
+          fm.position.set(-8.5 + Math.abs(fz) * 0.25, 13.5, fz);
+          fm.rotation.y = Math.PI / 2 - fz * 0.025;
+          hgGrp.add(fm);
+        });
+        // Turquoise Cauvery Canyon Gorge River + 4 Authentic Round Woven Coracle Boats (பரிசல்)!
+        var gPoolG = new THREE.CylinderGeometry(20, 22, 1.4, 16);
+        geoList.push(gPoolG);
+        var gPool = new THREE.Mesh(gPoolG, matPlungePool);
+        gPool.scale.set(1.0, 1.0, 1.45);
+        gPool.position.set(4, 0.2, 0);
+        hgGrp.add(gPool);
+        for (var ci = 0; ci < 4; ci++) {
+          var corG = new THREE.CylinderGeometry(2.1, 1.6, 0.85, 12, 1, true);
+          geoList.push(corG);
+          var cor = new THREE.Mesh(corG, matCoracleWoven);
+          cor.position.set(2 + (ci % 2) * 7, 1.0, -14 + ci * 9.5);
+          hgGrp.add(cor);
+          chunkBoats.push({ mesh: cor, baseY: 1.0, phase: ci * 1.4 });
+        }
+        // Hanging Steel Suspension Footbridge across the gorge!
+        mkBox(hgGrp, 1.8, 0.45, 46, matBridgeSteel, 14, 11.5, 0);
+        mkCyl(hgGrp, 0.45, 0.55, 16, 6, matBridgeArchRed, 14, 8, -23);
+        mkCyl(hgGrp, 0.45, 0.55, 16, 6, matBridgeArchRed, 14, 8, 23);
+
+        var hSignG = new THREE.PlaneGeometry(15.5, 3.2);
+        geoList.push(hSignG);
+        var hSign = new THREE.Mesh(hSignG, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#0369a1", "#fef08a", "HOGENAKKAL WATERFALLS • CORACLES", "ஒகேனக்கல் அருவி • காவிரி பள்ளத்தாக்கு")
+        }));
+        hSign.position.set(22, 5.2, 18);
+        hSign.rotation.y = Math.PI / 2;
+        hgGrp.add(hSign);
+        parent.add(hgGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // M. MADURAI MEENAKSHI AMMAN TEMPLE PRECINCT (4 POLYCHROME GOPURAMS + GOLDEN LOTUS TANK — Chunk 138, KM 276)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "madurai_meenakshi") {
+        var mdGrp = new THREE.Group();
+        var mdLat = -(ROAD_HALF_W + 48);
+        mdGrp.position.set(midF.x + midF.rx * mdLat, midF.y + 0.2, midF.z + midF.rz * mdLat);
+        mdGrp.rotation.y = midF.rotY;
+
+        // Sacred Temple Compound Wall & Golden Lotus Tank (Porramarai Kulam)
+        mkBox(mdGrp, 64, 3.6, 64, matTempleStripe, 0, 1.8, 0);
+        mkBox(mdGrp, 58, 3.8, 58, matConcrete, 0, 1.7, 0);
+        var tankG = new THREE.BoxGeometry(20, 0.6, 20);
+        geoList.push(tankG);
+        var tankM = new THREE.Mesh(tankG, matLakeWater);
+        tankM.position.set(0, 3.65, 0);
+        mdGrp.add(tankM);
+        mkCyl(mdGrp, 1.4, 2.2, 5.2, 8, matGoldEmblem, 0, 6.2, 0); // Golden Lotus finial in center
+
+        // 4 Towering Polychrome Sculpted Raja Gopurams (North, South, East, West!)
+        var gopCoords = [
+          { x: 28, z: 0, ry: Math.PI / 2 },
+          { x: -28, z: 0, ry: Math.PI / 2 },
+          { x: 0, z: 28, ry: 0 },
+          { x: 0, z: -28, ry: 0 }
+        ];
+        var gopMats = [matGraniteTemple, matRedStripe, matOotyTrainBlue, matGoldEmblem, matTerracottaRoof];
+        gopCoords.forEach(function (gc) {
+          var gGrp = new THREE.Group();
+          gGrp.position.set(gc.x, 3.6, gc.z);
+          gGrp.rotation.y = gc.ry;
+          for (var gt = 0; gt < 7; gt++) {
+            var gw = 13.5 - gt * 1.45;
+            var gd = 8.4 - gt * 0.85;
+            mkBox(gGrp, gw, 4.2, gd, gopMats[gt % gopMats.length], 0, 2.1 + gt * 4.2, 0);
+          }
+          // Barrel-vaulted Sala crest + row of 7 Golden Kalasams
+          var crestG = new THREE.CylinderGeometry(1.7, 2.1, 6.4, 8);
+          crestG.rotateZ(Math.PI / 2);
+          geoList.push(crestG);
+          var crest = new THREE.Mesh(crestG, matGoldEmblem);
+          crest.position.set(0, 32.8, 0);
+          gGrp.add(crest);
+          mdGrp.add(gGrp);
+        });
+        var mdSignG = new THREE.PlaneGeometry(16.5, 3.3);
+        geoList.push(mdSignG);
+        var mdSign = new THREE.Mesh(mdSignG, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#9f1239", "#fef08a", "MADURAI MEENAKSHI AMMAN TEMPLE", "மதுரை மீனாட்சி சுந்தரேசுவரர் கோவில்")
+        }));
+        mdSign.position.set(35, 6.2, 0);
+        mdSign.rotation.y = Math.PI / 2;
+        mdGrp.add(mdSign);
+        parent.add(mdGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // N. VALPARAI — 40 HAIRPIN BENDS, ANAMALAI TEA HILLS & ALIYAR DAM VISTA (Chunk 153, KM 306)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "valparai_ghats") {
+        var vpGrp = new THREE.Group();
+        var vpLat = ROAD_HALF_W + 46;
+        vpGrp.position.set(midF.x + midF.rx * vpLat, midF.y - 9.5, midF.z + midF.rz * vpLat);
+        vpGrp.rotation.y = midF.rotY;
+        // Aliyar Dam Concrete Wall & Sparkling Reservoir far down in the Anamalai Valley!
+        mkBox(vpGrp, 10, 14, 66, matConcrete, -18, 5, 0);
+        var resG = new THREE.PlaneGeometry(54, 72);
+        resG.rotateX(-Math.PI / 2);
+        geoList.push(resG);
+        var resM = new THREE.Mesh(resG, matLakeWater);
+        resM.position.set(14, 10.2, 0);
+        var vpSignG = new THREE.PlaneGeometry(16.5, 3.3);
+        geoList.push(vpSignG);
+        var vpSign = new THREE.Mesh(vpSignG, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#065f46", "#facc15", "VALPARAI • 40 HAIRPIN BENDS", "வால்பாறை தேயிலை மலை & ஆழியார் அணை")
+        }));
+        vpSign.position.set(-28, 13.8, -16);
+        vpSign.rotation.y = -Math.PI / 2;
+        vpGrp.add(resM, vpSign);
+        parent.add(vpGrp);
+      }
+
+      // ----------------------------------------------------------------------
+      // O. RAMESWARAM RAMANATHASWAMY TEMPLE & DHANUSHKODI SEA PIER (Chunk 173, KM 346)
+      // ----------------------------------------------------------------------
+      else if (heroKey === "rameswaram_coast") {
+        var rmGrp = new THREE.Group();
+        var rmLat = -(ROAD_HALF_W + 38);
+        rmGrp.position.set(midF.x + midF.rx * rmLat, midF.y + 0.2, midF.z + midF.rz * rmLat);
+        rmGrp.rotation.y = midF.rotY;
+        mkBox(rmGrp, 44, 3.8, 52, matTempleStripe, 0, 1.9, 0);
+        // Monumental 126-ft Rameswaram East Raja Gopuram in sandstone & gold
+        for (var rt = 0; rt < 8; rt++) {
+          mkBox(rmGrp, 14.5 - rt * 1.35, 3.8, 9.2 - rt * 0.78, rt % 2 === 0 ? matGraniteTemple : matWhiteTower, 14, 5.4 + rt * 3.8, 0);
+        }
+        mkBox(rmGrp, 5.2, 2.8, 3.6, matGoldEmblem, 14, 36.8, 0);
+        var rmSignG = new THREE.PlaneGeometry(16, 3.2);
+        geoList.push(rmSignG);
+        var rmSign = new THREE.Mesh(rmSignG, new THREE.MeshBasicMaterial({
+          map: makeSmallBoardTex("#0369a1", "#fef08a", "RAMESWARAM & DHANUSHKODI ISLAND", "ராமேஸ்வரம் கோவில் • தனுஷ்கோடி கடற்கரை")
+        }));
+        rmSign.position.set(24, 5.6, 16);
+        rmSign.rotation.y = Math.PI / 2;
+        rmGrp.add(rmSign);
+        parent.add(rmGrp);
+
+        // Dhanushkodi Ocean Sandbar Pier jutting into the turquoise Palk Strait on South (+1) side!
+        var dhGrp = new THREE.Group();
+        var dhLat = ROAD_HALF_W + 42;
+        dhGrp.position.set(midF.x + midF.rx * dhLat, 0.65, midF.z + midF.rz * dhLat);
+        dhGrp.rotation.y = midF.rotY;
+        mkBox(dhGrp, 56, 1.2, 8.5, matBeachSand, 18, 0, 0);
+        mkBox(dhGrp, 52, 0.35, 5.2, matAsphalt, 18, 0.65, 0);
+        mkCyl(dhGrp, 1.8, 2.4, 9.5, 8, matWhiteTower, 44, 4.8, 0); // Ashoka Pillar memorial at Land's End
+        mkCyl(dhGrp, 1.1, 1.4, 2.4, 8, matGoldEmblem, 44, 10.6, 0);
+        parent.add(dhGrp);
       }
     }
 
@@ -3036,24 +4150,43 @@
         if (activeChunks.size > 6) ensureChunksAroundS(0, false);
       }
 
+      // Fast early-exit when player is in Sheru City far away from the 500km Chennai corridor
+      if (!onCorridor) {
+        for (var hti = 0; hti < trafficPool.length; hti++) {
+          if (trafficPool[hti].mesh.visible) trafficPool[hti].mesh.visible = false;
+        }
+        lastTunnelFactor = 0;
+        return { onHighway: false, tunnelFactor: 0, query: null };
+      }
+
       // Animate sparkling Ocean Waves, Flowing Rivers & Cascading Waterfalls smoothly!
       seaTex.offset.x = (now * 0.000045) % 1;
       seaTex.offset.y = (now * 0.000032) % 1;
       riverTex.offset.y = (now * 0.00018) % 1;
       waterfallTex.offset.y = (now * 0.00085) % 1;
 
+      var animCullSq = 560 * 560;
       for (var fi = 0; fi < animatedFoamStrips.length; fi++) {
         var fm = animatedFoamStrips[fi];
+        var fdx = fm.baseX - focusX;
+        var fdz = fm.baseZ - focusZ;
+        if (fdx * fdx + fdz * fdz > animCullSq) continue;
         var wave = Math.sin(now * 0.0022 + fm.phase) * 2.2;
         fm.mesh.position.set(fm.baseX + fm.nx * wave, 0, fm.baseZ + fm.nz * wave);
       }
       for (var bi = 0; bi < animatedSeaBoats.length; bi++) {
         var bt = animatedSeaBoats[bi];
+        var bdx = bt.mesh.position.x - focusX;
+        var bdz = bt.mesh.position.z - focusZ;
+        if (bdx * bdx + bdz * bdz > animCullSq) continue;
         bt.mesh.position.y = bt.baseY + Math.sin(now * 0.0024 + bt.phase) * 0.16;
         bt.mesh.rotation.z = Math.sin(now * 0.0019 + bt.phase) * 0.045;
       }
       for (var mi = 0; mi < animatedMistClouds.length; mi++) {
         var mc = animatedMistClouds[mi];
+        var mdx = mc.mesh.position.x - focusX;
+        var mdz = mc.mesh.position.z - focusZ;
+        if (mdx * mdx + mdz * mdz > animCullSq) continue;
         mc.mesh.position.y = mc.baseY + Math.sin(now * 0.0026 + mc.phase) * 0.75;
         var ms = 0.92 + Math.sin(now * 0.002 + mc.phase) * 0.14;
         mc.mesh.scale.set(ms, ms, ms);
@@ -3065,8 +4198,10 @@
         var gt = animatedHqGates[gi];
         var distSq = (focusX - gt.wx) * (focusX - gt.wx) + (focusZ - gt.wz) * (focusZ - gt.wz);
         var targetAng = distSq < 68 * 68 ? -Math.PI * 0.44 : 0;
-        gt.curAngle += (targetAng - gt.curAngle) * Math.min(1, dt * 4.5);
-        gt.pivot.rotation.x = gt.curAngle;
+        if (Math.abs(targetAng - gt.curAngle) > 0.001) {
+          gt.curAngle += (targetAng - gt.curAngle) * Math.min(1, dt * 4.5);
+          gt.pivot.rotation.x = gt.curAngle;
+        }
       }
 
       // Update Curved-Spline AI Highway Traffic smoothly around the player (with automatic player-ahead braking & bump-yield!)
@@ -3075,7 +4210,7 @@
       var nowMs = typeof now === "number" ? now : performance.now();
       for (var ti = 0; ti < trafficPool.length; ti++) {
         var tv = trafficPool[ti];
-        tv.mesh.visible = showTraffic;
+        if (tv.mesh.visible !== showTraffic) tv.mesh.visible = showTraffic;
         if (!showTraffic) continue;
 
         var yieldNow = nowMs < (tv.yieldUntil || 0);

@@ -24,6 +24,7 @@
     padding: 0;
     width: 100%;
     height: 100%;
+    height: 100dvh;
     overflow: hidden;
     background-color: var(--sky-bg);
     color: #f8fafc;
@@ -37,6 +38,7 @@
     inset: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     z-index: 1;
     background: radial-gradient(circle at 50% 35%, #162a52 0%, #081226 75%);
   }
@@ -129,6 +131,42 @@
     background: rgba(148, 163, 184, 0.35);
     border-radius: 999px;
   }
+
+  /* Unified Modal & Drawer Focus Isolation — Prevents ANY background HUD from overlapping open modals/drawers */
+  body.sheru-modal-open header,
+  body.sheru-modal-open #play-roam-hud,
+  body.sheru-modal-open #build-status-pill,
+  body.sheru-modal-open #status-banner,
+  body.sheru-modal-open #roam-speed-badge,
+  body.sheru-modal-open #bus-cockpit-bar,
+  body.sheru-modal-open #vehicle-drive-hud,
+  body.sheru-modal-open #mobile-touch-pad,
+  body.sheru-modal-open #combat-action-hud,
+  body.sheru-modal-open #bus-door-prompt,
+  body.sheru-modal-open #nearby-vehicle-prompt,
+  body.sheru-modal-open #nearby-house-prompt,
+  body.sheru-modal-open #world-activity-btn,
+  body.sheru-modal-open #ow-activity-prompt,
+  body.sheru-modal-open #ow-activity-hud,
+  body.sheru-modal-open #tour-caption-bar,
+  body.sheru-modal-open #inspector-card,
+  body.sheru-modal-open #drone-controls-bar,
+  body.sheru-modal-open #drone-return-bar {
+    display: none !important;
+  }
+
+  body.sheru-drawer-open #play-roam-hud,
+  body.sheru-drawer-open #build-status-pill,
+  body.sheru-drawer-open #status-banner,
+  body.sheru-drawer-open #bus-door-prompt,
+  body.sheru-drawer-open #nearby-vehicle-prompt,
+  body.sheru-drawer-open #nearby-house-prompt,
+  body.sheru-drawer-open #world-activity-btn,
+  body.sheru-drawer-open #ow-activity-prompt,
+  body.sheru-drawer-open #mobile-touch-pad,
+  body.sheru-drawer-open #combat-action-hud {
+    display: none !important;
+  }
 </style>
 </head>
 <body>
@@ -147,35 +185,35 @@
   </div>
 
   <!-- Clean Minimal Top Bar (Situation-Aware — No Permanent Clutter) -->
-  <header class="fixed top-3 inset-x-3 z-30 pointer-events-none flex items-start justify-between gap-2">
-    <!-- Top-Left: Quiet Location + Places Button (full room on mobile because profile bar sits cleanly on Row 2!) -->
+  <header class="fixed top-2.5 sm:top-3 inset-x-2.5 sm:inset-x-3 z-30 pointer-events-none flex items-start justify-between gap-2">
+    <!-- Top-Left: Quiet Location + Places Button -->
     <div class="pointer-events-auto flex items-center gap-2 min-w-0 flex-1">
-      <button id="toggle-search-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3.5 py-2 flex items-center gap-2 text-left hover:border-amber-400/50 transition cursor-pointer max-w-full sm:max-w-[300px] min-w-0">
+      <button id="toggle-search-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 text-left hover:border-amber-400/50 transition cursor-pointer max-w-[168px] sm:max-w-[205px] lg:max-w-[270px] min-w-0">
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 text-xs font-extrabold text-white whitespace-nowrap min-w-0">
-            <span class="hidden sm:inline shrink-0">Sheru City</span>
-            <span class="hidden sm:inline text-slate-500 shrink-0">·</span>
+          <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-white whitespace-nowrap min-w-0">
+            <span class="hidden lg:inline shrink-0">Sheru City</span>
+            <span class="hidden lg:inline text-slate-500 shrink-0">·</span>
             <span id="roam-zone-badge" class="text-amber-300 font-bold truncate">Royal Plaza</span>
           </div>
         </div>
-        <span class="text-[11px] font-bold text-slate-300 border-l border-white/15 pl-2 whitespace-nowrap shrink-0">Places</span>
+        <span class="text-[10px] sm:text-[11px] font-bold text-slate-300 border-l border-white/15 pl-1.5 sm:pl-2 whitespace-nowrap shrink-0">Places</span>
       </button>
     </div>
 
     <!-- Top-Right: Clean Single-Line Vehicles Garage + Race + Menu -->
-    <div class="pointer-events-auto relative flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <button id="open-vehicle-garage-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3 py-2 text-xs font-extrabold text-white border border-white/15 hover:border-amber-400/60 hover:text-amber-200 transition cursor-pointer whitespace-nowrap">
+    <div class="pointer-events-auto relative flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <button id="open-vehicle-garage-btn" type="button" class="hud-surface rounded-xl px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-white border border-white/15 hover:border-amber-400/60 hover:text-amber-200 transition cursor-pointer whitespace-nowrap">
         Vehicles
       </button>
-      <button id="open-racing-league-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3 py-2 text-xs font-extrabold text-amber-300 border border-amber-400/40 hover:bg-amber-400/20 hover:text-amber-200 transition cursor-pointer whitespace-nowrap">
+      <button id="open-racing-league-btn" type="button" class="hud-surface rounded-xl px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-300 border border-amber-400/40 hover:bg-amber-400/20 hover:text-amber-200 transition cursor-pointer whitespace-nowrap">
         Race
       </button>
-      <button id="hud-menu-toggle-btn" type="button" class="hud-surface rounded-xl px-3 py-2 text-xs font-bold text-slate-100 hover:border-amber-400/50 hover:text-white transition cursor-pointer whitespace-nowrap">
+      <button id="hud-menu-toggle-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-100 hover:border-amber-400/50 hover:text-white transition cursor-pointer whitespace-nowrap">
         Menu
       </button>
 
       <!-- Compact Popover Menu (Hidden until clicked) -->
-      <div id="hud-menu-popover" class="hidden absolute right-0 top-11 w-56 hud-surface rounded-2xl p-2 flex flex-col gap-0.5 z-40">
+      <div id="hud-menu-popover" class="hidden absolute right-0 top-11 w-56 max-h-[calc(100dvh-72px)] overflow-y-auto custom-scroll hud-surface rounded-2xl p-2 flex flex-col gap-0.5 z-50">
         <div class="px-2.5 py-1.5 flex items-center justify-between text-[11px] text-slate-400 border-b border-white/10 mb-1">
           <span id="built-count-pill" class="font-semibold text-slate-200">0 Houses</span>
           <span id="roster-count-pill" class="text-slate-400">0 Citizens</span>
@@ -228,7 +266,7 @@
   </header>
 
   <!-- Active Live Construction Progress Bar (Shown ONLY while building a house) -->
-  <div id="build-status-pill" class="hidden fixed top-[102px] sm:top-14 left-1/2 -translate-x-1/2 z-30 w-fit max-w-[94vw] hud-surface rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 text-xs overflow-x-auto">
+  <div id="build-status-pill" class="hidden fixed top-[98px] sm:top-[58px] left-1/2 -translate-x-1/2 z-30 w-fit max-w-[94vw] hud-surface rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 text-xs overflow-x-auto">
     <span class="text-slate-200 font-semibold whitespace-nowrap">Building <span id="build-handle-label" class="text-amber-300 font-extrabold">@user</span></span>
     <span id="build-stage-label" class="hidden sm:inline text-[11px] font-semibold text-orange-300 whitespace-nowrap">Foundation</span>
     <span id="build-pct-label" class="text-emerald-300 font-extrabold tabular-nums whitespace-nowrap">0%</span>
@@ -241,14 +279,14 @@
     </button>
   </div>
 
-  <!-- Quiet Situational Toast Banner (Auto-hides cleanly below speed cluster — NEVER overlaps speedometer!) -->
-  <div id="status-banner" class="hidden fixed top-[142px] sm:top-[136px] left-1/2 -translate-x-1/2 z-30 w-fit max-w-[90vw] sm:max-w-sm hud-surface rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-100 flex items-center justify-between gap-2.5 shadow-xl border border-white/15">
+  <!-- Quiet Situational Toast Banner (Cleanly below top bars & bus cockpit strip — NEVER overlaps controls!) -->
+  <div id="status-banner" class="hidden fixed top-[144px] sm:top-[106px] left-1/2 -translate-x-1/2 z-40 w-fit max-w-[92vw] sm:max-w-md hud-surface rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-100 flex items-center justify-between gap-2.5 shadow-xl border border-white/15">
     <div id="status-banner-text" class="leading-snug flex-1 min-w-0 truncate"></div>
     <button id="close-banner-btn" type="button" aria-label="Dismiss notice" class="text-slate-400 hover:text-white font-bold px-1 shrink-0 cursor-pointer">✕</button>
   </div>
 
   <!-- SHERU CITY RACING LEAGUE: COMPACT ACTIVE RACE HUD (NON-OVERLAPPING BAND 2 TOP CENTER) -->
-  <div id="racing-active-hud" class="hidden fixed top-[54px] sm:top-3 left-1/2 -translate-x-1/2 z-40 hud-surface rounded-2xl px-3 py-1.5 border border-amber-400/50 flex items-center gap-2.5 sm:gap-3 text-xs shadow-2xl">
+  <div id="racing-active-hud" class="hidden fixed top-[52px] sm:top-[58px] left-1/2 -translate-x-1/2 z-40 hud-surface rounded-2xl px-3 py-1.5 border border-amber-400/50 flex items-center gap-2.5 sm:gap-3 text-xs shadow-2xl">
     <div class="flex flex-col items-center leading-tight">
       <span class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">POS</span>
       <span id="race-hud-pos" class="text-base font-black text-amber-300 tabular-nums">1/4</span>
@@ -281,7 +319,7 @@
   </div>
 
   <!-- SHERU CITY RACING LEAGUE MODAL (TRACKS • CAR/BIKE • AI & MULTIPLAYER LOBBY • LEADERBOARD) -->
-  <div id="racing-league-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3">
+  <div id="racing-league-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-3">
     <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto hud-surface rounded-3xl border border-amber-400/35 p-4 sm:p-5 text-slate-100 flex flex-col gap-4 shadow-2xl">
       <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
         <div>
@@ -363,7 +401,7 @@
   </div>
 
   <!-- SHERU CITY RACING LEAGUE: POST-RACE RESULTS MODAL -->
-  <div id="race-results-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3">
+  <div id="race-results-modal" class="hidden fixed inset-0 z-50 bg-slate-950/92 flex items-center justify-center p-3">
     <div class="w-full max-w-md hud-surface rounded-3xl border border-amber-400/50 p-5 text-slate-100 flex flex-col gap-4 shadow-2xl">
       <div class="text-center">
         <div id="race-res-medal" class="text-4xl">🏆</div>
@@ -416,7 +454,7 @@
   </div>
 
   <!-- Clean Places & Search Drawer (Opened on demand via top-left Places button) -->
-  <section id="search-drawer" class="hidden fixed top-[102px] sm:top-16 left-3 z-40 w-[92vw] max-w-sm max-h-[74vh] sm:max-h-[78vh] hud-surface rounded-2xl p-3.5 flex flex-col gap-3">
+  <section id="search-drawer" class="hidden fixed top-[52px] sm:top-[58px] left-2.5 sm:left-3 z-40 w-[92vw] max-w-sm max-h-[calc(100dvh-74px)] hud-surface rounded-2xl p-3.5 flex flex-col gap-3">
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">City Places &amp; Homes</h2>
       <button id="close-search-btn" type="button" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-1 cursor-pointer">✕</button>
@@ -473,17 +511,35 @@
     <div>
       <div class="flex items-center justify-between gap-2 mb-1.5">
         <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Tamil Nadu 500 KM World</div>
-        <div id="tn-discovery-badge" class="text-[10px] font-bold text-amber-200/90 tabular-nums">0 / 15 Discovered</div>
+        <div id="tn-discovery-badge" class="text-[10px] font-bold text-amber-200/90 tabular-nums">0 / 22 Discovered</div>
       </div>
       <div class="grid grid-cols-2 gap-1.5">
         <button type="button" data-biome="hw500_start" class="biome-jump-btn col-span-2 text-left px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-[11px] font-extrabold text-amber-100 truncate cursor-pointer">
           KM 0 · Chennai 500 KM Start
         </button>
+        <button type="button" data-biome="hw500_ooty" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-[11px] font-extrabold text-emerald-100 truncate cursor-pointer">
+          KM 137 · Ooty Nilgiris
+        </button>
+        <button type="button" data-biome="hw500_kodaikanal" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/35 border border-teal-400/50 text-[11px] font-extrabold text-teal-100 truncate cursor-pointer">
+          KM 243 · Kodaikanal
+        </button>
+        <button type="button" data-biome="hw500_yercaud" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/40 text-[11px] font-bold text-green-100 truncate cursor-pointer">
+          KM 67 · Yercaud Hills
+        </button>
+        <button type="button" data-biome="hw500_valparai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-lime-500/15 hover:bg-lime-500/25 border border-lime-400/40 text-[11px] font-bold text-lime-100 truncate cursor-pointer">
+          KM 307 · Valparai 40 Bends
+        </button>
+        <button type="button" data-biome="hw500_hogenakkal" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-[11px] font-bold text-cyan-100 truncate cursor-pointer">
+          KM 105 · Hogenakkal Falls
+        </button>
+        <button type="button" data-biome="hw500_madurai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
+          KM 277 · Madurai Meenakshi
+        </button>
         <button type="button" data-biome="hw500_bridge" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
           KM 4 · Palar Bridge
         </button>
         <button type="button" data-biome="hw500_sea" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[11px] font-bold text-cyan-100 truncate cursor-pointer">
-          KM 9 · Shore Temple ECR
+          KM 9 · Mahabalipuram ECR
         </button>
         <button type="button" data-biome="hw500_forest" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
           KM 15 · Rainforest
@@ -504,7 +560,7 @@
           KM 201 · Velankanni
         </button>
         <button type="button" data-biome="hw500_waterfall" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/35 text-[11px] font-bold text-teal-100 truncate cursor-pointer">
-          KM 233 · Ghat Waterfall
+          KM 233 · Sirumalai Falls
         </button>
         <button type="button" data-biome="hw500_courtallam" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
           KM 387 · Courtallam Falls
@@ -515,8 +571,11 @@
         <button type="button" data-biome="hw500_seabridge" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-[11px] font-bold text-indigo-100 truncate cursor-pointer">
           KM 330 · Pamban Bridge
         </button>
-        <button type="button" data-biome="hw500_finish" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
-          KM 500 · Kanyakumari
+        <button type="button" data-biome="hw500_rameswaram" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
+          KM 347 · Rameswaram
+        </button>
+        <button type="button" data-biome="hw500_finish" class="biome-jump-btn col-span-2 text-left px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
+          KM 500 · Kanyakumari Vivekananda Rock &amp; Thiruvalluvar
         </button>
       </div>
     </div>
@@ -581,7 +640,7 @@
   </section>
 
   <!-- Selected House / Landmark Inspector Card (Shown ONLY when user clicks a house/landmark) -->
-  <aside id="inspector-card" class="hidden fixed bottom-20 left-3 z-30 w-[92vw] max-w-sm hud-surface rounded-2xl p-3.5 border-amber-400/35">
+  <aside id="inspector-card" class="hidden fixed bottom-6 left-3 sm:left-4 z-40 w-[92vw] max-w-sm hud-surface rounded-2xl p-3.5 border-amber-400/35">
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0 flex-1">
         <div id="insp-badge" class="text-[10px] font-extrabold tracking-wider text-amber-300 mb-0.5 truncate">
@@ -632,7 +691,7 @@
   </aside>
 
   <!-- Guided City Tour Live Caption Strip (Shown ONLY during Guided Tour) -->
-  <div id="tour-caption-bar" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30 w-[92vw] max-w-md hud-surface rounded-2xl px-3.5 py-2.5 border-amber-400/40 flex items-center justify-between gap-2.5">
+  <div id="tour-caption-bar" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md hud-surface rounded-2xl px-3.5 py-2.5 border-amber-400/40 flex items-center justify-between gap-2.5">
     <div class="min-w-0 flex-1">
       <div id="tour-step-label" class="text-[10px] font-extrabold tracking-wider text-amber-300">CITY TOUR · STOP 1/6</div>
       <div id="tour-step-title" class="text-xs font-bold text-white truncate">Sheru Bhai &amp; Executive Guard Detail</div>
@@ -643,13 +702,13 @@
     </div>
   </div>
 
-  <!-- Clean Minimal Walk-Mode Quick Switcher (Hides automatically while driving so road view stays 100% clear!) -->
-  <section id="play-roam-hud" class="hidden fixed left-2.5 z-40 flex flex-col items-start gap-1.5 select-none transition-all duration-150" style="top:max(3.4rem,calc(env(safe-area-inset-top) + 2.95rem));">
-    <div class="hud-surface rounded-xl p-1 flex items-center gap-0.5 sm:gap-1 shadow-xl border border-white/10">
-      <button type="button" data-roam-mode="walk" class="roam-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 transition cursor-pointer whitespace-nowrap">Walk</button>
-      <button type="button" data-roam-mode="bus" aria-label="Passenger Bus" class="roam-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bus</button>
-      <button type="button" data-roam-mode="car" id="roam-fleet-quick-btn" class="roam-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">MPV</button>
-      <button type="button" data-roam-mode="bike" aria-label="Bike" class="roam-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bike</button>
+  <!-- Clean Minimal Walk-Mode Quick Switcher (Fits neatly on Row 2 opposite Social bar, hides while driving/modals!) -->
+  <section id="play-roam-hud" class="hidden fixed top-[52px] sm:top-[58px] left-2 sm:left-3 z-30 flex flex-col items-start gap-1.5 select-none transition-all duration-150">
+    <div class="hud-surface rounded-xl p-0.5 sm:p-1 flex items-center gap-0.5 sm:gap-1 shadow-xl border border-white/10">
+      <button type="button" data-roam-mode="walk" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold bg-amber-400 text-slate-950 transition cursor-pointer whitespace-nowrap">Walk</button>
+      <button type="button" data-roam-mode="bus" aria-label="Passenger Bus" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bus</button>
+      <button type="button" data-roam-mode="car" id="roam-fleet-quick-btn" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">MPV</button>
+      <button type="button" data-roam-mode="bike" aria-label="Bike" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bike</button>
     </div>
   </section>
 
@@ -662,7 +721,7 @@
           <span class="w-1.5 h-4 rounded-sm bg-amber-400 shrink-0"></span>
           <h2 class="text-sm sm:text-base font-black text-white tracking-tight truncate">Tamil Nadu Bus Garage</h2>
         </div>
-        <p id="garage-active-subtitle" class="text-[11px] font-semibold text-amber-300/95 truncate mt-0.5">Private Volvo · Drag screen to spin 360°</p>
+        <p id="garage-active-subtitle" class="text-[11px] font-semibold text-amber-300/95 truncate mt-0.5">Sheru Travels · Drag screen to spin 360°</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="garage-preview-lights-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/60 text-[11px] font-extrabold text-amber-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Lights</button>
@@ -675,11 +734,11 @@
     <!-- Bottom Live Visual Bus Selector & Paint Customizer Dock (Center 60%+ stays 100% open to see the live 3D bus!) -->
     <div class="pointer-events-auto w-full bg-slate-950/92 border-t border-white/15 px-3 pt-2 pb-3 shadow-[0_-12px_40px_rgba(0,0,0,0.65)]">
       <div class="max-w-4xl mx-auto flex flex-col gap-2">
-        <!-- Category Filter Strip (Spotlights ALL 4 Buses + Full Fleet) -->
+        <!-- Category Filter Strip (Spotlights ALL 6 Buses + Full Fleet) -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-lg border border-white/15">
-            <button type="button" data-garage-filter="all" class="garage-filter-btn px-2.5 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer transition">All (12)</button>
-            <button type="button" data-garage-filter="buses" class="garage-filter-btn px-2.5 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer transition">Buses (4)</button>
+            <button type="button" data-garage-filter="all" class="garage-filter-btn px-2.5 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer transition">All (14)</button>
+            <button type="button" data-garage-filter="buses" class="garage-filter-btn px-2.5 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer transition">Buses (6)</button>
             <button type="button" data-garage-filter="fleet" class="garage-filter-btn px-2.5 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer transition">Cars &amp; Trucks</button>
           </div>
           <span class="text-[10px] font-bold text-slate-400 hidden sm:inline">Live 3D Previews · Tap any vehicle to inspect</span>
@@ -687,6 +746,40 @@
 
         <!-- Horizontal Visual Vehicle Cards Strip (Real 3D Studio Previews!) -->
         <div class="flex items-stretch gap-2 overflow-x-auto pb-1">
+          <button type="button" data-garage-veh="dj_mass_coach" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-fuchsia-400/60 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 via-fuchsia-950/75 to-cyan-950/75 border border-fuchsia-400/45 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Kerala Mass DJ Tourist Coach 3D Preview" />
+              <div class="garage-thumb-fallback w-[90px] h-[26px] rounded-md bg-slate-950 border border-fuchsia-400 relative shadow-[0_3px_12px_rgba(232,121,249,0.75)]">
+                <div class="absolute top-[2px] left-[4px] right-[4px] h-[8px] rounded-sm bg-fuchsia-500/45 border-b border-cyan-300/90"></div>
+                <div class="absolute bottom-[3px] left-[6px] right-[8px] h-[3px] bg-gradient-to-r from-fuchsia-500 via-rose-500 to-cyan-400 rounded-full"></div>
+                <div class="absolute -bottom-[3px] left-[8px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-fuchsia-500"></div>
+                <div class="absolute -bottom-[3px] left-[20px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-cyan-400"></div>
+                <div class="absolute -bottom-[3px] right-[12px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-fuchsia-500"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-fuchsia-300 leading-tight truncate">Kerala Mass DJ</div>
+              <div class="text-[9px] text-cyan-200/90 leading-tight truncate">RGB Lights · 3-Axle</div>
+            </div>
+          </button>
+
+          <button type="button" data-garage-veh="sheru_travels" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-amber-400/50 transition cursor-pointer flex flex-col gap-1.5">
+            <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 via-zinc-900 to-blue-950/70 border border-amber-400/40 flex items-center justify-center relative overflow-hidden">
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="Sheru Travels Luxury Coach 3D Preview" />
+              <div class="garage-thumb-fallback w-[90px] h-[26px] rounded-md bg-slate-950 border border-amber-400 relative shadow-[0_3px_10px_rgba(251,191,36,0.65)]">
+                <div class="absolute top-[2px] left-[4px] right-[4px] h-[8px] rounded-sm bg-blue-600/40 border-b border-amber-300/90"></div>
+                <div class="absolute bottom-[3px] left-[6px] right-[8px] h-[3px] bg-amber-400 rounded-full"></div>
+                <div class="absolute -bottom-[3px] left-[8px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-blue-500"></div>
+                <div class="absolute -bottom-[3px] left-[20px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-blue-500"></div>
+                <div class="absolute -bottom-[3px] right-[12px] w-2.5 h-2.5 rounded-full bg-slate-200 border-2 border-blue-500"></div>
+              </div>
+            </div>
+            <div class="px-0.5">
+              <div class="text-[11px] font-black text-amber-300 leading-tight truncate">Sheru Travels</div>
+              <div class="text-[9px] text-amber-200/85 leading-tight truncate">Gold Lion · 3-Axle</div>
+            </div>
+          </button>
+
           <button type="button" data-garage-veh="covai_blue_bus" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
             <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-950 via-sky-950/80 to-slate-900 border border-white/10 flex items-center justify-center relative overflow-hidden">
               <img class="garage-thumb-img hidden w-full h-full object-cover" alt="TNSTC 32 Kovai Bus 3D Preview" />
@@ -705,7 +798,7 @@
 
           <button type="button" data-garage-veh="local_bus" data-garage-cat="buses" class="garage-veh-btn shrink-0 w-[134px] text-left p-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 transition cursor-pointer flex flex-col gap-1.5">
             <div class="h-14 w-full rounded-lg bg-gradient-to-br from-slate-900 to-slate-800 border border-white/10 flex items-center justify-center relative overflow-hidden">
-              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="TNSTC 188 ECR Local Bus 3D Preview" />
+              <img class="garage-thumb-img hidden w-full h-full object-cover" alt="TNSTC 152 ECR Local Bus 3D Preview" />
               <div class="garage-thumb-fallback w-[88px] h-[26px] rounded-md bg-yellow-400 border border-yellow-200/50 relative overflow-visible">
                 <div class="absolute top-0 left-0 right-0 h-[10px] rounded-t-md bg-slate-700 border-b border-slate-950"></div>
                 <div class="absolute top-[3px] left-[5px] right-[5px] h-[6px] bg-slate-900/85"></div>
@@ -715,7 +808,7 @@
               </div>
             </div>
             <div class="px-0.5">
-              <div class="text-[11px] font-black text-white leading-tight truncate">Gov Local 188</div>
+              <div class="text-[11px] font-black text-white leading-tight truncate">Gov Local 152</div>
               <div class="text-[9px] text-amber-300 leading-tight truncate">TNSTC Yellow · ECR</div>
             </div>
           </button>
@@ -904,34 +997,38 @@
     </div>
   </div>
 
-  <!-- Sleek Low-Profile Bottom-Center Instrument Cluster (Leaves 90% of Road, Bridges & Sky Completely Clear!) -->
-  <div id="roam-speed-badge" class="hidden fixed bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 hud-surface rounded-2xl px-3 py-1.5 pb-2 flex items-center gap-2 select-none shadow-2xl border border-white/15 overflow-hidden">
+  <!-- Sleek Instrument Cluster (Top-Center on mobile so steering wheel & pedals stay 100% clear; Bottom-Center on desktop!) -->
+  <div id="roam-speed-badge" class="hidden fixed top-[52px] bottom-auto sm:top-auto sm:bottom-5 left-1/2 -translate-x-1/2 z-40 hud-surface rounded-2xl px-2.5 sm:px-3 py-1.5 pb-2 flex items-center gap-2 select-none shadow-2xl border border-white/15 overflow-hidden">
     <span id="veh-gear-label" class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/45 text-[11px] font-black text-amber-300 tabular-nums min-w-[22px] text-center">N</span>
-    <div class="flex flex-col items-center leading-none min-w-[60px]">
+    <div class="flex flex-col items-center leading-none min-w-[56px]">
       <span id="veh-speed-num" class="text-xs sm:text-sm font-black text-white tabular-nums tracking-tight">0 km/h</span>
       <span id="veh-active-name" class="text-[9px] font-bold text-slate-400 tracking-wide truncate max-w-[84px]">MPV</span>
     </div>
     <div class="h-5 w-px bg-white/15"></div>
-    <button id="veh-cam-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-extrabold text-white active:scale-95 transition cursor-pointer whitespace-nowrap">Inside</button>
-    <button id="veh-cabin-btn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/50 text-[11px] font-extrabold text-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Cabin</button>
+    <button id="veh-cam-btn" type="button" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-extrabold text-white active:scale-95 transition cursor-pointer whitespace-nowrap">Inside</button>
+    <button id="veh-cabin-btn" type="button" class="hidden px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/50 text-[11px] font-extrabold text-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Cabin</button>
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
       <div id="veh-speed-bar" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-[width] duration-75"></div>
     </div>
   </div>
 
-  <!-- Slim Bus Driver Cabin Controls Strip (Tucked cleanly just above bottom-center cluster — ZERO top-screen clutter!) -->
-  <div id="bus-cockpit-bar" class="hidden fixed bottom-[62px] sm:bottom-[68px] left-1/2 -translate-x-1/2 z-40 hud-surface rounded-xl px-1.5 py-1 flex items-center gap-1 max-w-[96vw] overflow-x-auto select-none shadow-xl border border-white/15">
+  <!-- Slim Functional Bus Driver Cabin Controls Strip (Top-Center Band — ZERO overlap with bottom steering wheel or pedals!) -->
+  <div id="bus-cockpit-bar" class="hidden fixed top-[100px] sm:top-[58px] left-1/2 -translate-x-1/2 z-40 hud-surface rounded-xl px-1.5 py-1 flex items-center gap-1 max-w-[95vw] overflow-x-auto select-none shadow-xl border border-white/15">
+    <button id="bus-sw-engine" type="button" class="px-2 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/70 text-[10px] font-extrabold text-emerald-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Engine</button>
+    <button id="bus-sw-brake" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/15 text-[10px] font-extrabold text-slate-300 active:scale-95 transition cursor-pointer whitespace-nowrap">P-Brake</button>
     <button id="bus-sw-door" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/15 text-[10px] font-extrabold text-slate-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Door</button>
+    <button id="bus-sw-beam" type="button" class="px-2 py-1 rounded-lg bg-sky-400/25 border border-sky-300/70 text-[10px] font-extrabold text-sky-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Beam</button>
     <button id="bus-sw-lights" type="button" class="px-2 py-1 rounded-lg bg-amber-400/25 border border-amber-300/60 text-[10px] font-extrabold text-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Lights</button>
     <button id="bus-sw-wipers" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/15 text-[10px] font-extrabold text-slate-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Wipers</button>
+    <button id="bus-sw-hazard" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/15 text-[10px] font-extrabold text-slate-300 active:scale-95 transition cursor-pointer whitespace-nowrap">Hazard</button>
     <button id="bus-sw-fan" type="button" class="px-2 py-1 rounded-lg bg-orange-400/25 border border-orange-300/60 text-[10px] font-extrabold text-orange-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Fan</button>
     <button id="bus-sw-color" type="button" class="px-2 py-1 rounded-lg bg-slate-900/85 border border-white/20 text-[10px] font-extrabold text-white active:scale-95 transition cursor-pointer whitespace-nowrap flex items-center gap-1"><span id="bus-sw-color-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-red-600 border border-white/70"></span>Color</button>
     <div class="h-3.5 w-px bg-white/15 shrink-0"></div>
     <button id="bus-walk-inside-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black active:scale-95 transition cursor-pointer whitespace-nowrap">Walk Inside</button>
   </div>
 
-  <!-- Walk-Up Parked Bus / Car Enter Button & Inside-Bus Sit & Drive / Exit Bus Actions -->
-  <div id="bus-door-prompt" class="hidden fixed bottom-[86px] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 select-none">
+  <!-- Walk-Up Parked Bus / Car Enter Button & Inside-Bus Sit & Drive / Exit Bus Actions (Unified Mutually-Exclusive Prompt Slot) -->
+  <div id="bus-door-prompt" class="hidden fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 select-none">
     <button id="bus-door-primary-btn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black shadow-2xl border border-amber-100/80 active:scale-95 transition cursor-pointer whitespace-nowrap">
       Enter Bus
     </button>
@@ -940,14 +1037,14 @@
     </button>
   </div>
 
-  <!-- Situational Nearby Road / House Vehicle Boarding Button (Walk near ANY Car, Bus, Bike or House Carport!) -->
-  <button id="nearby-vehicle-prompt" type="button" class="hidden fixed bottom-[86px] left-1/2 -translate-x-1/2 z-30 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-2xl border border-amber-100/80 transition active:scale-95 cursor-pointer whitespace-nowrap flex items-center gap-1.5">
+  <!-- Situational Nearby Road / House Vehicle Boarding Button -->
+  <button id="nearby-vehicle-prompt" type="button" class="hidden fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-2xl border border-amber-100/80 transition active:scale-95 cursor-pointer whitespace-nowrap flex items-center gap-1.5">
     <span id="nearby-vehicle-label">Drive Vehicle</span>
     <span class="px-1.5 py-0.5 rounded bg-slate-950/20 text-[10px] font-black">F</span>
   </button>
 
   <!-- Situational Interactive Activity Prompt (Chests / Chai Boost / Food Stalls) -->
-  <button id="world-activity-btn" type="button" class="hidden fixed bottom-[134px] left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold shadow-2xl border border-emerald-200/80 transition cursor-pointer whitespace-nowrap">
+  <button id="world-activity-btn" type="button" class="hidden fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold shadow-2xl border border-emerald-200/80 transition cursor-pointer whitespace-nowrap">
     Interact (E)
   </button>
 
@@ -1055,13 +1152,13 @@
   </section>
 
   <!-- Situational Door / Outdoor Hub Prompt -->
-  <button id="nearby-house-prompt" type="button" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl flex items-center gap-2 transition active:scale-95 cursor-pointer whitespace-nowrap">
+  <button id="nearby-house-prompt" type="button" class="hidden fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl flex items-center gap-2 transition active:scale-95 cursor-pointer whitespace-nowrap">
     <span id="nearby-house-label">Enter Building</span>
     <span class="px-1.5 py-0.5 rounded bg-slate-950/20 text-[10px] font-black">E</span>
   </button>
 
   <!-- Situational Weapon Controls (Shown ONLY Outdoors on Foot after picking up a Gun inside a House!) -->
-  <div id="combat-action-hud" class="hidden fixed bottom-16 right-4 sm:right-6 z-40 flex flex-col items-end gap-2 select-none">
+  <div id="combat-action-hud" class="hidden fixed bottom-20 right-4 sm:right-6 z-40 flex flex-col items-end gap-2 select-none">
     <button id="weapon-toggle-btn" type="button" class="px-3 py-1.5 rounded-xl hud-surface hover:border-amber-400/60 text-[11px] font-extrabold text-amber-200 shadow-lg cursor-pointer whitespace-nowrap">
       Holster Gun (H)
     </button>
@@ -1072,7 +1169,7 @@
   </div>
 
   <!-- Interactive Open-World Activity HUD (Fishing, Ocean Boat Rush, Forest Treasure Safari, City Stunt Dash) -->
-  <div id="ow-activity-hud" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md hud-surface rounded-2xl px-4 py-3 border border-amber-400/45 shadow-2xl">
+  <div id="ow-activity-hud" class="hidden fixed top-[98px] sm:top-[58px] left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md hud-surface rounded-2xl px-4 py-3 border border-amber-400/45 shadow-2xl">
     <div class="flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div id="ow-act-title" class="text-xs sm:text-sm font-black text-amber-300 truncate">🎣 River Fishing</div>
@@ -1100,12 +1197,12 @@
   </div>
 
   <!-- Situational Outdoor Activity Station Prompt (Shown when standing near Fishing Pier or Activity Zone) -->
-  <button id="ow-activity-prompt" type="button" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl flex items-center gap-2 transition active:scale-95 cursor-pointer whitespace-nowrap border border-sky-200/80">
+  <button id="ow-activity-prompt" type="button" class="hidden fixed bottom-20 sm:bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl flex items-center gap-2 transition active:scale-95 cursor-pointer whitespace-nowrap border border-sky-200/80">
     <span id="ow-prompt-label">🎣 Start River Fishing</span>
   </button>
 
   <!-- Village Games & Interactive Activities Panel -->
-  <section id="games-hub-panel" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30 w-[94vw] max-w-md glass-pill rounded-2xl p-3.5 border-amber-400/40">
+  <section id="games-hub-panel" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-md glass-pill rounded-2xl p-3.5 border-amber-400/40">
     <div class="flex items-center justify-between gap-2 mb-2.5">
       <div>
         <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Village Arcade &amp; Activities</div>
@@ -1215,7 +1312,7 @@
   </section>
 
   <!-- Live 10-Minute Temporary House Builder Modal (No Validation Required) -->
-  <div id="builder-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 flex items-center justify-center p-4">
+  <div id="builder-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
     <div class="glass-pill w-full max-w-md rounded-2xl p-5 border-amber-400/35">
       <div class="flex items-center justify-between gap-2 mb-2">
         <h2 class="text-base font-extrabold text-white flex items-center gap-2">
@@ -1325,15 +1422,15 @@
       {
         name: "sheru-avatar-system",
         urls: [
-          "/assets/js/sheru-avatar-system.js?v=15",
-          "/assets/js/sheru-avatar-system.js?v=15&r=1"
+          "/assets/js/sheru-avatar-system.js?v=16",
+          "/assets/js/sheru-avatar-system.js?v=16&r=1"
         ]
       },
       {
         name: "sheru-vehicle-system",
         urls: [
-          "/assets/js/sheru-vehicle-system.js?v=37",
-          "/assets/js/sheru-vehicle-system.js?v=37&r=1"
+          "/assets/js/sheru-vehicle-system.js?v=39",
+          "/assets/js/sheru-vehicle-system.js?v=39&r=1"
         ]
       },
       {
@@ -1374,8 +1471,8 @@
       {
         name: "sheru-chennai-500km-highway",
         urls: [
-          "/assets/js/sheru-chennai-500km-highway.js?v=6",
-          "/assets/js/sheru-chennai-500km-highway.js?v=6&r=1"
+          "/assets/js/sheru-chennai-500km-highway.js?v=7",
+          "/assets/js/sheru-chennai-500km-highway.js?v=7&r=1"
         ]
       }
     ];
@@ -2154,9 +2251,27 @@
           var envRT = pmremGen.fromScene(envScene, 0.04);
           scene.environment = envRT.texture;
           envSkyGeo.dispose();
+          if (envSphere.material) envSphere.material.dispose();
           envTex.dispose();
           pmremGen.dispose();
         } catch (envErr) {}
+      }
+
+      // Static subtree matrix freezer: skips per-frame 4x4 matrix recomputation on thousands of static world meshes
+      function freezeStaticSubtree(rootObj, dynamicExcludeSet) {
+        if (!rootObj) return;
+        rootObj.updateMatrixWorld(true);
+        function walk(node, insideDynamic) {
+          var isDyn = insideDynamic || (dynamicExcludeSet && dynamicExcludeSet.has(node)) || node.isSkinnedMesh || node.isBone || node.isLight;
+          if (!isDyn) {
+            node.matrixAutoUpdate = false;
+          }
+          var ch = node.children;
+          if (ch && ch.length) {
+            for (var i = 0; i < ch.length; i++) walk(ch[i], isDyn);
+          }
+        }
+        walk(rootObj, false);
       }
 
       // Scene Groups
@@ -4107,14 +4222,13 @@
           busSignTex: createBusSignTexture(),
           plateTex: createLicensePlateTexture(),
           // Real automotive glass: transparent cool-blue tint, low metalness,
-          // subtle reflections, and no opaque depth-writing over the cabin.
+          // clearcoat reflections, and no transmission double-pass overhead.
           glassMat: new THREE.MeshPhysicalMaterial({
             color: 0xb9e7f7,
             roughness: 0.08,
             metalness: 0.02,
             clearcoat: 1.0,
             clearcoatRoughness: 0.04,
-            transmission: 0.32,
             transparent: true,
             opacity: 0.20,
             depthWrite: false,
@@ -9474,6 +9588,7 @@
           secGroup.add(mCarPaint, mCarTrim, mBikePaint, mBikeTrim, secHitbox);
 
           homesGroup.add(secGroup);
+          freezeStaticSubtree(secGroup, null);
           villaSectors.push({
             group: secGroup,
             vehMeshes: [mCarPaint, mCarTrim, mBikePaint, mBikeTrim],
@@ -9673,6 +9788,13 @@
         }
       }
 
+      // Pooled scratch buffers for updateHouseNameplates (eliminates repeated GC churn)
+      var _npCandidatesPool = [];
+      var _npAddedSet = new Set();
+      var _npDesiredMap = new Map();
+      var _npFreeSlotsPool = [];
+      var _npAssignedSet = new Set();
+
       function updateHouseNameplates(forceUpdate) {
         if (!houseNameplateGroup || houseNameplatePool.length === 0) return;
 
@@ -9706,8 +9828,10 @@
         var maxDistSq = maxDist * maxDist;
         var focusX = (typeof freeRoam !== "undefined" && freeRoam.active) ? freeRoam.x : (camX * 0.4 + camState.targetX * 0.6);
         var focusZ = (typeof freeRoam !== "undefined" && freeRoam.active) ? freeRoam.z : (camZ * 0.4 + camState.targetZ * 0.6);
-        var candidates = [];
-        var addedSet = new Set();
+        var candidates = _npCandidatesPool;
+        var addedSet = _npAddedSet;
+        candidates.length = 0;
+        addedSet.clear();
 
         // 1. Always prioritize currently selected villa
         if (selectedVillaIdx >= 0 && selectedVillaIdx < builtVillas.length) {
@@ -9746,13 +9870,16 @@
 
         candidates.sort(function (a, b) { return a.priority - b.priority; });
         var limit = Math.min(candidates.length, houseNameplatePool.length);
-        var desiredMap = new Map();
+        var desiredMap = _npDesiredMap;
+        desiredMap.clear();
         for (var ci = 0; ci < limit; ci++) {
           desiredMap.set(candidates[ci].idx, candidates[ci]);
         }
 
-        var freeSlots = [];
-        var assignedIndices = new Set();
+        var freeSlots = _npFreeSlotsPool;
+        var assignedIndices = _npAssignedSet;
+        freeSlots.length = 0;
+        assignedIndices.clear();
         for (var p = 0; p < houseNameplatePool.length; p++) {
           var slot = houseNameplatePool[p];
           if (slot.villaIdx >= 0 && desiredMap.has(slot.villaIdx)) {
@@ -10314,7 +10441,13 @@
           }
         }
 
+        if (window.sheruUiManager && typeof window.sheruUiManager.closeAll === "function") {
+          window.sheruUiManager.closeAll("inspector");
+        }
         card.classList.remove("hidden");
+        if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+          window.sheruUiManager.sync();
+        }
         updateHouseNameplates(true);
       }
 
@@ -10425,6 +10558,7 @@
             cRow.addEventListener("click", function () {
               focusConstructionZone();
               document.getElementById("search-drawer").classList.add("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") window.sheruUiManager.sync();
             });
             listEl.appendChild(cRow);
           }
@@ -10447,6 +10581,7 @@
             row.addEventListener("click", function () {
               selectVillaByIndex(item.idx, true);
               document.getElementById("search-drawer").classList.add("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") window.sheruUiManager.sync();
             });
             listEl.appendChild(row);
           })(slice[j]);
@@ -12281,30 +12416,60 @@
         );
 
         if (isInsideVehCam) {
-          // True Real-Bus First-Person Driver Cockpit Camera (3D Steering Wheel, Center HORN, Gauges, Gear Lever, Switches, Fan & Clear Road!)
+          // True Real-Bus First-Person Driver Cockpit Camera (Unobstructed Seat Eye Position: Clear Steering Wheel, Live Gauges, Live GPS, Clickable Switches & Wide Highway View!)
           var rY = freeRoam.rotY || 0;
           var cosR = Math.cos(rY);
           var sinR = Math.sin(rY);
           var vSpecEye = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
-          var lx = freeRoam.mode === "bus" ? -0.46 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeX : -0.38) : 0);
-          var ly = freeRoam.mode === "bus" ? 2.16 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeY : 1.24) : 1.34);
-          var lz = freeRoam.mode === "bus" ? 3.04 : (freeRoam.mode === "car" ? (vSpecEye ? vSpecEye.eyeZ : 0.14) : -0.08);
+          var isSheruFlagshipCam = (freeRoam.mode === "bus" && (freeRoam.busStyle === "sheru_travels" || freeRoam.busStyle === "dj_mass_coach"));
+          var shCamZOff = isSheruFlagshipCam ? 0.68 : 0.0;
+          var busSeatMode = freeRoam.mode === "bus" ? (freeRoam.cabinLookMode || 0) : 0;
+          var carEyeX = vSpecEye ? vSpecEye.eyeX : -0.44;
+          var carEyeY = vSpecEye ? vSpecEye.eyeY : 1.36;
+          var carEyeZ = vSpecEye ? vSpecEye.eyeZ : 0.14;
+          var carBackSide = Boolean(freeRoam.mode === "car" && freeRoam.cabinLookBack);
+          var carSideSign = carEyeX < 0 ? 1 : -1;
+          var targetLx = freeRoam.mode === "bus"
+            ? (busSeatMode === 1 ? 0.22 : (busSeatMode === 2 ? 0.0 : -0.46))
+            : (freeRoam.mode === "car" ? (carBackSide ? (carEyeX + carSideSign * 0.44) : carEyeX) : 0);
+          var targetLy = freeRoam.mode === "bus"
+            ? (busSeatMode === 1
+              ? (isSheruFlagshipCam ? 2.38 : 2.34)
+              : (busSeatMode === 2 ? (isSheruFlagshipCam ? 2.32 : 2.26) : (isSheruFlagshipCam ? 2.26 : 2.22)))
+            : (freeRoam.mode === "car" ? (carBackSide ? (carEyeY + 0.09) : carEyeY) : 1.34);
+          var targetLz = freeRoam.mode === "bus"
+            ? ((busSeatMode === 1 ? 2.18 : (busSeatMode === 2 ? 2.48 : 3.26)) + shCamZOff)
+            : (freeRoam.mode === "car" ? (carBackSide ? (carEyeZ - 0.66) : carEyeZ) : -0.08);
+          if (typeof freeRoam.cockpitCamLx !== "number") {
+            freeRoam.cockpitCamLx = targetLx;
+            freeRoam.cockpitCamLy = targetLy;
+            freeRoam.cockpitCamLz = targetLz;
+          } else {
+            freeRoam.cockpitCamLx += (targetLx - freeRoam.cockpitCamLx) * 0.22;
+            freeRoam.cockpitCamLy += (targetLy - freeRoam.cockpitCamLy) * 0.22;
+            freeRoam.cockpitCamLz += (targetLz - freeRoam.cockpitCamLz) * 0.22;
+          }
+          var lx = freeRoam.cockpitCamLx;
+          var ly = freeRoam.cockpitCamLy;
+          var lz = freeRoam.cockpitCamLz;
           var eyeX = freeRoam.x + lx * cosR + lz * sinR;
           var eyeY = freeRoam.y + ly;
           var eyeZ = freeRoam.z - lx * sinR + lz * cosR;
 
           var lookYaw = rY + (freeRoam.cockpitYawOffset || 0);
-          var defaultPitch = freeRoam.mode === "bus" ? -0.135 : -0.06;
+          var defaultPitch = freeRoam.mode === "bus" ? (busSeatMode === 1 ? -0.115 : -0.105) : (carBackSide ? -0.09 : -0.06);
           var lookPitch = (typeof freeRoam.cockpitPitchOffset === "number") ? freeRoam.cockpitPitchOffset : defaultPitch;
           var lookDist = 18.0;
           var ldx = Math.sin(lookYaw) * Math.cos(lookPitch) * lookDist;
           var ldy = Math.sin(lookPitch) * lookDist;
           var ldz = Math.cos(lookYaw) * Math.cos(lookPitch) * lookDist;
 
-          var wantFov = freeRoam.mode === "bus" ? 74 : 64;
+          var wantFov = freeRoam.mode === "bus"
+            ? (busSeatMode === 1 ? 80 : (busSeatMode === 2 ? 76 : 72))
+            : (carBackSide ? 76 : 66);
           var projDirty = false;
           if (Math.abs(camera.fov - wantFov) > 0.25) { camera.fov = wantFov; projDirty = true; }
-          if (Math.abs(camera.near - 0.07) > 0.01) { camera.near = 0.07; projDirty = true; }
+          if (Math.abs(camera.near - 0.06) > 0.01) { camera.near = 0.06; projDirty = true; }
           if (projDirty) camera.updateProjectionMatrix();
           camera.position.set(eyeX, eyeY, eyeZ);
           camera.lookAt(eyeX + ldx, eyeY + ldy, eyeZ + ldz);
@@ -12471,6 +12636,7 @@
         if (drawerUploadBtn) {
           drawerUploadBtn.addEventListener("click", function () {
             document.getElementById("search-drawer").classList.add("hidden");
+            if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") window.sheruUiManager.sync();
             openFollowersUploadAction();
           });
         }
@@ -12486,16 +12652,106 @@
           });
         }
 
-        // Compact Top-Right Menu Popover (keeps viewport clean and situation-aware)
+        // =========================================================================
+        // UNIFIED CROSS-FRAME OVERLAY & POPUP MANAGER (Only 1 popup open at a time!)
+        // =========================================================================
         var hudMenuBtn = document.getElementById("hud-menu-toggle-btn");
         var hudMenuPop = document.getElementById("hud-menu-popover");
+        var searchDrawer = document.getElementById("search-drawer");
+        var toggleSearchBtn = document.getElementById("toggle-search-btn");
+        var gamesHubPanelEl = document.getElementById("games-hub-panel");
+        var builderModalEl = document.getElementById("builder-modal");
+        var inspectorCardEl = document.getElementById("inspector-card");
+
+        function isOverlayVisible(id) {
+          var el = document.getElementById(id);
+          return Boolean(el && !el.classList.contains("hidden"));
+        }
+
+        function syncOverlayHudClasses() {
+          var hasFocusModal =
+            isOverlayVisible("vehicle-garage-modal") ||
+            isOverlayVisible("racing-league-modal") ||
+            isOverlayVisible("race-results-modal") ||
+            isOverlayVisible("builder-modal");
+          var hasDrawer =
+            isOverlayVisible("search-drawer") ||
+            isOverlayVisible("games-hub-panel");
+          var hasMenu = isOverlayVisible("hud-menu-popover");
+
+          document.body.classList.toggle("sheru-modal-open", hasFocusModal);
+          document.body.classList.toggle("sheru-drawer-open", !hasFocusModal && hasDrawer);
+
+          try {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage(
+                { type: "SHERU_OVERLAY_UI_STATE", overlayOpen: Boolean(hasFocusModal || hasDrawer || hasMenu) },
+                window.location.origin
+              );
+            }
+          } catch (e) {}
+        }
+
+        function closeAllOverlays(exceptKey, opts) {
+          var skip = exceptKey || "";
+          if (skip !== "menu" && hudMenuPop) hudMenuPop.classList.add("hidden");
+          if (skip !== "search" && searchDrawer) searchDrawer.classList.add("hidden");
+          if (skip !== "games" && gamesHubPanelEl) gamesHubPanelEl.classList.add("hidden");
+          if (skip !== "builder" && builderModalEl) builderModalEl.classList.add("hidden");
+          if (skip !== "racing") {
+            var rModal = document.getElementById("racing-league-modal");
+            if (rModal) rModal.classList.add("hidden");
+          }
+          if (skip !== "race_results") {
+            var resModal = document.getElementById("race-results-modal");
+            if (resModal) resModal.classList.add("hidden");
+          }
+          if (skip !== "inspector" && inspectorCardEl && !inspectorCardEl.classList.contains("hidden")) {
+            inspectorCardEl.classList.add("hidden");
+            selectedVillaIdx = -1;
+            if (selectionHighlightGroup) selectionHighlightGroup.visible = false;
+            updateHouseNameplates(true);
+          }
+          if (skip !== "garage" && isOverlayVisible("vehicle-garage-modal")) {
+            if (typeof window.closeSheruGarageOverlay === "function") {
+              window.closeSheruGarageOverlay(false);
+            } else {
+              var gModal = document.getElementById("vehicle-garage-modal");
+              if (gModal) gModal.classList.add("hidden");
+            }
+          }
+
+          if (skip && (!opts || !opts.fromParent)) {
+            try {
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: "SHERU_IFRAME_OVERLAY_OPENED", overlay: skip }, window.location.origin);
+              }
+            } catch (e) {}
+          }
+          syncOverlayHudClasses();
+        }
+
+        window.sheruUiManager = {
+          closeAll: closeAllOverlays,
+          sync: syncOverlayHudClasses
+        };
+
         function closeHudMenu() {
           if (hudMenuPop) hudMenuPop.classList.add("hidden");
+          syncOverlayHudClasses();
         }
+
         if (hudMenuBtn && hudMenuPop) {
           hudMenuBtn.addEventListener("click", function (ev) {
             ev.stopPropagation();
-            hudMenuPop.classList.toggle("hidden");
+            var willOpen = hudMenuPop.classList.contains("hidden");
+            if (willOpen) {
+              closeAllOverlays("menu");
+              hudMenuPop.classList.remove("hidden");
+            } else {
+              hudMenuPop.classList.add("hidden");
+            }
+            syncOverlayHudClasses();
           });
           hudMenuPop.addEventListener("click", function (ev) {
             var targetBtn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
@@ -12503,12 +12759,49 @@
               closeHudMenu();
             }
           });
-          document.addEventListener("click", function (ev) {
-            if (!hudMenuPop.classList.contains("hidden") && !hudMenuPop.contains(ev.target) && ev.target !== hudMenuBtn) {
-              closeHudMenu();
-            }
-          });
         }
+
+        // Click-outside dismissal for Menu Popover, Places Search Drawer & Games Hub Panel
+        document.addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (hudMenuPop && !hudMenuPop.classList.contains("hidden") && !hudMenuPop.contains(t) && (!hudMenuBtn || !hudMenuBtn.contains(t))) {
+            closeHudMenu();
+          }
+          if (searchDrawer && !searchDrawer.classList.contains("hidden") && !searchDrawer.contains(t) && (!toggleSearchBtn || !toggleSearchBtn.contains(t))) {
+            searchDrawer.classList.add("hidden");
+            syncOverlayHudClasses();
+          }
+          var gamesTrigger = document.getElementById("btn-village-games");
+          var buildGamesTrigger = document.getElementById("build-play-games-btn");
+          if (
+            gamesHubPanelEl &&
+            !gamesHubPanelEl.classList.contains("hidden") &&
+            !gamesHubPanelEl.contains(t) &&
+            (!gamesTrigger || !gamesTrigger.contains(t)) &&
+            (!buildGamesTrigger || !buildGamesTrigger.contains(t))
+          ) {
+            gamesHubPanelEl.classList.add("hidden");
+            syncOverlayHudClasses();
+          }
+        });
+
+        // Global Escape key cleanly closes ANY open modal, drawer, menu, or inspector card
+        window.addEventListener("keydown", function (ev) {
+          if (ev.key !== "Escape") return;
+          if (
+            isOverlayVisible("vehicle-garage-modal") ||
+            isOverlayVisible("racing-league-modal") ||
+            isOverlayVisible("race-results-modal") ||
+            isOverlayVisible("builder-modal") ||
+            isOverlayVisible("search-drawer") ||
+            isOverlayVisible("games-hub-panel") ||
+            isOverlayVisible("hud-menu-popover") ||
+            isOverlayVisible("inspector-card")
+          ) {
+            ev.preventDefault();
+            closeAllOverlays("");
+          }
+        });
 
         // Pan / Rotate mode toggle (only shown in Drone View)
         var modeBtn = document.getElementById("mode-toggle-btn");
@@ -12528,17 +12821,24 @@
         }
 
         // Places & Search drawer toggles
-        var searchDrawer = document.getElementById("search-drawer");
         var searchDebounceTimer = null;
-        document.getElementById("toggle-search-btn").addEventListener("click", function () {
-          closeHudMenu();
-          searchDrawer.classList.toggle("hidden");
-          if (!searchDrawer.classList.contains("hidden")) {
-            renderDirectoryList(document.getElementById("directory-search-input").value);
-          }
-        });
+        if (toggleSearchBtn && searchDrawer) {
+          toggleSearchBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            var willOpen = searchDrawer.classList.contains("hidden");
+            if (willOpen) {
+              closeAllOverlays("search");
+              searchDrawer.classList.remove("hidden");
+              renderDirectoryList(document.getElementById("directory-search-input").value);
+            } else {
+              searchDrawer.classList.add("hidden");
+            }
+            syncOverlayHudClasses();
+          });
+        }
         document.getElementById("close-search-btn").addEventListener("click", function () {
-          searchDrawer.classList.add("hidden");
+          if (searchDrawer) searchDrawer.classList.add("hidden");
+          syncOverlayHudClasses();
         });
         document.getElementById("directory-search-input").addEventListener("input", function (ev) {
           var qVal = ev.target.value;
@@ -12561,6 +12861,7 @@
           jumpBtns[j].addEventListener("click", function () {
             var id = this.getAttribute("data-landmark");
             searchDrawer.classList.add("hidden");
+            syncOverlayHudClasses();
             if (id === "sherubhai") {
               if (sheruPalaceSim) {
                 if (sheruPalaceSim.phaseTime > 15.2 && sheruPalaceSim.phaseTime < 18.2) {
@@ -12628,6 +12929,7 @@
           selectedVillaIdx = -1;
           if (selectionHighlightGroup) selectionHighlightGroup.visible = false;
           updateHouseNameplates(true);
+          syncOverlayHudClasses();
         });
         document.getElementById("close-banner-btn").addEventListener("click", function () {
           document.getElementById("status-banner").classList.add("hidden");
@@ -12915,6 +13217,7 @@
           instJumpBtns[ij].addEventListener("click", function () {
             var instId = this.getAttribute("data-institution");
             if (searchDrawer) searchDrawer.classList.add("hidden");
+            syncOverlayHudClasses();
             var inst = (typeof cityInstitutions !== "undefined") ? cityInstitutions.find(function (c) { return c.id === instId; }) : null;
             if (inst) {
               teleportPlayerOrCamera(inst.doorX, inst.doorZ, inst.title, true);
@@ -12944,10 +13247,13 @@
         });
         var buildPlayGamesBtn = document.getElementById("build-play-games-btn");
         if (buildPlayGamesBtn) {
-          buildPlayGamesBtn.addEventListener("click", function () {
+          buildPlayGamesBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            closeAllOverlays("games");
             refreshGamesHubBestLabels();
             var hub = document.getElementById("games-hub-panel");
             if (hub) hub.classList.remove("hidden");
+            syncOverlayHudClasses();
           });
         }
 
@@ -12957,27 +13263,42 @@
         refreshGamesHubBestLabels();
 
         if (villageGamesBtn && gamesHubPanel) {
-          villageGamesBtn.addEventListener("click", function () {
+          villageGamesBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
             if (cityTourActive) stopCityTour();
-            refreshGamesHubBestLabels();
-            gamesHubPanel.classList.toggle("hidden");
+            var willOpen = gamesHubPanel.classList.contains("hidden");
+            if (willOpen) {
+              closeAllOverlays("games");
+              refreshGamesHubBestLabels();
+              gamesHubPanel.classList.remove("hidden");
+            } else {
+              gamesHubPanel.classList.add("hidden");
+            }
+            syncOverlayHudClasses();
           });
         }
         var closeGamesHubBtn = document.getElementById("close-games-hub-btn");
         if (closeGamesHubBtn && gamesHubPanel) {
           closeGamesHubBtn.addEventListener("click", function () {
             gamesHubPanel.classList.add("hidden");
+            syncOverlayHudClasses();
           });
         }
-        document.getElementById("start-cricket-game-btn").addEventListener("click", startCricketSuperOver);
-        document.getElementById("start-coin-hunt-btn").addEventListener("click", startCoinHuntGame);
+        document.getElementById("start-cricket-game-btn").addEventListener("click", function () {
+          closeAllOverlays("");
+          startCricketSuperOver();
+        });
+        document.getElementById("start-coin-hunt-btn").addEventListener("click", function () {
+          closeAllOverlays("");
+          startCoinHuntGame();
+        });
 
         document.getElementById("act-cheer-crew-btn").addEventListener("click", function () {
-          if (gamesHubPanel) gamesHubPanel.classList.add("hidden");
+          closeAllOverlays("");
           cheerActiveConstructionCrew(true);
         });
         document.getElementById("act-salute-sheru-btn").addEventListener("click", function () {
-          if (gamesHubPanel) gamesHubPanel.classList.add("hidden");
+          closeAllOverlays("");
           if (sheruPalaceSim) {
             if (sheruPalaceSim.phaseTime > 15.2 && sheruPalaceSim.phaseTime < 18.2) {
               sheruPalaceSim.phaseTime = 18.25;
@@ -12991,7 +13312,7 @@
           showStatusBanner("👑 <strong>Sheru Bhai &amp; his 6 Armed Bodyguards</strong> salute you!");
         });
         document.getElementById("act-tea-kadai-btn").addEventListener("click", function () {
-          if (gamesHubPanel) gamesHubPanel.classList.add("hidden");
+          closeAllOverlays("");
           var lm = landmarks.find(function (l) { return l.id === "tea"; });
           if (lm) {
             highlightPlot(lm.x, lm.z, 1.6);
@@ -13000,7 +13321,7 @@
           }
         });
         document.getElementById("act-kids-park-btn").addEventListener("click", function () {
-          if (gamesHubPanel) gamesHubPanel.classList.add("hidden");
+          closeAllOverlays("");
           highlightPlot(0, 128, 1.8);
           focusCameraOn(0, 128, 48, 0.36, 1.06, 2.5);
           showStatusBanner("⚽ Visiting <strong>Kids Play Avenue</strong> — tap the kids to make them cheer!");
@@ -13046,27 +13367,30 @@
 
         function openBuilderModal(prefillHandle) {
           if (!BUILD_FEATURE_ENABLED) return;
+          closeAllOverlays("builder");
           showBuilderError("");
           idInput.value = prefillHandle ? String(prefillHandle) : "";
           builderModal.classList.remove("hidden");
+          syncOverlayHudClasses();
           setTimeout(function () {
             if (idInput) idInput.focus();
           }, 40);
+        }
+
+        function closeBuilderModal() {
+          if (builderModal) builderModal.classList.add("hidden");
+          syncOverlayHudClasses();
         }
 
         document.getElementById("open-builder-btn").addEventListener("click", function () {
           if (!BUILD_FEATURE_ENABLED) return;
           openBuilderModal("");
         });
-        document.getElementById("close-builder-btn").addEventListener("click", function () {
-          builderModal.classList.add("hidden");
-        });
-        document.getElementById("cancel-builder-btn").addEventListener("click", function () {
-          builderModal.classList.add("hidden");
-        });
+        document.getElementById("close-builder-btn").addEventListener("click", closeBuilderModal);
+        document.getElementById("cancel-builder-btn").addEventListener("click", closeBuilderModal);
         builderModal.addEventListener("click", function (ev) {
           if (ev.target === builderModal) {
-            builderModal.classList.add("hidden");
+            closeBuilderModal();
           }
         });
 
@@ -13074,7 +13398,7 @@
           ev.preventDefault();
           if (startTemporaryHouseBuild(idInput.value)) {
             idInput.value = "";
-            builderModal.classList.add("hidden");
+            closeBuilderModal();
           }
         });
 
@@ -13099,6 +13423,27 @@
           pointerVec.x = ((clientX - rect.left) / rect.width) * 2 - 1;
           pointerVec.y = -((clientY - rect.top) / rect.height) * 2 + 1;
           raycaster.setFromCamera(pointerVec, camera);
+
+          // 1b. Interactive 3D Bus Driver Cabin Tap/Click Controls (Horn Pad, Ignition Key, Rocker Switches, Handbrake, Hazard, Indicator Stalk!)
+          if (
+            typeof freeRoam !== "undefined" && freeRoam && freeRoam.active && !houseInterior.active &&
+            freeRoam.mode === "bus" &&
+            (freeRoam.driveCamView === "inside" || (freeRoam.garageShowcase && freeRoam.garagePreviewInside)) &&
+            freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.busCockpit &&
+            Array.isArray(freeRoam.busMesh.userData.busCockpit.interactiveParts) &&
+            freeRoam.busMesh.userData.busCockpit.interactiveParts.length > 0
+          ) {
+            var ckHits = raycaster.intersectObjects(freeRoam.busMesh.userData.busCockpit.interactiveParts, false);
+            if (ckHits && ckHits.length > 0) {
+              for (var ki = 0; ki < ckHits.length; ki++) {
+                var act = ckHits[ki].object && ckHits[ki].object.userData ? ckHits[ki].object.userData.cockpitAction : "";
+                if (act && typeof window.triggerBusCockpitAction === "function") {
+                  window.triggerBusCockpitAction(act);
+                  return;
+                }
+              }
+            }
+          }
 
           // 2. Golden Coin Hunt 3D tap collection
           if (coinHunt.active && coinHunt.hitboxes.length > 0) {
@@ -13989,13 +14334,20 @@
         if (name === "hw500_sea" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(8.4, "KM 9 · Mahabalipuram Shore Temple & ECR Sea");
         if (name === "hw500_forest" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(14.0, "KM 14 · Vandalur Rainforest & S-Bends");
         if (name === "hw500_tunnel" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(19.3, "KM 19 · Eastern Ghats Mountain Rock Tunnel");
+        if (name === "hw500_yercaud" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(66.2, "KM 67 · Yercaud Shevaroy Hills & Emerald Lake");
         if (name === "hw500_gingee" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(84.4, "KM 85 · Gingee Granite Hill Fort");
+        if (name === "hw500_hogenakkal" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(104.2, "KM 105 · Hogenakkal Falls & Coracle Gorge");
+        if (name === "hw500_ooty" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(136.2, "KM 137 · Ooty Nilgiris, Toy Train & Boat Lake");
         if (name === "hw500_thanjavur" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(170.3, "KM 171 · Thanjavur Brihadeeswarar Big Temple");
         if (name === "hw500_kallanai" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(188.3, "KM 189 · Trichy Rockfort & Kallanai Dam");
         if (name === "hw500_velankanni" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(200.3, "KM 201 · Velankanni Coastal Basilica");
         if (name === "hw500_waterfall" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(232.3, "KM 233 · Sirumalai Ghat Waterfalls");
+        if (name === "hw500_kodaikanal" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(242.2, "KM 243 · Kodaikanal Pillar Rocks & Star Lake");
         if (name === "hw500_sheruhq" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(266.2, "KM 267 · Sheru Bhai Central Tamil Nadu HQ");
+        if (name === "hw500_madurai" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(276.2, "KM 277 · Madurai Meenakshi Amman Temple");
+        if (name === "hw500_valparai" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(306.2, "KM 307 · Valparai 40 Hairpin Tea Hills & Aliyar");
         if (name === "hw500_seabridge" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(326.5, "KM 326 · Pamban Open-Sea Bridge");
+        if (name === "hw500_rameswaram" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(346.2, "KM 347 · Rameswaram Temple & Dhanushkodi Pier");
         if (name === "hw500_courtallam" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(386.3, "KM 387 · Courtallam Western Ghats Waterfalls");
         if (name === "hw500_finish" && window.sheruChennaiHighway) return window.sheruChennaiHighway.getAnchorForKm(496.2, "KM 500 · Kanyakumari Vivekananda Rock & Statue");
         if (name === "tn_chennai") return { x: 1185, z: NH44_Z + 9, rotY: Math.PI / 2, label: "🚌 Chennai Koyambedu CMBT & CMRL Metro" };
@@ -15621,7 +15973,7 @@
         }
 
         // ---------------------------------------------------------------------
-        // BIOME 4: CLEAN GREEN COUNTRYSIDE PAST NH-44 (Removed unnecessary hollow gold end monument & pyramid cones)
+        // BIOME 4: SCULPTED NILGIRI-STYLE MOUNTAIN VALLEY & GREEN COUNTRYSIDE PAST NH-44
         // ---------------------------------------------------------------------
         var farmGoldMat = new THREE.MeshStandardMaterial({ color: 0x3f8f4e, roughness: 0.92, metalness: 0.01 });
         var farm1 = new THREE.Mesh(new THREE.BoxGeometry(110, 0.35, 72), farmGoldMat);
@@ -15643,6 +15995,105 @@
           owWindmillBlades.add(holder);
         }
         openWorldGroup.add(wmTower, owWindmillBlades);
+
+        // Realistic Multi-Peak Ridged 3D Mountain Range Backdrop (Nilgiri / Western Ghats silhouette!)
+        (function buildNorthMountainRange() {
+          var mW = 920, mD = 320, segX = 46, segZ = 22;
+          var mGeo = new THREE.PlaneGeometry(mW, mD, segX, segZ);
+          mGeo.rotateX(-Math.PI / 2);
+          var pos = mGeo.attributes.position;
+          var cols = new Float32Array(pos.count * 3);
+          function ridgeH(lx, lz) {
+            // Smooth edge taper so massif rises organically from the valley floor at z = +mD/2
+            var edgeX = Math.max(0, 1 - Math.pow(Math.abs(lx) / (mW * 0.5), 2.4));
+            var nz = (mD * 0.5 - lz) / mD; // 0 at south valley front -> 1 at north deep range
+            var frontRamp = Math.max(0, Math.min(1, nz * 1.45));
+            frontRamp = frontRamp * frontRamp * (3 - 2 * frontRamp);
+            var backTaper = Math.max(0, Math.min(1, (1 - nz) * 4.5));
+            var mask = edgeX * frontRamp * backTaper;
+            // Multi-octave ridged fBM peaks + tea-estate contour waves
+            var r1 = 1 - Math.abs(Math.sin(lx * 0.0085 + 0.5) * Math.cos(lz * 0.011 - 0.3));
+            var r2 = 1 - Math.abs(Math.sin(lx * 0.019 - lz * 0.016 + 1.4));
+            var r3 = 0.5 + 0.5 * Math.sin(lx * 0.042 + lz * 0.037);
+            var peaks = (r1 * r1 * 68 + r2 * r2 * 34 + r3 * 12) * (0.55 + 0.55 * Math.sin(lx * 0.005 + 1.2) * Math.sin(lx * 0.005 + 1.2));
+            return Math.max(-0.5, peaks * mask - 0.35);
+          }
+          for (var vi = 0; vi < pos.count; vi++) {
+            var vx = pos.getX(vi);
+            var vz = pos.getZ(vi);
+            pos.setY(vi, ridgeH(vx, vz));
+          }
+          mGeo.computeVertexNormals();
+          var norm = mGeo.attributes.normal;
+          for (var ci = 0; ci < pos.count; ci++) {
+            var hy = pos.getY(ci);
+            var ny = norm.getY(ci);
+            var slope = Math.max(0, 1 - ny);
+            var vx2 = pos.getX(ci), vz2 = pos.getZ(ci);
+            var teaBand = 0.5 + 0.5 * Math.sin(hy * 0.42 + vx2 * 0.018);
+            // Lush terraced tea & shola emerald base
+            var r = 0.19 + teaBand * 0.10;
+            var g = 0.47 + teaBand * 0.14;
+            var b = 0.19 + teaBand * 0.04;
+            // Weathered dark Western Ghats granite on steep cliff faces
+            var rockMix = Math.max(0, Math.min(1, (slope - 0.24) / 0.36));
+            r = r * (1 - rockMix) + 0.39 * rockMix;
+            g = g * (1 - rockMix) + 0.37 * rockMix;
+            b = b * (1 - rockMix) + 0.34 * rockMix;
+            // Atmospheric Nilgiri blue-green mountain mist on tall ridges
+            var mistMix = Math.max(0, Math.min(0.62, (hy - 36) / 85));
+            r = r * (1 - mistMix) + 0.35 * mistMix;
+            g = g * (1 - mistMix) + 0.51 * mistMix;
+            b = b * (1 - mistMix) + 0.58 * mistMix;
+            cols[ci * 3] = r;
+            cols[ci * 3 + 1] = g;
+            cols[ci * 3 + 2] = b;
+          }
+          mGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+          var mMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0.01 });
+          var mMesh = new THREE.Mesh(mGeo, mMat);
+          var rangeCenterZ = -(e + 465);
+          mMesh.position.set(0, 0, rangeCenterZ);
+          mMesh.receiveShadow = true;
+          openWorldGroup.add(mMesh);
+
+          // GPU-instanced tall Pine / Eucalyptus conifers dotting the mountain foothills
+          var pineCount = 72;
+          var pTrunkG = new THREE.CylinderGeometry(0.24, 0.42, 4.5, 5);
+          var pCrownG = new THREE.ConeGeometry(2.9, 10.5, 7);
+          var pTrunkM = new THREE.MeshStandardMaterial({ color: 0x4b3621, roughness: 0.94 });
+          var pCrownM = new THREE.MeshStandardMaterial({ color: 0x1e4d32, roughness: 0.88 });
+          var pTrunks = new THREE.InstancedMesh(pTrunkG, pTrunkM, pineCount);
+          var pCrowns = new THREE.InstancedMesh(pCrownG, pCrownM, pineCount);
+          var pd = new THREE.Object3D();
+          for (var pi = 0; pi < pineCount; pi++) {
+            var px = ((pi * 137.5) % 680) - 340;
+            var pzLocal = 75 + ((pi * 53.7) % 72);
+            var py = Math.max(0.2, ridgeH(px, pzLocal));
+            var sc = 0.85 + ((pi * 29) % 10) * 0.08;
+            pd.position.set(px, py + 2.2 * sc, rangeCenterZ + pzLocal);
+            pd.scale.set(sc, sc, sc);
+            pd.rotation.set(0, pi * 0.9, 0);
+            pd.updateMatrix();
+            pTrunks.setMatrixAt(pi, pd.matrix);
+            pd.position.y = py + 8.6 * sc;
+            pd.updateMatrix();
+            pCrowns.setMatrixAt(pi, pd.matrix);
+          }
+          pTrunks.instanceMatrix.needsUpdate = true;
+          pCrowns.instanceMatrix.needsUpdate = true;
+          openWorldGroup.add(pTrunks, pCrowns);
+
+          // Soft drifting translucent mountain mist clouds hugging the mid-elevation ridges
+          var vMistMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.28, depthWrite: false });
+          var vMistG = new THREE.DodecahedronGeometry(14, 1);
+          for (var mi = 0; mi < 6; mi++) {
+            var mCloud = new THREE.Mesh(vMistG, vMistMat);
+            mCloud.scale.set(2.4, 0.42, 1.5);
+            mCloud.position.set(-240 + mi * 96, 32 + (mi % 3) * 14, rangeCenterZ + 18 - (mi % 2) * 35);
+            openWorldGroup.add(mCloud);
+          }
+        })();
 
         scene.add(openWorldGroup);
       }
@@ -15670,8 +16121,8 @@
         chatBubbleUntil: 0,
         carMesh: null,
         carStyle: "mpv",
-        busStyle: "volvo_private",
-        busColorHex: 0xdc1420,
+        busStyle: "sheru_travels",
+        busColorHex: 0x090c12,
         bikeMesh: null,
         cycleMesh: null,
         boatMesh: null,
@@ -15708,8 +16159,8 @@
         cabinLookMode: 0, // 0: Pilot Road, 1: Co-Pilot Cabin, 2: Passenger Aisle
         cockpitYawOffset: 0,
         cockpitYawTarget: 0,
-        cockpitPitchOffset: -0.135,
-        cockpitPitchTarget: -0.135,
+        cockpitPitchOffset: -0.105,
+        cockpitPitchTarget: -0.105,
         cockpitVelYaw: 0,
         cockpitVelPitch: 0,
         cockpitDragging: false,
@@ -17183,14 +17634,13 @@
         var carbonMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.38, metalness: 0.45 });
         var brakeRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.28, metalness: 0.55 });
         var leatherMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.72, metalness: 0.08 });
-        // Light blue transparent automotive glazing with visible cabin and reflections.
+        // Light blue transparent automotive glazing with visible cabin and clearcoat reflections (no double-pass transmission).
         var glassMat = new THREE.MeshPhysicalMaterial({
           color: 0xb9e7f7,
           roughness: 0.08,
           metalness: 0.04,
           clearcoat: 1.0,
           clearcoatRoughness: 0.04,
-          transmission: 0.28,
           transparent: true,
           opacity: 0.24,
           depthWrite: false,
@@ -17668,13 +18118,26 @@
           if (playerRiderRoot.parent !== freeRoam.root) {
             freeRoam.root.add(playerRiderRoot);
           }
-          // Show rigged 3D human driver in Outside View; hide in Driver Inside View, Garage Inside Preview, AND First-Person Walk Inside Bus!
+          // Show rigged 3D human driver in Outside View AND in Driver-Backside Cabin Side / Aisle Views!
+          // Only hide avatar in pure eye-level first-person view (Bus Pilot mode 0, Car Driver eye view, Bike first-person), Garage Inside Preview, or First-Person Bus Walk.
+          var isPureEyeLevelInside = Boolean(
+            isDrivingMode &&
+            freeRoam.driveCamView === "inside" &&
+            (
+              m === "bike" ||
+              (m === "bus" && (freeRoam.cabinLookMode || 0) === 0) ||
+              (m === "car" && !freeRoam.cabinLookBack)
+            )
+          );
           var hideForFirstPerson = Boolean(
-            (isDrivingMode && freeRoam.driveCamView === "inside" && (m === "bus" || m === "car" || m === "bike")) ||
+            isPureEyeLevelInside ||
             isGarageInside ||
             isBusInteriorWalkNow
           );
           playerRiderRoot.visible = !hideForFirstPerson;
+          if (freeRoam.avatarObj.nameTagSprite) {
+            freeRoam.avatarObj.nameTagSprite.visible = !(isDrivingMode && freeRoam.driveCamView === "inside");
+          }
         }
         var speedBadge = document.getElementById("roam-speed-badge");
         if (speedBadge) {
@@ -17686,11 +18149,15 @@
               var vSpecLabel = (m === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs)
                 ? freeRoam.carMesh.userData.vehicleSpecs.name
                 : (m === "bus"
-                  ? (freeRoam.busStyle === "volvo_private"
-                    ? "Private Volvo"
-                    : (freeRoam.busStyle === "tnstc_blue_covai"
-                      ? "TNSTC 32 Kovai"
-                      : (freeRoam.busStyle === "tnstc_yellow_local" ? "TNSTC 188 ECR" : "SETC Volvo")))
+                  ? (freeRoam.busStyle === "dj_mass_coach"
+                    ? "Kerala Mass DJ"
+                    : (freeRoam.busStyle === "sheru_travels"
+                      ? "Sheru Travels"
+                      : (freeRoam.busStyle === "volvo_private"
+                        ? "Private Volvo"
+                        : (freeRoam.busStyle === "tnstc_blue_covai"
+                          ? "TNSTC 32 Kovai"
+                          : (freeRoam.busStyle === "tnstc_yellow_local" ? "TNSTC 152 ECR" : "SETC Volvo")))))
                   : (m === "bike" ? "Sport Bike" : "MPV"));
               actNameEl.textContent = vSpecLabel;
             }
@@ -17708,8 +18175,8 @@
               if (showCab) {
                 var cMode = freeRoam.cabinLookMode || 0;
                 cabBtn.textContent = m === "car"
-                  ? (freeRoam.cabinLookBack ? "Road" : "Cabin")
-                  : (cMode === 0 ? "Co-Pilot" : (cMode === 1 ? "Aisle" : "Pilot"));
+                  ? (freeRoam.cabinLookBack ? "Driver" : "Cabin Side")
+                  : (cMode === 0 ? "Cabin Side" : (cMode === 1 ? "Aisle" : "Pilot"));
                 cabBtn.className = "px-2.5 py-1.5 rounded-lg border text-[11px] font-extrabold active:scale-95 transition cursor-pointer whitespace-nowrap " +
                   ((freeRoam.cabinLookBack || cMode > 0) ? "bg-emerald-400 border-emerald-200 text-slate-950" : "bg-amber-400/20 hover:bg-amber-400/35 border-amber-400/50 text-amber-200");
               }
@@ -17785,7 +18252,7 @@
         var modeBtns = document.querySelectorAll(".roam-mode-btn");
         for (var i = 0; i < modeBtns.length; i++) {
           var isAct = modeBtns[i].getAttribute("data-roam-mode") === freeRoam.preferredMode;
-          modeBtns[i].className = "roam-mode-btn px-2.5 py-1.5 rounded-lg text-[11px] transition cursor-pointer whitespace-nowrap " +
+          modeBtns[i].className = "roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] transition cursor-pointer whitespace-nowrap " +
             (isAct ? "font-extrabold bg-amber-400 text-slate-950" : "font-bold text-slate-200 hover:bg-white/10");
         }
         if (typeof syncPlayerWeaponVisual === "function") syncPlayerWeaponVisual();
@@ -18443,7 +18910,7 @@
         freeRoam.smoothSteer = 0;
         freeRoam.vehWheelSteer = 0;
         freeRoam.brakeHoldAtZero = 0;
-        var initPitchMode = (newMode === "bus" ? -0.135 : -0.06);
+        var initPitchMode = (newMode === "bus" ? -0.105 : -0.06);
         freeRoam.cabinLookBack = false;
         freeRoam.cockpitYawOffset = 0;
         freeRoam.cockpitYawTarget = 0;
@@ -23470,11 +23937,13 @@
           var presets = (sheruVehicles && sheruVehicles.BUS_COLOR_PRESETS) || [];
           var curHex = freeRoam.busColorHex != null
             ? freeRoam.busColorHex
-            : (freeRoam.busStyle === "volvo_private"
-              ? 0xdc1420
-              : (freeRoam.busStyle === "tnstc_blue_covai"
-                ? 0x5b8be6
-                : (freeRoam.busStyle === "tnstc_yellow_local" ? 0xf5c410 : 0x921424)));
+            : ((freeRoam.busStyle === "sheru_travels" || freeRoam.busStyle === "dj_mass_coach")
+              ? 0x090c12
+              : (freeRoam.busStyle === "volvo_private"
+                ? 0xdc1420
+                : (freeRoam.busStyle === "tnstc_blue_covai"
+                  ? 0x5b8be6
+                  : (freeRoam.busStyle === "tnstc_yellow_local" ? 0xf5c410 : 0x921424))));
           var matched = null;
           for (var pi = 0; pi < presets.length; pi++) {
             if (presets[pi].hex === curHex) { matched = presets[pi]; break; }
@@ -23501,20 +23970,26 @@
           syncBusColorUi();
           syncLocalVehicleVisuals();
           if (announce) {
-            var label = freeRoam.busStyle === "volvo_private"
-              ? "Private Volvo"
-              : (freeRoam.busStyle === "tnstc_blue_covai"
-                ? "TNSTC 32 Kovai Local Bus"
-                : (freeRoam.busStyle === "tnstc_yellow_local" ? "TNSTC 188 ECR Local Bus" : "SETC Volvo"));
+            var label = freeRoam.busStyle === "dj_mass_coach"
+              ? "Kerala Mass DJ Coach"
+              : (freeRoam.busStyle === "sheru_travels"
+                ? "Sheru Travels Private Limited"
+                : (freeRoam.busStyle === "volvo_private"
+                  ? "Private Volvo"
+                  : (freeRoam.busStyle === "tnstc_blue_covai"
+                    ? "TNSTC 32 Kovai Local Bus"
+                    : (freeRoam.busStyle === "tnstc_yellow_local" ? "TNSTC 152 ECR Local Bus" : "SETC Volvo"))));
             var cName = (freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.busColorName) || "";
             showStatusBanner(label + (cName ? " · " + cName : ""));
           }
         }
         function getActiveGarageVehicleLabel() {
           if (freeRoam.mode === "bus") {
+            if (freeRoam.busStyle === "dj_mass_coach") return "Kerala Mass DJ";
+            if (freeRoam.busStyle === "sheru_travels") return "Sheru Travels";
             if (freeRoam.busStyle === "volvo_private") return "Private Volvo";
             if (freeRoam.busStyle === "tnstc_blue_covai") return "TNSTC 32 Kovai Bus";
-            if (freeRoam.busStyle === "tnstc_yellow_local") return "TNSTC 188 Local Bus";
+            if (freeRoam.busStyle === "tnstc_yellow_local") return "TNSTC 152 Local Bus";
             return "SETC Volvo 9600";
           }
           if (freeRoam.mode === "bike") return "Sport Bike";
@@ -23540,11 +24015,15 @@
           var activeKey = freeRoam.mode === "car"
             ? (freeRoam.carStyle || "mpv")
             : (freeRoam.mode === "bus"
-              ? (freeRoam.busStyle === "volvo_private"
-                ? "private_bus"
-                : (freeRoam.busStyle === "tnstc_blue_covai"
-                  ? "covai_blue_bus"
-                  : (freeRoam.busStyle === "tnstc_yellow_local" ? "local_bus" : "bus")))
+              ? (freeRoam.busStyle === "dj_mass_coach"
+                ? "dj_mass_coach"
+                : (freeRoam.busStyle === "sheru_travels"
+                  ? "sheru_travels"
+                  : (freeRoam.busStyle === "volvo_private"
+                    ? "private_bus"
+                    : (freeRoam.busStyle === "tnstc_blue_covai"
+                      ? "covai_blue_bus"
+                      : (freeRoam.busStyle === "tnstc_yellow_local" ? "local_bus" : "bus")))))
               : freeRoam.mode);
           var gBtns = document.querySelectorAll(".garage-veh-btn");
           for (var gi = 0; gi < gBtns.length; gi++) {
@@ -23609,7 +24088,7 @@
           camState.targetX = freeRoam.x;
           camState.targetY = tgtY;
           camState.targetZ = freeRoam.z;
-          var initPitchG = (mNow === "bus" ? -0.135 : -0.06);
+          var initPitchG = (mNow === "bus" ? -0.105 : -0.06);
           freeRoam.cockpitYawOffset = 0;
           freeRoam.cockpitYawTarget = 0;
           freeRoam.cockpitPitchOffset = initPitchG;
@@ -23620,7 +24099,7 @@
         }
         function populateGarage3DPreviews() {
           if (!sheruVehicles || typeof sheruVehicles.renderGarage3DThumbnails !== "function" || typeof renderer === "undefined" || !renderer) return;
-          var allVehKeys = ["covai_blue_bus", "local_bus", "private_bus", "bus", "mpv", "traveller", "minitruck", "eicher", "lorry", "mahindra_xuv7xo", "ferrari_car", "bike"];
+          var allVehKeys = ["dj_mass_coach", "sheru_travels", "covai_blue_bus", "local_bus", "private_bus", "bus", "mpv", "traveller", "minitruck", "eicher", "lorry", "mahindra_xuv7xo", "ferrari_car", "bike"];
           sheruVehicles.renderGarage3DThumbnails(renderer, allVehKeys, function (vehKey, dataUrl) {
             if (!dataUrl) return;
             var card = document.querySelector('.garage-veh-btn[data-garage-veh="' + vehKey + '"]');
@@ -23639,6 +24118,9 @@
           if (houseInterior.active) {
             showStatusBanner("Step outside first to open the 3D Bus Garage.");
             return;
+          }
+          if (window.sheruUiManager && typeof window.sheruUiManager.closeAll === "function") {
+            window.sheruUiManager.closeAll("garage");
           }
           if (!freeRoam.active) {
             toggleFreeRoam(true, true);
@@ -23661,6 +24143,9 @@
           freeRoam.garageShowcase = true;
           freeRoam.garagePreviewInside = false;
           garageModal.classList.remove("hidden");
+          if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+            window.sheruUiManager.sync();
+          }
           applyGarageCategoryFilter(activeGarageFilter);
           highlightGarageButtons();
           syncLocalVehicleVisuals();
@@ -23672,6 +24157,9 @@
           freeRoam.garageShowcase = false;
           freeRoam.garagePreviewInside = false;
           garageModal.classList.add("hidden");
+          if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+            window.sheruUiManager.sync();
+          }
           clearCameraOrbitMomentum();
           if (freeRoam.driveCamView !== "inside") {
             var spC = (freeRoam.mode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
@@ -23686,6 +24174,7 @@
             showStatusBanner("Now Driving: " + getActiveGarageVehicleLabel());
           }
         }
+        window.closeSheruGarageOverlay = closeGarageShowroom;
         var garageFilterBtns = document.querySelectorAll(".garage-filter-btn");
         for (var gfi = 0; gfi < garageFilterBtns.length; gfi++) {
           garageFilterBtns[gfi].addEventListener("click", function (ev) {
@@ -23735,7 +24224,7 @@
           garagePrevInsideBtn.addEventListener("click", function (ev) {
             ev.stopPropagation();
             freeRoam.garagePreviewInside = !freeRoam.garagePreviewInside;
-            var initPitchIn = (freeRoam.mode === "bus" ? -0.135 : -0.06);
+            var initPitchIn = (freeRoam.mode === "bus" ? -0.105 : -0.06);
             freeRoam.cockpitYawOffset = 0;
             freeRoam.cockpitYawTarget = 0;
             freeRoam.cockpitPitchOffset = initPitchIn;
@@ -23764,11 +24253,17 @@
         for (var gbi = 0; gbi < garageBtns.length; gbi++) {
           garageBtns[gbi].addEventListener("click", function () {
             var pick = this.getAttribute("data-garage-veh") || "mpv";
-            if (pick === "covai_blue_bus") {
+            if (pick === "dj_mass_coach") {
+              applyPlayerBusCustomization("dj_mass_coach", 0x090c12, false);
+              setFreeRoamMode("bus");
+            } else if (pick === "sheru_travels") {
+              applyPlayerBusCustomization("sheru_travels", 0x090c12, false);
+              setFreeRoamMode("bus");
+            } else if (pick === "covai_blue_bus") {
               applyPlayerBusCustomization("tnstc_blue_covai", 0x5b8be6, false);
               setFreeRoamMode("bus");
             } else if (pick === "private_bus") {
-              var nextPrivCol = (freeRoam.busStyle !== "volvo_private" && (freeRoam.busColorHex === 0x921424 || freeRoam.busColorHex === 0xf5c410 || freeRoam.busColorHex === 0x5b8be6))
+              var nextPrivCol = (freeRoam.busStyle !== "volvo_private" && (freeRoam.busColorHex === 0x090c12 || freeRoam.busColorHex === 0x921424 || freeRoam.busColorHex === 0xf5c410 || freeRoam.busColorHex === 0x5b8be6))
                 ? 0xdc1420
                 : (freeRoam.busColorHex || 0xdc1420);
               applyPlayerBusCustomization("volvo_private", nextPrivCol, false);
@@ -23809,6 +24304,7 @@
           biomeBtns[b].addEventListener("click", function () {
             var drawer = document.getElementById("search-drawer");
             if (drawer) drawer.classList.add("hidden");
+            if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") window.sheruUiManager.sync();
             var bKey = this.getAttribute("data-biome") || "";
             var a = getBiomeAnchor(bKey);
             var forceDrive = freeRoam.active || bKey.indexOf("hw500_") === 0;
@@ -24232,7 +24728,8 @@
           freeRoam.driveCamView = (freeRoam.driveCamView === "inside") ? "outside" : "inside";
           freeRoam.cabinLookBack = false;
           freeRoam.cabinLookMode = 0;
-          var initPitchToggle = (freeRoam.mode === "bus" ? -0.135 : -0.06);
+          freeRoam.cockpitCamLx = undefined;
+          var initPitchToggle = (freeRoam.mode === "bus" ? -0.105 : -0.06);
           freeRoam.cockpitYawOffset = 0;
           freeRoam.cockpitYawTarget = 0;
           freeRoam.cockpitPitchOffset = initPitchToggle;
@@ -24249,7 +24746,9 @@
           syncLocalVehicleVisuals();
           syncCameraTransform();
           showStatusBanner(freeRoam.driveCamView === "inside"
-            ? "Inside 360° Cockpit View — Drag screen to rotate smoothly 360°!"
+            ? (freeRoam.mode === "bus"
+              ? "Driver Cockpit View — Drag to look 360° or tap 3D switches, horn, key & handbrake!"
+              : "Inside 360° Cockpit View — Drag screen to look around smoothly!")
             : "Outside Chase View — Clear highway view behind your vehicle!");
         }
         window.toggleDriveCamView = toggleDriveCamView;
@@ -24272,30 +24771,96 @@
               freeRoam.cabinLookMode = ((freeRoam.cabinLookMode || 0) + 1) % 3;
               freeRoam.cabinLookBack = (freeRoam.cabinLookMode !== 0);
               if (freeRoam.cabinLookMode === 1) {
-                freeRoam.cockpitYawTarget = baseTurns + 1.18;
-                freeRoam.cockpitPitchTarget = -0.18;
+                // Cabin Side Wide View from behind the driver's shoulder showing 3D driver, wheel, full dashboard & wide road
+                freeRoam.cockpitYawTarget = baseTurns - 0.14;
+                freeRoam.cockpitPitchTarget = -0.115;
+                showStatusBanner("Cabin Side Wide View — Driver backside, steering & full panoramic windshield!");
               } else if (freeRoam.cabinLookMode === 2) {
-                freeRoam.cockpitYawTarget = baseTurns + 2.72;
-                freeRoam.cockpitPitchTarget = -0.10;
+                // Center Aisle View looking straight back down passenger cabin
+                freeRoam.cockpitYawTarget = baseTurns + Math.PI;
+                freeRoam.cockpitPitchTarget = -0.08;
+                showStatusBanner("Passenger Aisle View — Drag to look around the bus interior!");
               } else {
+                // Pilot Driver Seat looking forward over steering wheel & highway
                 freeRoam.cockpitYawTarget = baseTurns;
-                freeRoam.cockpitPitchTarget = -0.135;
+                freeRoam.cockpitPitchTarget = -0.105;
+                showStatusBanner("Pilot Driver View — First-person steering & interactive cockpit!");
               }
             } else {
               freeRoam.cabinLookBack = !freeRoam.cabinLookBack;
-              freeRoam.cockpitYawTarget = baseTurns + (freeRoam.cabinLookBack ? 2.72 : 0);
-              freeRoam.cockpitPitchTarget = freeRoam.cabinLookBack ? -0.10 : -0.06;
+              var vSpecCarCab = (freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs) ? freeRoam.carMesh.userData.vehicleSpecs : null;
+              var cSideSign = (vSpecCarCab && typeof vSpecCarCab.eyeX === "number" ? vSpecCarCab.eyeX : -0.44) < 0 ? 1 : -1;
+              freeRoam.cockpitYawTarget = baseTurns + (freeRoam.cabinLookBack ? (-cSideSign * 0.22) : 0);
+              freeRoam.cockpitPitchTarget = freeRoam.cabinLookBack ? -0.09 : -0.06;
+              showStatusBanner(freeRoam.cabinLookBack
+                ? "Cabin Side Wide View — Behind driver with full cockpit & road view!"
+                : "Driver Eye View — First-person highway view!");
             }
             syncLocalVehicleVisuals();
           });
         }
 
-        // Functional Driver Cabin Switch Bar Bindings (Door · Lights · Wipers · Fan · Walk Inside)
+        // Synthesized Cockpit Tactile Audio Cues (Diesel Ignition Starter & Pneumatic Air Handbrake Hiss)
+        function playCockpitMechanicalCue(kind) {
+          var ac = getAudioContextSafe();
+          if (!ac) return;
+          try {
+            var t = ac.currentTime;
+            if (kind === "start") {
+              var osc = ac.createOscillator();
+              var gn = ac.createGain();
+              osc.type = "sawtooth";
+              osc.frequency.setValueAtTime(52, t);
+              osc.frequency.exponentialRampToValueAtTime(98, t + 0.24);
+              osc.frequency.exponentialRampToValueAtTime(64, t + 0.45);
+              gn.gain.setValueAtTime(0.06, t);
+              gn.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+              osc.connect(gn);
+              gn.connect(ac.destination);
+              osc.start(t);
+              osc.stop(t + 0.50);
+            } else if (kind === "airbrake") {
+              var bufLen = Math.floor(ac.sampleRate * 0.22);
+              var nBuf = ac.createBuffer(1, bufLen, ac.sampleRate);
+              var nData = nBuf.getChannelData(0);
+              for (var ni = 0; ni < bufLen; ni++) nData[ni] = (Math.random() * 2 - 1) * (1 - ni / bufLen);
+              var src = ac.createBufferSource();
+              src.buffer = nBuf;
+              var filt = ac.createBiquadFilter();
+              filt.type = "bandpass";
+              filt.frequency.setValueAtTime(1900, t);
+              var gn2 = ac.createGain();
+              gn2.gain.setValueAtTime(0.07, t);
+              gn2.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+              src.connect(filt);
+              filt.connect(gn2);
+              gn2.connect(ac.destination);
+              src.start(t);
+            } else {
+              var clk = ac.createOscillator();
+              var gn3 = ac.createGain();
+              clk.type = "triangle";
+              clk.frequency.setValueAtTime(kind === "stop" ? 180 : 620, t);
+              gn3.gain.setValueAtTime(0.04, t);
+              gn3.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+              clk.connect(gn3);
+              gn3.connect(ac.destination);
+              clk.start(t);
+              clk.stop(t + 0.08);
+            }
+          } catch (e) {}
+        }
+
+        // Functional Driver Cabin Switch Bar & Direct 3D Cockpit Control Dispatcher
         function syncBusCockpitBarVisuals() {
           var ck = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
+          var engineOn = ck ? !!ck.engineOn : true;
+          var brakeOn = ck ? !!ck.handBrakeOn : false;
           var doorOn = Boolean(freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.desiredBusDoorOpen);
+          var beamOn = ck ? !!ck.headlightsOn : true;
           var lightsOn = ck ? !!ck.cabinLightsOn : true;
           var wipersOn = ck ? !!ck.wipersOn : false;
+          var hazardOn = ck ? (ck.indicatorMode === 2) : false;
           var fanOn = ck ? !!ck.fanOn : true;
           function styleSw(id, on, onCls) {
             var el = document.getElementById(id);
@@ -24303,60 +24868,112 @@
             el.className = "px-2 py-1 rounded-lg border text-[10px] font-extrabold active:scale-95 transition cursor-pointer whitespace-nowrap " +
               (on ? onCls : "bg-slate-900/80 border-white/15 text-slate-300");
           }
+          styleSw("bus-sw-engine", engineOn, "bg-emerald-500/25 border-emerald-400/70 text-emerald-200");
+          styleSw("bus-sw-brake", brakeOn, "bg-rose-500/30 border-rose-400/80 text-rose-200");
           styleSw("bus-sw-door", doorOn, "bg-emerald-500/25 border-emerald-400/70 text-emerald-200");
+          styleSw("bus-sw-beam", beamOn, "bg-sky-400/25 border-sky-300/70 text-sky-200");
           styleSw("bus-sw-lights", lightsOn, "bg-amber-400/25 border-amber-300/70 text-amber-200");
           styleSw("bus-sw-wipers", wipersOn, "bg-sky-500/25 border-sky-400/70 text-sky-200");
+          styleSw("bus-sw-hazard", hazardOn, "bg-red-500/30 border-red-400/80 text-red-200");
           styleSw("bus-sw-fan", fanOn, "bg-orange-500/25 border-orange-400/70 text-orange-200");
         }
         window.syncBusCockpitBarVisuals = syncBusCockpitBarVisuals;
 
-        var swDoorBtn = document.getElementById("bus-sw-door");
-        if (swDoorBtn) {
-          swDoorBtn.addEventListener("click", function (ev) {
-            ev.stopPropagation();
+        function triggerBusCockpitAction(action) {
+          var ck = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
+          if (!ck && action !== "door" && action !== "horn") return;
+          if (action === "horn") {
+            if (typeof triggerVehicleHorn === "function") triggerVehicleHorn();
+            return;
+          }
+          if (action === "door") {
             if (typeof window.togglePlayerBusDoors === "function") window.togglePlayerBusDoors();
+            playCockpitMechanicalCue("airbrake");
             syncBusCockpitBarVisuals();
-          });
-        }
-        var swLightsBtn = document.getElementById("bus-sw-lights");
-        if (swLightsBtn) {
-          swLightsBtn.addEventListener("click", function (ev) {
-            ev.stopPropagation();
-            var ck = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
-            if (ck) {
-              ck.cabinLightsOn = !ck.cabinLightsOn;
-              syncBusCockpitBarVisuals();
-              var lMsg = freeRoam.busStyle === "volvo_private"
+            return;
+          }
+          if (action === "ignition") {
+            ck.engineOn = !ck.engineOn;
+            playCockpitMechanicalCue(ck.engineOn ? "start" : "stop");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.engineOn ? "Bus Diesel Engine STARTED — Ready to drive!" : "Bus Engine STOPPED — Ignition OFF");
+            return;
+          }
+          if (action === "handbrake") {
+            ck.handBrakeOn = !ck.handBrakeOn;
+            playCockpitMechanicalCue("airbrake");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.handBrakeOn ? "Pneumatic Parking Brake ENGAGED (P)" : "Parking Brake RELEASED — Ready to roll!");
+            return;
+          }
+          if (action === "headlights") {
+            ck.headlightsOn = !ck.headlightsOn;
+            playCockpitMechanicalCue("click");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.headlightsOn ? "Bus High-Beam Headlights ON" : "Bus Headlights OFF");
+            return;
+          }
+          if (action === "lights") {
+            ck.cabinLightsOn = !ck.cabinLightsOn;
+            playCockpitMechanicalCue("click");
+            syncBusCockpitBarVisuals();
+            var lMsg = freeRoam.busStyle === "dj_mass_coach"
+              ? (ck.cabinLightsOn ? "DJ RGB Show Lights ON" : "DJ RGB Show Lights OFF")
+              : ((freeRoam.busStyle === "volvo_private" || freeRoam.busStyle === "sheru_travels")
                 ? (ck.cabinLightsOn ? "Bus & Exterior Lights ON" : "Bus & Exterior Lights OFF")
-                : (ck.cabinLightsOn ? "Bus Cabin Lights ON" : "Bus Cabin Lights OFF");
-              showStatusBanner(lMsg);
-            }
-          });
+                : (ck.cabinLightsOn ? "Bus Cabin Lights ON" : "Bus Cabin Lights OFF"));
+            showStatusBanner(lMsg);
+            return;
+          }
+          if (action === "wipers") {
+            ck.wipersOn = !ck.wipersOn;
+            playCockpitMechanicalCue("click");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.wipersOn ? "Windshield Wipers ON" : "Windshield Wipers OFF");
+            return;
+          }
+          if (action === "hazard") {
+            ck.indicatorMode = (ck.indicatorMode === 2) ? 0 : 2;
+            playCockpitMechanicalCue("click");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.indicatorMode === 2 ? "4-Way Hazard Flashers ON" : "Hazard Flashers OFF");
+            return;
+          }
+          if (action === "indicator") {
+            ck.indicatorMode = ck.indicatorMode === 0 ? -1 : (ck.indicatorMode === -1 ? 1 : 0);
+            playCockpitMechanicalCue("click");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.indicatorMode === -1 ? "Left Turn Indicator ON" : (ck.indicatorMode === 1 ? "Right Turn Indicator ON" : "Turn Indicators OFF"));
+            return;
+          }
+          if (action === "fan") {
+            ck.fanOn = !ck.fanOn;
+            playCockpitMechanicalCue("click");
+            syncBusCockpitBarVisuals();
+            showStatusBanner(ck.fanOn ? "Driver Cabin Fan ON" : "Driver Cabin Fan OFF");
+            return;
+          }
         }
-        var swWipersBtn = document.getElementById("bus-sw-wipers");
-        if (swWipersBtn) {
-          swWipersBtn.addEventListener("click", function (ev) {
-            ev.stopPropagation();
-            var ck = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
-            if (ck) {
-              ck.wipersOn = !ck.wipersOn;
-              syncBusCockpitBarVisuals();
-              showStatusBanner(ck.wipersOn ? "Windshield Wipers ON" : "Windshield Wipers OFF");
-            }
-          });
-        }
-        var swFanBtn = document.getElementById("bus-sw-fan");
-        if (swFanBtn) {
-          swFanBtn.addEventListener("click", function (ev) {
-            ev.stopPropagation();
-            var ck = freeRoam.busMesh && freeRoam.busMesh.userData ? freeRoam.busMesh.userData.busCockpit : null;
-            if (ck) {
-              ck.fanOn = !ck.fanOn;
-              syncBusCockpitBarVisuals();
-              showStatusBanner(ck.fanOn ? "Driver Cabin Fan ON" : "Driver Cabin Fan OFF");
-            }
-          });
-        }
+        window.triggerBusCockpitAction = triggerBusCockpitAction;
+
+        [
+          ["bus-sw-engine", "ignition"],
+          ["bus-sw-brake", "handbrake"],
+          ["bus-sw-door", "door"],
+          ["bus-sw-beam", "headlights"],
+          ["bus-sw-lights", "lights"],
+          ["bus-sw-wipers", "wipers"],
+          ["bus-sw-hazard", "hazard"],
+          ["bus-sw-fan", "fan"]
+        ].forEach(function (pair) {
+          var el = document.getElementById(pair[0]);
+          if (el) {
+            el.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              triggerBusCockpitAction(pair[1]);
+            });
+          }
+        });
         var swColorBtn = document.getElementById("bus-sw-color");
         if (swColorBtn) {
           swColorBtn.addEventListener("click", function (ev) {
@@ -24607,6 +25224,11 @@
 
       function updateOpenWorldAndMultiplayer(dt, now) {
         // 1. Animate Flowing Ocean, River Current Streaks, Waterfall Cascade + Splash Rings, Dolphins, Fireflies & Grounded Wildlife
+        // Distance-cull off-screen biome micro-animations (>620m from camera focus) with zero visible difference!
+        var owFocusX = freeRoam.active ? freeRoam.x : camState.targetX;
+        var owFocusZ = freeRoam.active ? freeRoam.z : camState.targetZ;
+        var owCullDistSq = isMobileViewport ? (420 * 420) : (680 * 680);
+
         if (owOceanTex) {
           owOceanTex.offset.x = (owOceanTex.offset.x + dt * 0.048) % 1;
           owOceanTex.offset.y = (owOceanTex.offset.y + dt * 0.036) % 1;
@@ -24622,20 +25244,32 @@
         }
         for (var rsk = 0; rsk < owRiverStreaks.length; rsk++) {
           var rso = owRiverStreaks[rsk];
+          var rdx = rso.mesh.position.x - owFocusX;
+          var rdz = rso.mesh.position.z - owFocusZ;
+          if (rdx * rdx + rdz * rdz > owCullDistSq) continue;
           rso.mesh.position.z += rso.speed * dt;
           if (rso.mesh.position.z > 1440) rso.mesh.position.z = -155;
         }
         for (var sf = 0; sf < owShoreFoams.length; sf++) {
           var sfo = owShoreFoams[sf];
+          var sdx = sfo.mesh.position.x - owFocusX;
+          var sdz = sfo.baseZ - owFocusZ;
+          if (sdx * sdx + sdz * sdz > owCullDistSq) continue;
           sfo.mesh.position.z = sfo.baseZ + Math.sin(now * 0.0019 + sfo.phase) * 4.8;
         }
         for (var mb = 0; mb < owMooredBoats.length; mb++) {
           var mbo = owMooredBoats[mb];
+          var mbx = mbo.mesh.position.x - owFocusX;
+          var mbz = mbo.mesh.position.z - owFocusZ;
+          if (mbx * mbx + mbz * mbz > owCullDistSq) continue;
           mbo.mesh.position.y = mbo.baseY + Math.sin(now * 0.0022 + mbo.phase) * 0.22;
           mbo.mesh.rotation.z = Math.sin(now * 0.0017 + mbo.phase) * 0.045;
         }
         for (var sr = 0; sr < owWaterfallRings.length; sr++) {
           var wfr = owWaterfallRings[sr];
+          var wdx = wfr.mesh.position.x - owFocusX;
+          var wdz = wfr.mesh.position.z - owFocusZ;
+          if (wdx * wdx + wdz * wdz > owCullDistSq) continue;
           var rCyc = ((now * 0.00075 + wfr.phase) % 1);
           var rSc = 0.65 + rCyc * 3.2;
           wfr.mesh.scale.set(rSc, rSc, 1);
@@ -24643,6 +25277,9 @@
         }
         for (var mp = 0; mp < owWaterfallMists.length; mp++) {
           var mst = owWaterfallMists[mp];
+          var mdx = mst.baseX - owFocusX;
+          var mdz = mst.baseZ - owFocusZ;
+          if (mdx * mdx + mdz * mdz > owCullDistSq) continue;
           var cyc = ((now * 0.00055 + mst.phase) % 1);
           mst.mesh.position.set(mst.baseX + Math.sin(now * 0.001 + mst.phase) * 3.5, 2.2 + cyc * 14.5, mst.baseZ + Math.cos(now * 0.001 + mst.phase) * 3.0);
           var sc = 0.75 + cyc * 1.15;
@@ -24653,6 +25290,9 @@
         }
         for (var dl = 0; dl < owDolphins.length; dl++) {
           var dp = owDolphins[dl];
+          var ddx = dp.cx - owFocusX;
+          var ddz = dp.cz - owFocusZ;
+          if (ddx * ddx + ddz * ddz > owCullDistSq) continue;
           var dAng = now * 0.001 * dp.speed + dp.phase;
           var dx = dp.cx + Math.cos(dAng) * dp.radius;
           var dz = dp.cz + Math.sin(dAng) * dp.radius;
@@ -24664,6 +25304,9 @@
         }
         for (var ff = 0; ff < owFireflies.length; ff++) {
           var ffo = owFireflies[ff];
+          var fdx = ffo.bx - owFocusX;
+          var fdz = ffo.bz - owFocusZ;
+          if (fdx * fdx + fdz * fdz > owCullDistSq) continue;
           ffo.mesh.position.set(
             ffo.bx + Math.sin(now * 0.0014 + ffo.phase) * 3.4,
             ffo.by + Math.sin(now * 0.0023 + ffo.phase * 1.7) * 1.2,
@@ -24677,6 +25320,9 @@
         }
         for (var ai = 0; ai < owWildlife.length; ai++) {
           var wl = owWildlife[ai];
+          var wlx = wl.cx - owFocusX;
+          var wlz = wl.cz - owFocusZ;
+          if (wlx * wlx + wlz * wlz > owCullDistSq) continue;
           var ang = now * 0.001 * wl.speed + wl.phase;
           var nx = wl.cx + Math.cos(ang) * wl.rx;
           var nz = wl.cz + Math.sin(ang) * wl.rz;
@@ -24688,6 +25334,9 @@
         }
         for (var bi = 0; bi < owBirds.length; bi++) {
           var bd = owBirds[bi];
+          var bdx = bd.cx - owFocusX;
+          var bdz = bd.cz - owFocusZ;
+          if (bdx * bdx + bdz * bdz > owCullDistSq * 1.6) continue;
           var bang = now * 0.001 * bd.speed + bd.phase;
           bd.group.position.set(
             bd.cx + Math.cos(bang) * bd.radius,
@@ -25024,7 +25673,7 @@
               }
               var cSmoothG = 1 - Math.exp(-15.5 * dt);
               freeRoam.cockpitYawOffset += ((freeRoam.cockpitYawTarget || 0) - (freeRoam.cockpitYawOffset || 0)) * cSmoothG;
-              var pTgtG = (typeof freeRoam.cockpitPitchTarget === "number") ? freeRoam.cockpitPitchTarget : (freeRoam.mode === "bus" ? -0.135 : -0.06);
+              var pTgtG = (typeof freeRoam.cockpitPitchTarget === "number") ? freeRoam.cockpitPitchTarget : (freeRoam.mode === "bus" ? -0.105 : -0.06);
               freeRoam.cockpitPitchOffset += (pTgtG - (freeRoam.cockpitPitchOffset || pTgtG)) * cSmoothG;
             }
             syncCameraTransform();
@@ -25086,8 +25735,24 @@
             var accelRate = vSpecPhys ? vSpecPhys.accel : (effectiveMode === "car" ? 32 : (effectiveMode === "bike" ? 38 : (effectiveMode === "bus" ? 26 : (effectiveMode === "boat" ? 26 : 20))));
             var brakeRate = vSpecPhys ? vSpecPhys.brake : (effectiveMode === "bus" ? 56 : 64);
 
+            var busCkPhys = (effectiveMode === "bus" && freeRoam.busMesh && freeRoam.busMesh.userData) ? freeRoam.busMesh.userData.busCockpit : null;
+            var busParkLocked = Boolean(busCkPhys && busCkPhys.handBrakeOn);
+            var busEngineStopped = Boolean(busCkPhys && !busCkPhys.engineOn);
+            if ((busParkLocked || busEngineStopped) && (wantAcc || wantBrk) && (!freeRoam._lastCockpitWarn || (now - freeRoam._lastCockpitWarn) > 2200)) {
+              freeRoam._lastCockpitWarn = now;
+              showStatusBanner(busEngineStopped ? "Bus Engine is OFF — Tap Engine or Ignition Key to start!" : "Parking Brake (P) is ON — Release P-Brake to drive!");
+            }
+
             if (freeRoam.raceMovementLocked) {
               freeRoam.signedSpeed = 0;
+              freeRoam.brakeHoldAtZero = 0;
+            } else if (busParkLocked) {
+              var pDrag = Math.min(Math.abs(freeRoam.signedSpeed), brakeRate * 1.4 * dt);
+              freeRoam.signedSpeed -= Math.sign(freeRoam.signedSpeed) * pDrag;
+              freeRoam.brakeHoldAtZero = 0;
+            } else if (busEngineStopped) {
+              var stopDrag = Math.min(Math.abs(freeRoam.signedSpeed), (wantBrk ? brakeRate : 9.5) * dt);
+              freeRoam.signedSpeed -= Math.sign(freeRoam.signedSpeed) * stopDrag;
               freeRoam.brakeHoldAtZero = 0;
             } else if (wantAcc && !wantBrk) {
               freeRoam.brakeHoldAtZero = 0;
@@ -25165,7 +25830,7 @@
 
             // Silky-Smooth Unrestricted 360° Cockpit Look-Around with Inertia Damping (Never snaps back mid-look!)
             if (freeRoam.driveCamView === "inside") {
-              var defaultCockpitPitch = (effectiveMode === "bus") ? -0.135 : -0.06;
+              var defaultCockpitPitch = (effectiveMode === "bus") ? -0.105 : -0.06;
               if (typeof freeRoam.cockpitPitchTarget !== "number") freeRoam.cockpitPitchTarget = defaultCockpitPitch;
               if (!freeRoam.cockpitDragging) {
                 if (Math.abs(freeRoam.cockpitVelYaw || 0) > 0.002) {
@@ -25484,6 +26149,13 @@
             if (freeRoam.busMesh.userData.busCockpit && typeof freeRoam.busMesh.userData.busCockpit.update === "function") {
               var busAccNow = effectiveMode === "bus" && Boolean(freeRoam.vehThrottle || freeRoam.keys.KeyW || freeRoam.keys.ArrowUp);
               var busBrkNow = effectiveMode === "bus" && Boolean(freeRoam.vehBrake || freeRoam.keys.KeyS || freeRoam.keys.ArrowDown);
+              var hdgDirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+              var hdgDeg = ((((freeRoam.rotY || 0) * 180 / Math.PI) % 360) + 360) % 360;
+              var hdgLabel = hdgDirs[Math.round(hdgDeg / 45) % 8];
+              var gpsZone = (window.sheruChennaiHighway && typeof window.sheruChennaiHighway.getZoneLabelAt === "function")
+                ? (window.sheruChennaiHighway.getZoneLabelAt(freeRoam.x, freeRoam.z) || "Sheru Village")
+                : "Sheru Village";
+              var gpsKm = Math.max(0, Math.hypot(freeRoam.x, freeRoam.z) / 140);
               freeRoam.busMesh.userData.busCockpit.update(
                 dt,
                 effectiveMode === "bus" ? freeRoam.signedSpeed : 0,
@@ -25492,7 +26164,8 @@
                 busBrkNow,
                 now,
                 rainFactor > 0.15,
-                Boolean(freeRoam.busMesh.userData.desiredBusDoorOpen)
+                Boolean(freeRoam.busMesh.userData.desiredBusDoorOpen),
+                { zone: gpsZone, km: gpsKm, heading: hdgLabel, nowMs: now }
               );
             }
           }
@@ -25503,7 +26176,9 @@
           var poseMode = freeRoam.isWallClimbing ? "climb" : effectiveMode;
           var activeSeatSpec = (poseMode === "car" && freeRoam.carMesh && freeRoam.carMesh.userData && freeRoam.carMesh.userData.vehicleSpecs)
             ? freeRoam.carMesh.userData.vehicleSpecs.driverSeat
-            : null;
+            : (poseMode === "bus"
+              ? { x: -0.46, y: 0.72, z: 3.22 + ((freeRoam.busStyle === "sheru_travels" || freeRoam.busStyle === "dj_mass_coach") ? 0.68 : 0), scale: 0.82 }
+              : null);
           applyHumanPose(freeRoam.avatarObj, poseMode, freeRoam.speed, freeRoam.steer, now, freeRoam.emoteName, now < freeRoam.emoteUntil, 0, activeSeatSpec);
 
           // Update interactive world items (Chests, Parkour Bounce Pads, Stunt Ramps, Chai/Food Boosts)
@@ -25671,6 +26346,21 @@
           updateInteractivePortalAndAutoEntry(dt, now);
           updateOpenWorldActivities(dt, now);
 
+          // Strict Bottom-Center Prompt Mutual Exclusion (Priority: Bus/Car Door > Nearby Vehicle > House > Activity Station > World Activity)
+          var _promptIds = ["bus-door-prompt", "nearby-vehicle-prompt", "nearby-house-prompt", "ow-activity-prompt", "world-activity-btn"];
+          var _promptClaimed = false;
+          for (var _pi = 0; _pi < _promptIds.length; _pi++) {
+            var _pEl = document.getElementById(_promptIds[_pi]);
+            if (!_pEl) continue;
+            if (!_pEl.classList.contains("hidden")) {
+              if (_promptClaimed) {
+                _pEl.classList.add("hidden");
+              } else {
+                _promptClaimed = true;
+              }
+            }
+          }
+
           // Update HUD badges & zone missions
           var newZone = detectZoneName(freeRoam.x, freeRoam.z);
           if (newZone !== freeRoam.zone) {
@@ -25712,11 +26402,18 @@
         }
       }
 
-      // Extended Message Listener (Preserving SHERU_FOLLOWERS_DATA + Adding Multiplayer & Instant Insta House Spawn)
+      // Extended Message Listener (Preserving SHERU_FOLLOWERS_DATA + Adding Multiplayer & Cross-Frame Popup Sync)
       window.addEventListener("message", function (ev) {
         if (!ev || ev.origin !== window.location.origin) return;
         var data = ev.data;
         if (!data || typeof data !== "object") return;
+
+        if (data.type === "SHERU_CLOSE_IFRAME_OVERLAYS") {
+          if (window.sheruUiManager && typeof window.sheruUiManager.closeAll === "function") {
+            window.sheruUiManager.closeAll("", { fromParent: true });
+          }
+          return;
+        }
 
         if (data.type === "SHERU_FOLLOWERS_DATA") {
           if (!villaStyleLayers || villaStyleLayers.length === 0) {
@@ -26035,6 +26732,9 @@
                 } else {
                   if (modalEl) modalEl.classList.add("hidden");
                   if (resModalEl) resModalEl.classList.add("hidden");
+                  if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                    window.sheruUiManager.sync();
+                  }
                   if (hudEl) hudEl.classList.remove("hidden");
                   if (rHudMode) rHudMode.classList.add("hidden");
                   try {
@@ -26100,7 +26800,13 @@
                     stEl.appendChild(row);
                   }
                 }
+                if (window.sheruUiManager && typeof window.sheruUiManager.closeAll === "function") {
+                  window.sheruUiManager.closeAll("race_results");
+                }
                 resModalEl.classList.remove("hidden");
+                if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                  window.sheruUiManager.sync();
+                }
               }
             });
 
@@ -26266,10 +26972,21 @@
 
             function openRacingModal() {
               if (!modalEl) return;
-              var menuPop = document.getElementById("hud-menu-popover");
-              if (menuPop) menuPop.classList.add("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.closeAll === "function") {
+                window.sheruUiManager.closeAll("racing");
+              }
               modalEl.classList.remove("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                window.sheruUiManager.sync();
+              }
               loadRacingProfile();
+            }
+
+            function closeRacingModal() {
+              if (modalEl) modalEl.classList.add("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                window.sheruUiManager.sync();
+              }
             }
 
             function switchRaceTab(tab) {
@@ -26294,7 +27011,23 @@
             var closeBtn = document.getElementById("close-racing-modal-btn");
             if (openBtn) openBtn.addEventListener("click", openRacingModal);
             if (menuBtn) menuBtn.addEventListener("click", openRacingModal);
-            if (closeBtn && modalEl) closeBtn.addEventListener("click", function () { modalEl.classList.add("hidden"); });
+            if (closeBtn && modalEl) closeBtn.addEventListener("click", closeRacingModal);
+            if (modalEl) {
+              modalEl.addEventListener("click", function (ev) {
+                if (ev.target === modalEl) closeRacingModal();
+              });
+            }
+            if (resModalEl) {
+              resModalEl.addEventListener("click", function (ev) {
+                if (ev.target === resModalEl) {
+                  resModalEl.classList.add("hidden");
+                  racingEngine.exitToCity();
+                  if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                    window.sheruUiManager.sync();
+                  }
+                }
+              });
+            }
 
             var tQuick = document.getElementById("race-tab-quick");
             var tMp = document.getElementById("race-tab-mp");
@@ -26348,11 +27081,18 @@
             if (hudExitBtn) hudExitBtn.addEventListener("click", function () { racingEngine.exitToCity(); });
             var resAgainBtn = document.getElementById("race-res-again-btn");
             if (resAgainBtn) resAgainBtn.addEventListener("click", function () {
+              if (resModalEl) resModalEl.classList.add("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                window.sheruUiManager.sync();
+              }
               racingEngine.startQuickRace(selectedTrackId, selectedVehType, selectedDiff);
             });
             var resCityBtn = document.getElementById("race-res-city-btn");
             if (resCityBtn) resCityBtn.addEventListener("click", function () {
               if (resModalEl) resModalEl.classList.add("hidden");
+              if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
+                window.sheruUiManager.sync();
+              }
               racingEngine.exitToCity();
             });
           })();
@@ -26367,6 +27107,33 @@
         syncCameraTransform();
         updateHouseNameplates(true);
 
+        // Freeze static world matrices (ground, roads, static palace & landmarks) so 1,200+ static meshes skip per-frame matrix math!
+        try {
+          var dynExclude = new Set();
+          if (typeof heliMainRotor !== "undefined" && heliMainRotor) dynExclude.add(heliMainRotor);
+          if (typeof heliTailRotor !== "undefined" && heliTailRotor) dynExclude.add(heliTailRotor);
+          if (typeof heliStrobe !== "undefined" && heliStrobe) dynExclude.add(heliStrobe);
+          if (typeof sheruTowerHaloRing !== "undefined" && sheruTowerHaloRing) dynExclude.add(sheruTowerHaloRing);
+          if (typeof sheruTowerSkyBeams !== "undefined" && sheruTowerSkyBeams) dynExclude.add(sheruTowerSkyBeams);
+          if (typeof sheruTowerBeacon !== "undefined" && sheruTowerBeacon) dynExclude.add(sheruTowerBeacon);
+          if (typeof sheruTowerBeaconGlow !== "undefined" && sheruTowerBeaconGlow) dynExclude.add(sheruTowerBeaconGlow);
+          if (typeof owOceanMesh !== "undefined" && owOceanMesh) dynExclude.add(owOceanMesh);
+          if (typeof fountainJetDrops !== "undefined" && Array.isArray(fountainJetDrops)) {
+            for (var fji = 0; fji < fountainJetDrops.length; fji++) {
+              if (fountainJetDrops[fji] && fountainJetDrops[fji].mesh) dynExclude.add(fountainJetDrops[fji].mesh);
+            }
+          }
+          if (window._tnWindmillRotors && window._tnWindmillRotors.length) {
+            for (var wmi = 0; wmi < window._tnWindmillRotors.length; wmi++) {
+              dynExclude.add(window._tnWindmillRotors[wmi]);
+            }
+          }
+          freezeStaticSubtree(groundGroup, dynExclude);
+          freezeStaticSubtree(roadsGroup, dynExclude);
+          freezeStaticSubtree(palaceGroup, dynExclude);
+          freezeStaticSubtree(landmarksGroup, dynExclude);
+        } catch (frErr) {}
+
         // Synchronous Frame 0 render directly behind the playable 3D human
         renderer.render(scene, camera);
 
@@ -26377,15 +27144,19 @@
         return;
       }
 
+      // Coalesce rapid mobile/desktop resize events into a single rAF pass
+      var _resizeRafId = 0;
       window.addEventListener("resize", function () {
-        if (!renderer || !camera) return;
-        var w = Math.max(window.innerWidth || 360, 300);
-        var h = Math.max(window.innerHeight || 640, 300);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
-        updateVisibleHouseSectors();
-        renderer.render(scene, camera);
+        if (!renderer || !camera || _resizeRafId) return;
+        _resizeRafId = requestAnimationFrame(function () {
+          _resizeRafId = 0;
+          var w = Math.max(window.innerWidth || 360, 300);
+          var h = Math.max(window.innerHeight || 640, 300);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+          updateVisibleHouseSectors();
+        });
       });
 
       canvas.addEventListener("webglcontextlost", function (ev) {
@@ -26400,11 +27171,89 @@
         renderer.render(scene, camera);
       }, false);
 
+      // Proximity + zero-intensity PointLight culler (keeps forward PBR shader fast across 500km map with 0 visual change)
+      var _trackedPointLights = [];
+      var _lastPointLightScanFrame = -999;
+      var _ptLightPos = new THREE.Vector3();
+      function updateActivePointLights(focusX, focusZ, frameIdx) {
+        if (frameIdx - _lastPointLightScanFrame >= 180 || _trackedPointLights.length === 0) {
+          _lastPointLightScanFrame = frameIdx;
+          _trackedPointLights.length = 0;
+          scene.traverse(function (n) {
+            if (n && n.isPointLight) _trackedPointLights.push(n);
+          });
+        }
+        var insideRoom = Boolean(houseInterior && houseInterior.active);
+        for (var pli = 0; pli < _trackedPointLights.length; pli++) {
+          var pl = _trackedPointLights[pli];
+          if (pl.intensity <= 0.01) {
+            if (pl.visible) pl.visible = false;
+            continue;
+          }
+          // Skip lights belonging to hidden interior rooms
+          var pParent = pl.parent;
+          var ancestorHidden = false;
+          while (pParent && pParent !== scene) {
+            if (!pParent.visible) { ancestorHidden = true; break; }
+            pParent = pParent.parent;
+          }
+          if (ancestorHidden) continue;
+          if (insideRoom) {
+            if (!pl.visible) pl.visible = true;
+            continue;
+          }
+          pl.getWorldPosition(_ptLightPos);
+          var range = (pl.distance > 0 ? pl.distance : 85) + 55;
+          var dx = _ptLightPos.x - focusX;
+          var dz = _ptLightPos.z - focusZ;
+          var shouldShow = (dx * dx + dz * dz) <= (range * range);
+          if (pl.visible !== shouldShow) pl.visible = shouldShow;
+        }
+      }
+
+      // Adaptive Dynamic Resolution Scaler (DRS): keeps full native sharpness normally,
+      // smoothly trims pixelRatio slightly only under sustained heavy load, and restores automatically.
+      var _nativePixelRatio = Math.min(window.devicePixelRatio || 1, pixelRatioCap);
+      var _drsCurrentRatio = _nativePixelRatio;
+      var _drsMinRatio = Math.min(_nativePixelRatio, Math.max(0.76, _nativePixelRatio * 0.72));
+      var _drsAvgMs = 16.6;
+      var _drsCooldown = 0;
+      var _globalFrameIdx = 0;
+
+      // WebGL2 fenceSync pacing for software renderers (never starves main thread or UI events)
+      var _glCtx = renderer.getContext ? renderer.getContext() : null;
+      var _hasFenceSync = Boolean(_glCtx && typeof _glCtx.fenceSync === "function" && _glCtx.SYNC_GPU_COMMANDS_COMPLETE);
+      function afterSoftwareDraw(cb) {
+        if (!_hasFenceSync) {
+          setTimeout(function () { requestAnimationFrame(cb); }, 48);
+          return;
+        }
+        try {
+          var sync = _glCtx.fenceSync(_glCtx.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          _glCtx.flush();
+          var poll = function () {
+            var st = _glCtx.clientWaitSync(sync, 0, 0);
+            if (st === _glCtx.ALREADY_SIGNALED || st === _glCtx.CONDITION_SATISFIED) {
+              _glCtx.deleteSync(sync);
+              requestAnimationFrame(cb);
+            } else if (st === _glCtx.WAIT_FAILED) {
+              _glCtx.deleteSync(sync);
+              setTimeout(function () { requestAnimationFrame(cb); }, 32);
+            } else {
+              setTimeout(poll, 12);
+            }
+          };
+          setTimeout(poll, 16);
+        } catch (syncErr) {
+          setTimeout(function () { requestAnimationFrame(cb); }, 48);
+        }
+      }
+
       var prevTime = performance.now();
       var shadowFrameCounter = 0;
       function scheduleNextFrame() {
         if (isSoftwareGl) {
-          setTimeout(function () { requestAnimationFrame(animate); }, 70);
+          afterSoftwareDraw(animate);
         } else {
           requestAnimationFrame(animate);
         }
@@ -26504,7 +27353,7 @@
               var savedTn = safeReadStorage("sheru_tn_discovered_v1", {});
               window._tnDiscoveredMap = (savedTn && typeof savedTn === "object") ? savedTn : {};
               var initBadge = document.getElementById("tn-discovery-badge");
-              var initTotal = (window.sheruChennaiHighway.DISCOVERY_SPOTS || []).length || 15;
+              var initTotal = (window.sheruChennaiHighway.DISCOVERY_SPOTS || []).length || 22;
               if (initBadge) initBadge.textContent = Object.keys(window._tnDiscoveredMap).length + " / " + initTotal + " Discovered";
             }
             if (hwState && hwState.onHighway && !houseInterior.active) {
@@ -26532,7 +27381,7 @@
                 if (dSpot && !window._tnDiscoveredMap[dSpot.id]) {
                   window._tnDiscoveredMap[dSpot.id] = Date.now();
                   safeWriteStorage("sheru_tn_discovered_v1", window._tnDiscoveredMap);
-                  var totalSpots = (window.sheruChennaiHighway.DISCOVERY_SPOTS || []).length || 15;
+                  var totalSpots = (window.sheruChennaiHighway.DISCOVERY_SPOTS || []).length || 22;
                   var foundCount = Object.keys(window._tnDiscoveredMap).length;
                   var pctDisc = Math.round((foundCount / totalSpots) * 100);
                   var dBadge = document.getElementById("tn-discovery-badge");
@@ -26722,8 +27571,32 @@
           }
           var shadowModulo = isMobileViewport ? 120 : 32;
           shadowFrameCounter = (shadowFrameCounter + 1) % shadowModulo;
+          _globalFrameIdx++;
+          if ((_globalFrameIdx % 6) === 0) {
+            updateActivePointLights(vFocusX, vFocusZ, _globalFrameIdx);
+          }
           if (!isMobileViewport && shadowFrameCounter === 0) requestShadowMapRefresh();
+          var frameRenderStart = performance.now();
           renderer.render(scene, camera);
+
+          // Unobtrusive Adaptive Dynamic Resolution Scaler (keeps native quality whenever smooth)
+          if (!isSoftwareGl && !document.hidden) {
+            var frameElapsed = Math.min(120, Math.max(4, now - (prevTime - dt * 1000)));
+            var renderSpan = performance.now() - frameRenderStart;
+            var metricMs = Math.max(frameElapsed, renderSpan);
+            _drsAvgMs = _drsAvgMs * 0.92 + metricMs * 0.08;
+            if (_drsCooldown > 0) {
+              _drsCooldown--;
+            } else if (_drsAvgMs > 44 && _drsCurrentRatio > _drsMinRatio + 0.04) {
+              _drsCurrentRatio = Math.max(_drsMinRatio, Math.round((_drsCurrentRatio - 0.12) * 100) / 100);
+              renderer.setPixelRatio(_drsCurrentRatio);
+              _drsCooldown = 75;
+            } else if (_drsAvgMs < 24 && _drsCurrentRatio < _nativePixelRatio - 0.04) {
+              _drsCurrentRatio = Math.min(_nativePixelRatio, Math.round((_drsCurrentRatio + 0.10) * 100) / 100);
+              renderer.setPixelRatio(_drsCurrentRatio);
+              _drsCooldown = 90;
+            }
+          }
         } catch (err) {
           showDiagnosticError(err && err.message ? err.message : String(err));
         }
@@ -26738,33 +27611,40 @@
   })();
   </script>
 
-  <!-- SHERU MOBILE CHROME VIEWPORT SAFE-AREA FIX -->
+  <!-- SHERU RESPONSIVE NON-OVERLAPPING MOBILE & SAFE-AREA LAYOUT BANDS -->
   <style id="sheru-mobile-chrome-safe-ui">
-    /* Chrome's mobile bottom toolbar can cover fixed controls. Keep interactive HUDs
-       in a clear zone above it, with extra room for Android safe-area insets. */
     @media (max-width: 768px), (pointer: coarse) {
-      #nearby-vehicle-prompt,
-      #world-activity-btn,
+      /* Bottom touch controls: comfortably above Android/iOS home indicator without drifting into mid-screen */
       #mobile-touch-pad,
-      #vehicle-drive-hud,
+      #vehicle-drive-hud {
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* Mutually-exclusive center action prompts sit cleanly ABOVE the joystick / touch pad */
+      #bus-door-prompt,
+      #nearby-vehicle-prompt,
+      #nearby-house-prompt,
+      #ow-activity-prompt,
+      #world-activity-btn {
+        bottom: calc(154px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      /* Weapon fire controls sit cleanly ABOVE the right-side PARTY/RUN/JUMP stack */
+      #combat-action-hud {
+        bottom: calc(196px + env(safe-area-inset-bottom, 0px)) !important;
+        right: 14px !important;
+      }
+
+      /* Focused cards & minigame HUDs anchor cleanly near the bottom with safe-area padding */
       #interior-action-bar,
       #interior-hud,
-      #nearby-house-prompt,
-      #combat-action-hud,
-      #ow-activity-prompt,
       #games-hub-panel,
       #cricket-game-hud,
       #coin-hunt-hud,
       #drone-return-bar,
       #inspector-card,
       #tour-caption-bar {
-        bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
-      }
-
-      /* Joystick and driving controls need a little more room above Chrome. */
-      #mobile-touch-pad,
-      #vehicle-drive-hud {
-        bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
       }
 
       /* Put runtime/WebGL diagnostics in the visual centre, never under browser UI. */
@@ -26782,9 +27662,9 @@
       }
 
       #status-banner {
-        top: max(5.5rem, calc(env(safe-area-inset-top, 0px) + 4.25rem)) !important;
+        top: max(9rem, calc(env(safe-area-inset-top, 0px) + 8.75rem)) !important;
         bottom: auto !important;
-        max-height: 28vh;
+        max-height: 24vh;
         overflow-y: auto;
       }
     }
@@ -26792,7 +27672,14 @@
     @media (max-height: 560px) and (orientation: landscape) {
       #mobile-touch-pad,
       #vehicle-drive-hud {
-        bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #bus-door-prompt,
+      #nearby-vehicle-prompt,
+      #nearby-house-prompt,
+      #ow-activity-prompt,
+      #world-activity-btn {
+        bottom: calc(144px + env(safe-area-inset-bottom, 0px)) !important;
       }
       #errorBar {
         max-height: 70vh;

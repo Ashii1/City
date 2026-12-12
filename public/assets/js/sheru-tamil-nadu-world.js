@@ -37,6 +37,21 @@
     { id: "kanyakumari", name: "Kanyakumari", lat: 8.0883, lon: 77.5385, region: "Kanyakumari District", highway: "NH44", type: "coastal", poi: ["Vivekananda Rock Memorial", "Thiruvalluvar Statue", "Sunrise Point"] }
   ];
 
+  // Iconic Tamil Nadu Hill Stations & Famous Cultural / Natural Destinations
+  var FAMOUS_DESTINATIONS = [
+    { id: "ooty", name: "Ooty (Udhagamandalam)", lat: 11.4102, lon: 76.6950, elevationM: 2240, region: "Nilgiris", type: "hill_station", poi: ["Nilgiri Mountain Railway Toy Train", "Ooty Boat Lake", "Government Botanical Garden", "Doddabetta Peak"] },
+    { id: "kodaikanal", name: "Kodaikanal", lat: 10.2381, lon: 77.4892, elevationM: 2133, region: "Palani Hills", type: "hill_station", poi: ["Pillar Rocks", "Kodaikanal Star Lake", "Coaker's Walk", "Silver Cascade Falls"] },
+    { id: "yercaud", name: "Yercaud", lat: 11.7748, lon: 78.2097, elevationM: 1515, region: "Shevaroy Hills", type: "hill_station", poi: ["Emerald Lake", "Pagoda Point", "Coffee Estates", "20 Hairpin Bends"] },
+    { id: "valparai", name: "Valparai", lat: 10.3270, lon: 76.9554, elevationM: 1193, region: "Anamalai Hills", type: "hill_station", poi: ["40 Hairpin Bends", "Aliyar Dam", "Anamalai Tea Estates", "Sholayar Dam"] },
+    { id: "hogenakkal", name: "Hogenakkal Falls", lat: 12.1182, lon: 77.7770, elevationM: 245, region: "Dharmapuri", type: "waterfall", poi: ["Cauvery Carbonatite Gorge", "Horseshoe Waterfalls", "Woven Coracle Boats", "Hanging Bridge"] },
+    { id: "mahabalipuram", name: "Mahabalipuram", lat: 12.6269, lon: 80.1927, elevationM: 12, region: "ECR Coast", type: "heritage", poi: ["Shore Temple", "Krishna's Butter Ball", "Pancha Rathas"] },
+    { id: "thanjavur", name: "Thanjavur", lat: 10.7870, lon: 79.1378, elevationM: 59, region: "Cauvery Delta", type: "heritage", poi: ["Brihadeeswarar Big Temple", "Thanjavur Palace"] },
+    { id: "madurai", name: "Madurai", lat: 9.9195, lon: 78.1193, elevationM: 134, region: "Vaigai Plains", type: "heritage", poi: ["Meenakshi Amman Temple", "Golden Lotus Tank", "Thirumalai Nayakkar Mahal"] },
+    { id: "rameswaram", name: "Rameswaram & Dhanushkodi", lat: 9.2876, lon: 79.3129, elevationM: 10, region: "Pamban Island", type: "coastal", poi: ["Ramanathaswamy Temple", "Pamban Sea Bridge", "Dhanushkodi Sandbar Pier"] },
+    { id: "courtallam", name: "Courtallam Falls", lat: 8.9341, lon: 77.2778, elevationM: 167, region: "Western Ghats", type: "waterfall", poi: ["Main Falls", "Five Falls", "Podhigai Hills"] },
+    { id: "kanyakumari", name: "Kanyakumari", lat: 8.0883, lon: 77.5385, elevationM: 15, region: "Cape Comorin", type: "coastal", poi: ["Vivekananda Rock Memorial", "133-ft Thiruvalluvar Statue", "Triveni Sangam"] }
+  ];
+
   function toWorld(lat, lon) {
     var lat0 = ORIGIN.lat * Math.PI / 180;
     var x = (lon - ORIGIN.lon) * Math.PI / 180 * EARTH_RADIUS_M * Math.cos(lat0);
@@ -61,6 +76,10 @@
       sequence: index + 1,
       fromPreviousMetres: previous ? Math.round(haversine(previous, stop)) : 0
     });
+  });
+
+  var famousDestinations = FAMOUS_DESTINATIONS.map(function (dest) {
+    return Object.assign({}, dest, toWorld(dest.lat, dest.lon));
   });
 
   function getTileId(x, z, tileSize) {
@@ -156,6 +175,7 @@
     metresPerWorldUnit: 1,
     tileSizeMetres: TILE_SIZE_M,
     mainRoute: routeStops,
+    famousDestinations: famousDestinations,
     toWorld: toWorld,
     haversineMetres: haversine,
     getTileId: getTileId,
