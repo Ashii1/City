@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {ChangeEvent, FormEvent} from 'react';
 import {
   Camera,
@@ -35,6 +35,7 @@ interface AdminStatus {
 interface UploadResult {
   ok: boolean;
   count?: number;
+  filesCount?: number;
   earliestDate?: string;
   latestDate?: string;
   localSaved?: boolean;
@@ -139,46 +140,99 @@ async function parseJsonResponse<T>(res: Response): Promise<{data: T | null; fal
   }
 }
 
-function countFollowersPreview(data: unknown): number {
-  if (!data) return 0;
-  let list: unknown[] | null = null;
-  if (Array.isArray(data)) list = data;
-  else if (typeof data === 'object' && data !== null) {
-    const obj = data as Record<string, unknown>;
-    if (Array.isArray(obj.relationships_followers)) list = obj.relationships_followers;
-    else if (Array.isArray(obj.followers)) list = obj.followers;
-    else if (Array.isArray(obj.items)) list = obj.items;
-    else if (Array.isArray(obj.data)) list = obj.data;
-  }
-  if (!list) return 0;
-  const seen = new Set<string>();
-  for (const item of list) {
-    if (!item) continue;
-    if (Array.isArray(item)) {
-      const h = String(item[0] || '').trim().replace(/^@+/, '').toLowerCase();
-      if (h && h !== 'sheru_team__') seen.add(h);
-    } else if (typeof item === 'string') {
-      const h = item.trim().replace(/^@+/, '').toLowerCase();
-      if (h && h !== 'sheru_team__') seen.add(h);
-    } else if (typeof item === 'object') {
-      const rec = item as Record<string, unknown>;
-      if (Array.isArray(rec.string_list_data)) {
-        for (const sld of rec.string_list_data) {
-          if (!sld || typeof sld !== 'object') continue;
-          const s = sld as Record<string, unknown>;
-          const h = String(s.value || rec.title || '').trim().replace(/^@+/, '').toLowerCase();
-          if (h && h !== 'sheru_team__') seen.add(h);
+interface MergedFollowerItem {
+  title: string;
+  media_list_data: unknown[];
+  string_list_data: Array<{href: string; value: string; timestamp: number}>;
+}
+
+function mergeFollowerJsonSources(sources: unknown[]): {
+  mergedJson: MergedFollowerItem[];
+  uniqueCount: number;
+  rawTotal: number;
+} {
+  const byHandle = new Map<string, {handle: string; ts: number; href: string}>();
+  let rawTotal = 0;
+
+  const record = (rawH: unknown, rawTs: unknown, rawHref?: unknown) => {
+    const h = String(rawH || '')
+      .trim()
+      .replace(/^@+/, '')
+      .replace(/[^a-zA-Z0-9._]/g, '')
+      .toLowerCase();
+    if (!h || h === 'sheru_team__') return;
+    rawTotal++;
+    let ts = Number(rawTs) || 0;
+    if (!Number.isFinite(ts) || ts <= 0) ts = 0;
+    else if (ts > 1e12) ts = Math.floor(ts / 1000);
+    else ts = Math.floor(ts);
+    const href = typeof rawHref === 'string' && rawHref ? rawHref : `https://www.instagram.com/${h}`;
+    const prev = byHandle.get(h);
+    if (!prev) {
+      byHandle.set(h, {handle: h, ts, href});
+    } else if (ts > 0 && (prev.ts === 0 || ts < prev.ts)) {
+      prev.ts = ts;
+    }
+  };
+
+  for (const data of sources) {
+    if (!data) continue;
+    let list: unknown[] | null = null;
+    if (Array.isArray(data)) list = data;
+    else if (typeof data === 'object' && data !== null) {
+      const obj = data as Record<string, unknown>;
+      if (Array.isArray(obj.relationships_followers)) list = obj.relationships_followers;
+      else if (Array.isArray(obj.followers)) list = obj.followers;
+      else if (Array.isArray(obj.items)) list = obj.items;
+      else if (Array.isArray(obj.data)) list = obj.data;
+    }
+    if (!list) continue;
+    for (const item of list) {
+      if (!item) continue;
+      if (Array.isArray(item)) {
+        record(item[0], item[1]);
+      } else if (typeof item === 'string') {
+        record(item, 0);
+      } else if (typeof item === 'object') {
+        const rec = item as Record<string, unknown>;
+        if (Array.isArray(rec.string_list_data)) {
+          for (const sld of rec.string_list_data) {
+            if (!sld || typeof sld !== 'object') continue;
+            const s = sld as Record<string, unknown>;
+            const hrefMatch =
+              typeof s.href === 'string'
+                ? s.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
+                : null;
+            record(s.value || rec.title || hrefMatch?.[1], s.timestamp, s.href);
+          }
+        } else {
+          const hrefMatch =
+            typeof rec.href === 'string'
+              ? rec.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
+              : null;
+          record(
+            rec.handle || rec.username || rec.value || rec.title || hrefMatch?.[1],
+            rec.timestamp || rec.followedTs || rec.followed_at,
+            rec.href,
+          );
         }
-      } else {
-        const h = String(rec.handle || rec.username || rec.value || rec.title || '')
-          .trim()
-          .replace(/^@+/, '')
-          .toLowerCase();
-        if (h && h !== 'sheru_team__') seen.add(h);
       }
     }
   }
-  return seen.size;
+
+  const mergedJson: MergedFollowerItem[] = Array.from(byHandle.values())
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .map((entry) => ({
+      title: '',
+      media_list_data: [],
+      string_list_data: [{href: entry.href, value: entry.handle, timestamp: entry.ts}],
+    }));
+
+  return {mergedJson, uniqueCount: byHandle.size, rawTotal};
+}
+
+function countFollowersPreview(data: unknown): number {
+  return mergeFollowerJsonSources([data]).uniqueCount;
 }
 
 function expandOutreachText(template: string, handle: string, houseId: string, houseLink: string) {
@@ -219,8 +273,8 @@ export default function AdminConsoleModal({
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  // Upload tab state (100% preserved)
-  const [selectedFile, setSelectedFile] = useState<SelectedFileState | null>(null);
+  // Upload tab state (supports single & multiple Instagram follower JSON files!)
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFileState[]>([]);
   const [fileError, setFileError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadResult, setUploadResult] = useState<UploadResult | null>(null);
@@ -385,6 +439,15 @@ export default function AdminConsoleModal({
     }
   }, [open, adminToken, adminStatus?.authenticated, adminTab, batchStart, batchSize, batchSearch, allFollowersLoaded, loadFollowerBatch]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const isAuthenticated = Boolean(adminToken && adminStatus?.authenticated);
@@ -439,53 +502,95 @@ export default function AdminConsoleModal({
       }
     }
     setAdminToken('');
-    setSelectedFile(null);
+    setSelectedFiles([]);
     setUploadResult(null);
     await fetchAdminStatus('');
   };
 
-  const handleFileChange = (ev: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (ev: ChangeEvent<HTMLInputElement>) => {
     setFileError('');
     setUploadResult(null);
-    const file = ev.target.files?.[0];
+    const picked = ev.target.files ? Array.from(ev.target.files) : [];
     ev.target.value = '';
-    if (!file) return;
-    if (file.size > 14 * 1024 * 1024) {
-      setFileError('File is too large (max 14 MB).');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const rawText = String(reader.result || '');
+    if (picked.length === 0) return;
+
+    const sortedPicked = [...picked].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}),
+    );
+
+    const parsedBatch: SelectedFileState[] = [];
+    const errors: string[] = [];
+
+    for (const file of sortedPicked) {
+      if (file.size > 20 * 1024 * 1024) {
+        errors.push(`${file.name} exceeds 20 MB.`);
+        continue;
+      }
       try {
+        const rawText = await file.text();
         const parsedJson = JSON.parse(rawText);
         const previewCount = countFollowersPreview(parsedJson);
         if (previewCount === 0) {
-          setFileError('No Instagram follower usernames found in this JSON file.');
-          setSelectedFile(null);
-          return;
+          errors.push(`${file.name} has no follower usernames.`);
+          continue;
         }
-        setSelectedFile({name: file.name, sizeBytes: file.size, rawText, parsedJson, previewCount});
+        parsedBatch.push({name: file.name, sizeBytes: file.size, rawText, parsedJson, previewCount});
       } catch {
-        setFileError('Invalid JSON file.');
-        setSelectedFile(null);
+        errors.push(`${file.name} is not valid JSON.`);
       }
-    };
-    reader.readAsText(file);
+    }
+
+    if (parsedBatch.length === 0) {
+      setFileError(errors.join(' ') || 'No valid Instagram follower JSON files found.');
+      return;
+    }
+
+    setSelectedFiles((prev) => {
+      const byName = new Map<string, SelectedFileState>();
+      for (const existing of prev) byName.set(existing.name, existing);
+      for (const next of parsedBatch) byName.set(next.name, next);
+      return Array.from(byName.values()).sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'}),
+      );
+    });
+
+    if (errors.length > 0) {
+      setFileError(`Skipped some files: ${errors.join(' ')}`);
+    }
   };
 
+  const removeSelectedFile = (name: string) => {
+    setFileError('');
+    setUploadResult(null);
+    setSelectedFiles((prev) => prev.filter((f) => f.name !== name));
+  };
+
+  const mergedUploadPreview = useMemo(() => {
+    if (selectedFiles.length === 0) return {mergedJson: [], uniqueCount: 0, totalSizeBytes: 0};
+    const {mergedJson, uniqueCount} = mergeFollowerJsonSources(selectedFiles.map((f) => f.parsedJson));
+    const totalSizeBytes = selectedFiles.reduce((acc, f) => acc + f.sizeBytes, 0);
+    return {mergedJson, uniqueCount, totalSizeBytes};
+  }, [selectedFiles]);
+
   const handleUploadSubmit = async () => {
-    if (!selectedFile || !adminToken) return;
+    if (selectedFiles.length === 0 || !adminToken) return;
     setUploading(true);
     setFileError('');
     setUploadResult(null);
     try {
-      const rawJsonPayload =
-        selectedFile.rawText.length > 3_800_000 ? JSON.stringify(selectedFile.parsedJson) : selectedFile.rawText;
+      const {mergedJson, uniqueCount} = mergedUploadPreview;
+      if (uniqueCount === 0) {
+        setFileError('No Instagram follower usernames found in the selected files.');
+        return;
+      }
+      const rawJsonPayload = JSON.stringify(mergedJson);
       const res = await fetch('/api/followers/upload', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}`},
-        body: JSON.stringify({rawJsonText: rawJsonPayload}),
+        body: JSON.stringify({
+          rawJsonText: rawJsonPayload,
+          filesCount: selectedFiles.length,
+        }),
       });
       const {data, fallbackError} = await parseJsonResponse<UploadResult>(res);
       if (!res.ok || !data?.ok) {
@@ -496,10 +601,10 @@ export default function AdminConsoleModal({
         setFileError(data?.error || fallbackError || 'Failed to update followers list.');
         return;
       }
-      onFollowersUploaded(selectedFile.parsedJson);
+      onFollowersUploaded(mergedJson);
       setUploadResult(data);
     } catch {
-      setFileError('Network error while uploading file.');
+      setFileError('Network error while uploading file(s).');
     } finally {
       setUploading(false);
     }
@@ -732,15 +837,6 @@ export default function AdminConsoleModal({
       // Ignore share cancellation
     }
   };
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
 
   return (
     <div
@@ -1464,21 +1560,72 @@ export default function AdminConsoleModal({
                 </div>
               )}
 
-              {/* TAB 3: EXISTING FOLLOWERS JSON UPLOAD (100% PRESERVED) */}
+              {/* TAB 3: MULTI-FILE FOLLOWERS JSON UPLOAD */}
               {adminTab === 'upload' && (
                 <div className="mx-auto max-w-md space-y-3 py-2">
                   <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-400/40 bg-slate-950/60 px-4 py-6 text-center transition hover:border-amber-300 hover:bg-slate-950">
                     <FolderUp className="h-7 w-7 text-amber-300" />
                     <span className="mt-2 text-xs font-bold text-white">
-                      {selectedFile ? selectedFile.name : 'Choose followers_1.json file'}
+                      {selectedFiles.length > 0
+                        ? `${selectedFiles.length} file${selectedFiles.length === 1 ? '' : 's'} selected · Add more JSON files`
+                        : 'Choose followers_1.json, followers_2.json, ... (1 or multiple files)'}
                     </span>
                     <span className="mt-1 text-[11px] text-slate-400">
-                      {selectedFile
-                        ? `${selectedFile.previewCount.toLocaleString()} followers detected (${(selectedFile.sizeBytes / 1024).toFixed(0)} KB)`
-                        : 'Preserves chronological order & rebuilds follower houses cleanly'}
+                      {selectedFiles.length > 0
+                        ? `${mergedUploadPreview.uniqueCount.toLocaleString()} unique followers combined (${(mergedUploadPreview.totalSizeBytes / 1024).toFixed(0)} KB)`
+                        : 'Select multiple Instagram export files at once — automatically merges, deduplicates & preserves dates'}
                     </span>
-                    <input type="file" accept=".json,application/json" onChange={handleFileChange} className="hidden" />
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      multiple
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
                   </label>
+
+                  {selectedFiles.length > 0 && (
+                    <div className="space-y-1.5 rounded-xl border border-white/10 bg-slate-950/75 p-2.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-amber-300">
+                          Combined: {mergedUploadPreview.uniqueCount.toLocaleString()} unique followers
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedFiles([]);
+                            setFileError('');
+                            setUploadResult(null);
+                          }}
+                          className="text-[10px] font-bold text-slate-400 hover:text-rose-300"
+                        >
+                          Clear all
+                        </button>
+                      </div>
+                      <div className="max-h-36 space-y-1 overflow-y-auto pr-1">
+                        {selectedFiles.map((f) => (
+                          <div
+                            key={f.name}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-900/90 px-2.5 py-1.5 text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-bold text-white">{f.name}</div>
+                              <div className="text-[10px] text-slate-400">
+                                {f.previewCount.toLocaleString()} followers · {(f.sizeBytes / 1024).toFixed(0)} KB
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeSelectedFile(f.name)}
+                              className="shrink-0 rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 hover:border-rose-400/50 hover:text-rose-300"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {fileError && (
                     <p className="rounded-lg border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
@@ -1490,7 +1637,11 @@ export default function AdminConsoleModal({
                     <div className="space-y-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-3 text-xs text-emerald-100">
                       <div className="flex items-center gap-1.5 font-extrabold text-emerald-300">
                         <CheckCircle2 className="h-4 w-4 shrink-0" />
-                        Rebuilt {uploadResult.count?.toLocaleString()} Houses!
+                        Rebuilt {uploadResult.count?.toLocaleString()} Houses
+                        {uploadResult.filesCount && uploadResult.filesCount > 1
+                          ? ` (from ${uploadResult.filesCount} files)`
+                          : ''}
+                        !
                       </div>
                       {uploadResult.earliestDate && uploadResult.latestDate && (
                         <p className="text-[11px] text-emerald-100/90">
@@ -1503,15 +1654,17 @@ export default function AdminConsoleModal({
 
                   <button
                     type="button"
-                    disabled={!selectedFile || uploading}
+                    disabled={selectedFiles.length === 0 || uploading}
                     onClick={handleUploadSubmit}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {uploading ? (
                       <>
                         <RefreshCw className="h-4 w-4 animate-spin" />
-                        Uploading &amp; Rebuilding...
+                        Merging &amp; Rebuilding...
                       </>
+                    ) : selectedFiles.length > 1 ? (
+                      `Merge ${selectedFiles.length} Files & Rebuild Village`
                     ) : (
                       'Upload & Rebuild Village'
                     )}

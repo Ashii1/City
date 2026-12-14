@@ -24,61 +24,67 @@ export default defineConfig(() => {
           if (id !== '\0virtual:followers-json') {
             return null;
           }
-          const jsonPath = path.resolve(__dirname, 'public/followers_1.json');
-          const tuples: Array<[string, number]> = [];
+          const publicDir = path.resolve(__dirname, 'public');
+          const byHandle = new Map<string, number>();
           try {
-            if (fs.existsSync(jsonPath)) {
-              const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-              const list = Array.isArray(raw)
-                ? raw
-                : (raw?.relationships_followers || raw?.followers || raw?.items || raw?.data || []);
-              const seen = new Set<string>();
-              for (const item of list) {
-                if (!item) continue;
-                if (Array.isArray(item.string_list_data)) {
-                  for (const sld of item.string_list_data) {
-                    const hrefMatch = typeof sld?.href === 'string'
-                      ? sld.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
-                      : null;
-                    const rawHandle = String(sld?.value || item.title || hrefMatch?.[1] || '')
-                      .trim()
-                      .replace(/^@+/, '')
-                      .replace(/[^a-zA-Z0-9._]/g, '')
-                      .toLowerCase();
-                    const ts = Number(sld?.timestamp) || 0;
-                    if (rawHandle && rawHandle !== 'sheru_team__' && !seen.has(rawHandle)) {
-                      seen.add(rawHandle);
-                      tuples.push([rawHandle, ts]);
+            if (fs.existsSync(publicDir)) {
+              const followerFiles = fs
+                .readdirSync(publicDir)
+                .filter((name) => /^followers(?:_\d+)?\.json$/i.test(name))
+                .sort((a, b) => {
+                  const na = Number((a.match(/_(\d+)\.json$/i) || [])[1] || 0);
+                  const nb = Number((b.match(/_(\d+)\.json$/i) || [])[1] || 0);
+                  if (na !== nb) return na - nb;
+                  return a.localeCompare(b);
+                });
+
+              const record = (rawH: unknown, rawTs: unknown) => {
+                const rawHandle = String(rawH || '')
+                  .trim()
+                  .replace(/^@+/, '')
+                  .replace(/[^a-zA-Z0-9._]/g, '')
+                  .toLowerCase();
+                if (!rawHandle || rawHandle === 'sheru_team__') return;
+                const ts = Number(rawTs) || 0;
+                const prev = byHandle.get(rawHandle);
+                if (prev === undefined || (ts > 0 && (prev === 0 || ts < prev))) {
+                  byHandle.set(rawHandle, ts);
+                }
+              };
+
+              for (const fname of followerFiles) {
+                const jsonPath = path.resolve(publicDir, fname);
+                if (!fs.existsSync(jsonPath)) continue;
+                const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+                const list = Array.isArray(raw)
+                  ? raw
+                  : (raw?.relationships_followers || raw?.followers || raw?.items || raw?.data || []);
+                for (const item of list) {
+                  if (!item) continue;
+                  if (Array.isArray(item.string_list_data)) {
+                    for (const sld of item.string_list_data) {
+                      const hrefMatch = typeof sld?.href === 'string'
+                        ? sld.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
+                        : null;
+                      record(sld?.value || item.title || hrefMatch?.[1], sld?.timestamp);
                     }
-                  }
-                } else if (Array.isArray(item)) {
-                  const rawHandle = String(item[0] || '')
-                    .trim()
-                    .replace(/^@+/, '')
-                    .replace(/[^a-zA-Z0-9._]/g, '')
-                    .toLowerCase();
-                  const ts = Number(item[1]) || 0;
-                  if (rawHandle && rawHandle !== 'sheru_team__' && !seen.has(rawHandle)) {
-                    seen.add(rawHandle);
-                    tuples.push([rawHandle, ts]);
-                  }
-                } else if (typeof item === 'object') {
-                  const rawHandle = String(item.handle || item.username || item.value || item.title || '')
-                    .trim()
-                    .replace(/^@+/, '')
-                    .replace(/[^a-zA-Z0-9._]/g, '')
-                    .toLowerCase();
-                  const ts = Number(item.timestamp || item.followedTs || 0) || 0;
-                  if (rawHandle && rawHandle !== 'sheru_team__' && !seen.has(rawHandle)) {
-                    seen.add(rawHandle);
-                    tuples.push([rawHandle, ts]);
+                  } else if (Array.isArray(item)) {
+                    record(item[0], item[1]);
+                  } else if (typeof item === 'string') {
+                    record(item, 0);
+                  } else if (typeof item === 'object') {
+                    record(
+                      item.handle || item.username || item.value || item.title,
+                      item.timestamp || item.followedTs || 0,
+                    );
                   }
                 }
               }
             }
           } catch (err) {
-            console.error('[followers-json-virtual] Failed to read public/followers_1.json:', err);
+            console.error('[followers-json-virtual] Failed to read public/followers_*.json:', err);
           }
+          const tuples: Array<[string, number]> = Array.from(byHandle.entries());
           return `export default ${JSON.stringify(tuples)};`;
         },
       },

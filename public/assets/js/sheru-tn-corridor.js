@@ -622,6 +622,8 @@
             dummy.scale.set(tp2.s * 1.15, tp2.s * 0.85, tp2.s * 1.15);
             dummy.updateMatrix();
             fbCrown1.setMatrixAt(ti2, dummy.matrix);
+            tmpColor.setHex(foliageShades[ti2 % foliageShades.length]);
+            fbCrown1.setColorAt(ti2, tmpColor);
             dummy.position.set(tp2.x + 0.9 * tp2.s, 7.6 * tp2.s, tp2.z - 0.6 * tp2.s);
             dummy.scale.set(tp2.s * 0.92, tp2.s * 0.78, tp2.s * 0.92);
             dummy.updateMatrix();
@@ -629,6 +631,7 @@
           }
           fbTrunk.instanceMatrix.needsUpdate = true;
           fbCrown1.instanceMatrix.needsUpdate = true;
+          if (fbCrown1.instanceColor) fbCrown1.instanceColor.needsUpdate = true;
           fbCrown2.instanceMatrix.needsUpdate = true;
           corridorGroup.add(fbTrunk, fbCrown1, fbCrown2);
         }

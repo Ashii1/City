@@ -9,13 +9,15 @@ import {WebSocket, WebSocketServer} from 'ws';
 import {
   extractBearerToken,
   extractClientIp,
-  getFollowersPublicPath,
+  extractFollowersFromSources,
+  getActiveFollowerJsonFiles,
   handleAdminLogin,
   handleAdminLogout,
   handleAdminSetup,
   handleAdminStatus,
   handleFollowersUpload,
   isTokenValid,
+  serializeCanonicalInstagramFollowers,
 } from './api/_lib/followersServer.ts';
 import {
   addHouseGuestbookEntry,
@@ -149,62 +151,49 @@ function serializePlayer(p: WorldPlayer) {
   };
 }
 
-// Fast cached lookup of follower handles from followers_1.json to match Instagram houses
+// Fast cached lookup of follower handles from all followers_*.json files (supports multi-file Instagram exports)
 let cachedFollowerSet: Set<string> | null = null;
-let cachedFollowerMtime = 0;
+let cachedFollowerSig = '';
+let cachedMergedFollowersJson: string | null = null;
+let cachedMergedFollowersSig = '';
+
+function computeFollowerFilesSig(files: string[]): string {
+  return files
+    .map((fp) => {
+      try {
+        const st = fs.statSync(fp);
+        return `${fp}:${st.size}:${st.mtimeMs}`;
+      } catch {
+        return `${fp}:missing`;
+      }
+    })
+    .join('|');
+}
 
 function getFollowerHandleSet(): Set<string> {
-  const {publicDir, filePath} = getFollowersPublicPath();
-  const distFilePath = path.resolve(DIST_DIR, 'followers_1.json');
-  const target =
-    filePath.startsWith(publicDir + path.sep) && fs.existsSync(filePath)
-      ? filePath
-      : distFilePath.startsWith(DIST_DIR + path.sep) && fs.existsSync(distFilePath)
-        ? distFilePath
-        : '';
-  if (!target) return new Set<string>();
+  const files = getActiveFollowerJsonFiles();
+  if (files.length === 0) return new Set<string>();
 
   try {
-    const stat = fs.statSync(target);
-    if (cachedFollowerSet && cachedFollowerMtime === stat.mtimeMs) {
+    const sig = computeFollowerFilesSig(files);
+    if (cachedFollowerSet && cachedFollowerSig === sig) {
       return cachedFollowerSet;
     }
-    const raw = JSON.parse(fs.readFileSync(target, 'utf8')) as unknown;
-    let list: unknown[] = [];
-    if (Array.isArray(raw)) list = raw;
-    else if (raw && typeof raw === 'object') {
-      const obj = raw as Record<string, unknown>;
-      if (Array.isArray(obj.relationships_followers)) list = obj.relationships_followers;
-      else if (Array.isArray(obj.followers)) list = obj.followers;
-      else if (Array.isArray(obj.items)) list = obj.items;
-      else if (Array.isArray(obj.data)) list = obj.data;
-    }
-    const set = new Set<string>(['sheru_team__']);
-    for (const item of list) {
-      if (!item) continue;
-      if (Array.isArray(item)) {
-        const h = normalizeInstaHandle(item[0]);
-        if (h) set.add(h);
-      } else if (typeof item === 'string') {
-        const h = normalizeInstaHandle(item);
-        if (h) set.add(h);
-      } else if (typeof item === 'object') {
-        const rec = item as Record<string, unknown>;
-        if (Array.isArray(rec.string_list_data)) {
-          for (const sld of rec.string_list_data) {
-            if (!sld || typeof sld !== 'object') continue;
-            const s = sld as Record<string, unknown>;
-            const h = normalizeInstaHandle(s.value || rec.title);
-            if (h) set.add(h);
-          }
-        } else {
-          const h = normalizeInstaHandle(rec.handle || rec.username || rec.value || rec.title);
-          if (h) set.add(h);
-        }
+    const sources: unknown[] = [];
+    for (const fp of files) {
+      try {
+        sources.push(JSON.parse(fs.readFileSync(fp, 'utf8')));
+      } catch {
+        // Skip unreadable shard
       }
     }
+    const parsed = extractFollowersFromSources(sources);
+    const set = new Set<string>(['sheru_team__']);
+    for (const f of parsed) {
+      if (f.handle) set.add(f.handle);
+    }
     cachedFollowerSet = set;
-    cachedFollowerMtime = stat.mtimeMs;
+    cachedFollowerSig = sig;
     return set;
   } catch {
     return new Set<string>();
@@ -805,23 +794,32 @@ async function startServer() {
     });
   });
 
-  // --- Existing Followers & Admin Routes (Preserved 100%) ---
+  // --- Existing Followers & Admin Routes (Supports Single & Multi-File Shards) ---
   app.get('/followers_1.json', (_req, res) => {
-    const {publicDir, filePath} = getFollowersPublicPath();
-    const distFilePath = path.resolve(DIST_DIR, 'followers_1.json');
-    const targetPath =
-      filePath.startsWith(publicDir + path.sep) && fs.existsSync(filePath)
-        ? filePath
-        : distFilePath.startsWith(DIST_DIR + path.sep) && fs.existsSync(distFilePath)
-          ? distFilePath
-          : '';
-    if (!targetPath) {
+    const files = getActiveFollowerJsonFiles();
+    if (files.length === 0) {
       res.status(404).json({error: 'followers_1.json not found'});
       return;
     }
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.sendFile(targetPath);
+    res.setHeader('X-Sheru-Followers-Merged', 'true');
+    if (files.length === 1) {
+      res.sendFile(files[0]);
+      return;
+    }
+    try {
+      const sig = computeFollowerFilesSig(files);
+      if (!cachedMergedFollowersJson || cachedMergedFollowersSig !== sig) {
+        const sources = files.map((fp) => JSON.parse(fs.readFileSync(fp, 'utf8')));
+        const merged = extractFollowersFromSources(sources);
+        cachedMergedFollowersJson = serializeCanonicalInstagramFollowers(merged);
+        cachedMergedFollowersSig = sig;
+      }
+      res.send(cachedMergedFollowersJson);
+    } catch {
+      res.sendFile(files[0]);
+    }
   });
 
   app.get('/api/admin/status', (req, res) => {
@@ -851,12 +849,15 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
-  app.post('/api/followers/upload', express.json({limit: '15mb'}), async (req, res) => {
+  app.post('/api/followers/upload', express.json({limit: '25mb'}), async (req, res) => {
     const result = await handleFollowersUpload(
       req.headers.authorization,
       req.body as Record<string, unknown> | undefined,
     );
     cachedFollowerSet = null;
+    cachedFollowerSig = '';
+    cachedMergedFollowersJson = null;
+    cachedMergedFollowersSig = '';
     res.setHeader('Cache-Control', 'no-store');
     res.status(result.status).json(result.body);
   });

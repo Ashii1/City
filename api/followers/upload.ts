@@ -11,7 +11,7 @@ export default async function handler(
     return;
   }
   try {
-    const body = await readJsonBody(req, 15 * 1024 * 1024);
+    const body = await readJsonBody(req, 25 * 1024 * 1024);
     const result = await handleFollowersUpload(req.headers.authorization, body);
     sendApiJson(res, result.status, result.body);
   } catch (err) {

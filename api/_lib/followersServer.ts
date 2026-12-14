@@ -10,7 +10,7 @@ const FOLLOWERS_PUBLIC_PATH = path.resolve(PUBLIC_DIR, 'followers_1.json');
 const FOLLOWERS_DIST_PATH = path.resolve(DIST_DIR, 'followers_1.json');
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const MAX_UPLOAD_BYTES = 14 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_FAILURES = 10;
 
@@ -51,6 +51,36 @@ export function getEnvAdminPasscode(): string {
 
 export function getFollowersPublicPath(): {publicDir: string; filePath: string} {
   return {publicDir: PUBLIC_DIR, filePath: FOLLOWERS_PUBLIC_PATH};
+}
+
+/**
+ * Discovers all follower export JSON shards in a directory (e.g. followers_1.json,
+ * followers_2.json, followers_3.json, or followers.json) sorted in natural numeric order.
+ */
+export function listFollowerJsonFiles(dir: string): string[] {
+  try {
+    if (!fs.existsSync(dir)) return [];
+    const entries = fs.readdirSync(dir);
+    const matches = entries
+      .filter((name) => /^followers(?:_\d+)?\.json$/i.test(name))
+      .sort((a, b) => {
+        const na = Number((a.match(/_(\d+)\.json$/i) || [])[1] || 0);
+        const nb = Number((b.match(/_(\d+)\.json$/i) || [])[1] || 0);
+        if (na !== nb) return na - nb;
+        return a.localeCompare(b);
+      })
+      .map((name) => path.resolve(dir, name))
+      .filter((full) => full.startsWith(dir + path.sep) && fs.existsSync(full));
+    return matches;
+  } catch {
+    return [];
+  }
+}
+
+export function getActiveFollowerJsonFiles(): string[] {
+  const pubFiles = listFollowerJsonFiles(PUBLIC_DIR);
+  if (pubFiles.length > 0) return pubFiles;
+  return listFollowerJsonFiles(DIST_DIR);
 }
 
 function getSigningKey(): Buffer {
@@ -257,74 +287,106 @@ function formatUtcDate(ts: number): string {
   return `${months[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, '0')}, ${d.getUTCFullYear()}`;
 }
 
-function extractFollowersFromParsed(data: unknown): ParsedFollower[] {
-  const rows: ParsedFollower[] = [];
-  if (!data) return rows;
+export function extractFollowersFromParsed(data: unknown): ParsedFollower[] {
+  return extractFollowersFromSources([data]);
+}
 
-  let list: unknown[] | null = null;
-  if (Array.isArray(data)) {
-    list = data;
-  } else if (typeof data === 'object' && data !== null) {
-    const obj = data as Record<string, unknown>;
-    if (Array.isArray(obj.relationships_followers)) list = obj.relationships_followers;
-    else if (Array.isArray(obj.followers)) list = obj.followers;
-    else if (Array.isArray(obj.items)) list = obj.items;
-    else if (Array.isArray(obj.data)) list = obj.data;
-  }
-  if (!list) return rows;
+export function extractFollowersFromSources(sources: unknown[]): ParsedFollower[] {
+  const byHandle = new Map<string, ParsedFollower>();
 
-  const seen = new Set<string>();
-  for (const item of list) {
-    if (!item) continue;
-    if (Array.isArray(item)) {
-      const h = normalizeHandle(item[0]);
-      const ts = normalizeTimestamp(item[1]);
-      if (h && h !== 'sheru_team__' && !seen.has(h)) {
-        seen.add(h);
-        rows.push({handle: h, followedTs: ts});
-      }
-      continue;
+  const recordFollower = (rawH: unknown, rawTs: unknown) => {
+    const h = normalizeHandle(rawH);
+    if (!h || h === 'sheru_team__') return;
+    const ts = normalizeTimestamp(rawTs);
+    const prev = byHandle.get(h);
+    if (!prev) {
+      byHandle.set(h, {handle: h, followedTs: ts});
+    } else if (ts > 0 && (prev.followedTs === 0 || ts < prev.followedTs)) {
+      prev.followedTs = ts;
     }
-    if (typeof item === 'string') {
-      const h = normalizeHandle(item);
-      if (h && h !== 'sheru_team__' && !seen.has(h)) {
-        seen.add(h);
-        rows.push({handle: h, followedTs: 0});
-      }
-      continue;
+  };
+
+  for (const data of sources) {
+    if (!data) continue;
+    let list: unknown[] | null = null;
+    if (Array.isArray(data)) {
+      list = data;
+    } else if (typeof data === 'object' && data !== null) {
+      const obj = data as Record<string, unknown>;
+      if (Array.isArray(obj.relationships_followers)) list = obj.relationships_followers;
+      else if (Array.isArray(obj.followers)) list = obj.followers;
+      else if (Array.isArray(obj.items)) list = obj.items;
+      else if (Array.isArray(obj.data)) list = obj.data;
     }
-    if (typeof item === 'object') {
-      const rec = item as Record<string, unknown>;
-      if (Array.isArray(rec.string_list_data)) {
-        for (const sld of rec.string_list_data) {
-          if (!sld || typeof sld !== 'object') continue;
-          const sldRec = sld as Record<string, unknown>;
-          const hrefMatch =
-            typeof sldRec.href === 'string'
-              ? sldRec.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
-              : null;
-          const h = normalizeHandle(sldRec.value || rec.title || hrefMatch?.[1]);
-          const ts = normalizeTimestamp(sldRec.timestamp);
-          if (h && h !== 'sheru_team__' && !seen.has(h)) {
-            seen.add(h);
-            rows.push({handle: h, followedTs: ts});
-          }
-        }
+    if (!list) continue;
+
+    for (const item of list) {
+      if (!item) continue;
+      if (Array.isArray(item)) {
+        recordFollower(item[0], item[1]);
         continue;
       }
-      const hrefMatch =
-        typeof rec.href === 'string'
-          ? rec.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
-          : null;
-      const h = normalizeHandle(rec.handle || rec.username || rec.value || rec.title || hrefMatch?.[1]);
-      const ts = normalizeTimestamp(rec.timestamp || rec.followedTs || rec.followed_at);
-      if (h && h !== 'sheru_team__' && !seen.has(h)) {
-        seen.add(h);
-        rows.push({handle: h, followedTs: ts});
+      if (typeof item === 'string') {
+        recordFollower(item, 0);
+        continue;
+      }
+      if (typeof item === 'object') {
+        const rec = item as Record<string, unknown>;
+        if (Array.isArray(rec.string_list_data)) {
+          for (const sld of rec.string_list_data) {
+            if (!sld || typeof sld !== 'object') continue;
+            const sldRec = sld as Record<string, unknown>;
+            const hrefMatch =
+              typeof sldRec.href === 'string'
+                ? sldRec.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
+                : null;
+            recordFollower(sldRec.value || rec.title || hrefMatch?.[1], sldRec.timestamp);
+          }
+          continue;
+        }
+        const hrefMatch =
+          typeof rec.href === 'string'
+            ? rec.href.match(/instagram\.com\/(?:_u\/)?([a-zA-Z0-9._]{1,40})\/?/i)
+            : null;
+        recordFollower(
+          rec.handle || rec.username || rec.value || rec.title || hrefMatch?.[1],
+          rec.timestamp || rec.followedTs || rec.followed_at,
+        );
       }
     }
   }
-  return rows;
+
+  return Array.from(byHandle.values());
+}
+
+export function serializeCanonicalInstagramFollowers(followers: ParsedFollower[]): string {
+  const sorted = [...followers].sort((a, b) => (b.followedTs || 0) - (a.followedTs || 0));
+  const payload = sorted.map((f) => ({
+    title: '',
+    media_list_data: [] as unknown[],
+    string_list_data: [
+      {
+        href: `https://www.instagram.com/${f.handle}`,
+        value: f.handle,
+        timestamp: f.followedTs || 0,
+      },
+    ],
+  }));
+  return JSON.stringify(payload);
+}
+
+function cleanupExtraFollowerShards(dir: string): void {
+  const files = listFollowerJsonFiles(dir);
+  const canonicalPrimary = path.resolve(dir, 'followers_1.json');
+  for (const fp of files) {
+    if (fp !== canonicalPrimary && fp.startsWith(dir + path.sep)) {
+      try {
+        fs.unlinkSync(fp);
+      } catch {
+        // Ignore cleanup errors on read-only hosts
+      }
+    }
+  }
 }
 
 function validateGithubTarget(repo: string, branch: string, filePath: string): {
@@ -549,31 +611,71 @@ export async function handleFollowersUpload(
   }
 
   try {
-    const rawJsonText = typeof body?.rawJsonText === 'string' ? body.rawJsonText : '';
-    if (!rawJsonText || Buffer.byteLength(rawJsonText, 'utf8') > MAX_UPLOAD_BYTES) {
+    const rawTextList: string[] = [];
+    if (Array.isArray(body?.rawJsonFiles) && body.rawJsonFiles.length > 0) {
+      for (const entry of body.rawJsonFiles) {
+        if (typeof entry === 'string' && entry.trim()) {
+          rawTextList.push(entry);
+        } else if (entry && typeof entry === 'object') {
+          const rec = entry as Record<string, unknown>;
+          if (typeof rec.rawJsonText === 'string' && rec.rawJsonText.trim()) {
+            rawTextList.push(rec.rawJsonText);
+          }
+        }
+      }
+    } else if (typeof body?.rawJsonText === 'string' && body.rawJsonText.trim()) {
+      rawTextList.push(body.rawJsonText);
+    }
+
+    if (rawTextList.length === 0) {
       return {
         status: 400,
-        body: {ok: false, error: 'Uploaded JSON file is empty or exceeds the 14 MB limit.'},
+        body: {ok: false, error: 'Uploaded JSON file is empty.'},
       };
     }
 
-    let parsedJson: unknown;
-    try {
-      parsedJson = JSON.parse(rawJsonText);
-    } catch {
+    let totalBytes = 0;
+    for (const txt of rawTextList) {
+      totalBytes += Buffer.byteLength(txt, 'utf8');
+    }
+    if (totalBytes > MAX_UPLOAD_BYTES) {
       return {
         status: 400,
-        body: {ok: false, error: 'Invalid JSON format. Please upload a valid Instagram followers export.'},
+        body: {ok: false, error: 'Uploaded JSON files exceed the 25 MB combined limit.'},
       };
     }
 
-    const followers = extractFollowersFromParsed(parsedJson);
+    const parsedSources: unknown[] = [];
+    for (let i = 0; i < rawTextList.length; i++) {
+      try {
+        parsedSources.push(JSON.parse(rawTextList[i]));
+      } catch {
+        return {
+          status: 400,
+          body: {
+            ok: false,
+            error: `Invalid JSON format in uploaded file #${i + 1}. Please upload valid Instagram follower JSON files.`,
+          },
+        };
+      }
+    }
+
+    const followers = extractFollowersFromSources(parsedSources);
     if (followers.length === 0) {
       return {
         status: 400,
-        body: {ok: false, error: 'No Instagram follower usernames found in this JSON file.'},
+        body: {ok: false, error: 'No Instagram follower usernames found in the uploaded JSON file(s).'},
       };
     }
+
+    const filesCount =
+      typeof body?.filesCount === 'number' && body.filesCount >= 1
+        ? Math.floor(body.filesCount)
+        : rawTextList.length;
+
+    // Normalize & deduplicate into compact canonical Instagram JSON so multi-file uploads
+    // stay fast, consistent, and cleanly stored in public/followers_1.json
+    const canonicalJsonText = serializeCanonicalInstagramFollowers(followers);
 
     let minTs = 0;
     let maxTs = 0;
@@ -596,9 +698,11 @@ export async function handleFollowersUpload(
       }
       try {
         fs.mkdirSync(PUBLIC_DIR, {recursive: true});
-        fs.writeFileSync(FOLLOWERS_PUBLIC_PATH, rawJsonText, 'utf8');
+        fs.writeFileSync(FOLLOWERS_PUBLIC_PATH, canonicalJsonText, 'utf8');
+        cleanupExtraFollowerShards(PUBLIC_DIR);
         if (fs.existsSync(DIST_DIR) && FOLLOWERS_DIST_PATH.startsWith(DIST_DIR + path.sep)) {
-          fs.writeFileSync(FOLLOWERS_DIST_PATH, rawJsonText, 'utf8');
+          fs.writeFileSync(FOLLOWERS_DIST_PATH, canonicalJsonText, 'utf8');
+          cleanupExtraFollowerShards(DIST_DIR);
         }
         localSaved = true;
       } catch (fsErr) {
@@ -613,7 +717,7 @@ export async function handleFollowersUpload(
     const rawMsg = typeof body?.commitMessage === 'string' ? body.commitMessage.trim() : '';
     const safeCommitMessage = (
       rawMsg ||
-      `Update followers list (${followers.length} followers${latestDate ? ` through ${latestDate}` : ''})`
+      `Update followers list (${followers.length} followers from ${filesCount} file${filesCount === 1 ? '' : 's'}${latestDate ? ` through ${latestDate}` : ''})`
     )
       .replace(/[\r\n]+/g, ' ')
       .slice(0, 140);
@@ -625,6 +729,7 @@ export async function handleFollowersUpload(
           body: {
             ok: true,
             count: followers.length,
+            filesCount,
             earliestDate,
             latestDate,
             localSaved: false,
@@ -639,6 +744,7 @@ export async function handleFollowersUpload(
         body: {
           ok: true,
           count: followers.length,
+          filesCount,
           earliestDate,
           latestDate,
           localSaved,
@@ -648,12 +754,13 @@ export async function handleFollowersUpload(
       };
     }
 
-    const ghResult = await commitFollowersToGithub(rawJsonText, safeCommitMessage);
+    const ghResult = await commitFollowersToGithub(canonicalJsonText, safeCommitMessage);
     return {
       status: 200,
       body: {
         ok: true,
         count: followers.length,
+        filesCount,
         earliestDate,
         latestDate,
         localSaved,

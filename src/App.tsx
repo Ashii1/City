@@ -113,10 +113,34 @@ export default function App() {
       try {
         const res = await fetch('/followers_1.json', {cache: 'no-store'});
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (!cancelled && data) {
-          liveFollowersRef.current = data;
-          sendFollowersToIframe(data, true, false);
+        const firstData = await res.json();
+        const serverMerged = res.headers.get('x-sheru-followers-merged') === 'true';
+
+        let combined: unknown = firstData;
+        if (!serverMerged && Array.isArray(firstData)) {
+          const mergedList: unknown[] = [...firstData];
+          for (let part = 2; part <= 12; part++) {
+            try {
+              const partRes = await fetch(`/followers_${part}.json`, {cache: 'no-store'});
+              if (!partRes.ok) break;
+              const ct = partRes.headers.get('content-type') || '';
+              if (ct && !ct.includes('json') && !ct.includes('text/plain')) break;
+              const partData = await partRes.json();
+              if (Array.isArray(partData) && partData.length > 0) {
+                mergedList.push(...partData);
+              } else {
+                break;
+              }
+            } catch {
+              break;
+            }
+          }
+          combined = mergedList;
+        }
+
+        if (!cancelled && combined) {
+          liveFollowersRef.current = combined;
+          sendFollowersToIframe(combined, true, false);
         }
       } catch {
         if (!cancelled && bundledFollowers.length > 0) {
