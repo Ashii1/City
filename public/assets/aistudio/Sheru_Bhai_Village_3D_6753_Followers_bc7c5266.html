@@ -736,47 +736,53 @@
 
   <!-- Real 3D Indoor Custom Garage Workshop UI (Unobstructed Center 3D Viewport — Drag 360° inside the Garage Bay!) -->
   <div id="vehicle-garage-modal" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-between">
-    <!-- Top Compact Workshop Header & Camera Presets -->
-    <div class="pointer-events-auto mx-auto mt-2.5 w-[96vw] max-w-4xl hud-surface rounded-2xl border border-white/15 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xl">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <span class="w-1.5 h-4 rounded-sm bg-amber-400 shrink-0"></span>
-          <h2 class="text-xs sm:text-sm font-black text-white tracking-tight truncate">Sheru Customs · Pro Garage Bay</h2>
-          <span id="garage-perf-badge" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-white/15 text-[10px] font-bold text-cyan-300">Stock Tune</span>
+    <!-- Top Compact Workshop Header & Camera Presets (Mobile-Safe: Close & Spin always visible, controls never clip!) -->
+    <div class="pointer-events-auto mx-auto mt-2 w-[96vw] max-w-4xl hud-surface rounded-2xl border border-white/15 px-2.5 sm:px-3 py-2 flex flex-col gap-1.5 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-2 w-full min-w-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-sm bg-amber-400 shrink-0"></span>
+            <h2 class="text-xs sm:text-sm font-black text-white tracking-tight truncate">Sheru Customs · Pro Garage Bay</h2>
+            <span id="garage-perf-badge" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-white/15 text-[10px] font-bold text-cyan-300 shrink-0">Stock Tune</span>
+          </div>
+          <p id="garage-active-subtitle" class="text-[10px] sm:text-[11px] font-semibold text-amber-300/95 truncate mt-0.5">Kerala White DJ · Drag to inspect 360°</p>
         </div>
-        <p id="garage-active-subtitle" class="text-[10px] sm:text-[11px] font-semibold text-amber-300/95 truncate mt-0.5">Kerala White DJ · Drag to inspect 360°</p>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="garage-spin-btn" type="button" class="px-2 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/60 text-[10px] sm:text-[11px] font-extrabold text-cyan-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Spin: On</button>
+          <button id="close-vehicle-garage-btn" type="button" aria-label="Close garage" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/15 text-xs font-black text-white cursor-pointer flex items-center justify-center shrink-0">✕</button>
+        </div>
       </div>
 
-      <div class="flex items-center gap-1 flex-wrap shrink-0">
+      <div class="flex items-center gap-1.5 w-full overflow-x-auto pb-0.5">
         <!-- Camera Angle Presets -->
-        <div class="flex items-center gap-0.5 bg-slate-900/90 p-0.5 rounded-lg border border-white/15 mr-1">
-          <button type="button" data-garage-cam="hero" class="garage-cam-btn px-2 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer">3/4</button>
-          <button type="button" data-garage-cam="front" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer">Front</button>
-          <button type="button" data-garage-cam="side" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer">Side</button>
-          <button type="button" data-garage-cam="rear" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer">Rear</button>
-          <button type="button" data-garage-cam="wheels" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer">Wheels</button>
+        <div class="flex items-center gap-0.5 bg-slate-900/90 p-0.5 rounded-lg border border-white/15 shrink-0">
+          <button type="button" data-garage-cam="hero" class="garage-cam-btn px-2 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer whitespace-nowrap">3/4</button>
+          <button type="button" data-garage-cam="front" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Front</button>
+          <button type="button" data-garage-cam="side" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Side</button>
+          <button type="button" data-garage-cam="rear" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Rear</button>
+          <button type="button" data-garage-cam="wheels" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Wheels</button>
         </div>
-        <button id="garage-preview-inside-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/20 text-[10px] sm:text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Inside</button>
-        <button id="garage-preview-lights-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/60 text-[10px] sm:text-[11px] font-extrabold text-amber-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Lights</button>
-        <button id="garage-preview-door-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/20 text-[10px] sm:text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Doors</button>
-        <button id="garage-spin-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/60 text-[10px] sm:text-[11px] font-extrabold text-cyan-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Spin: On</button>
-        <button id="close-vehicle-garage-btn" type="button" aria-label="Close garage" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-black text-white cursor-pointer flex items-center justify-center">✕</button>
+        <button id="garage-preview-inside-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/20 text-[10px] sm:text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Inside</button>
+        <button id="garage-preview-lights-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/60 text-[10px] sm:text-[11px] font-extrabold text-amber-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Lights</button>
+        <button id="garage-preview-door-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/20 text-[10px] sm:text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Doors</button>
       </div>
     </div>
 
     <!-- Bottom Labeled Customization Workshop Dock (Solid Dark Slate, Zero Blur, Clear Labels for Everything!) -->
     <div class="pointer-events-auto w-full bg-slate-950/96 border-t border-white/15 px-3 pt-2 pb-2.5 shadow-[0_-12px_40px_rgba(0,0,0,0.72)]">
       <div class="max-w-4xl mx-auto flex flex-col gap-2">
-        <!-- Workshop Section Tabs + Primary Drive Out CTA -->
-        <div class="flex items-center justify-between gap-2 overflow-x-auto pb-0.5">
-          <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-white/15 shrink-0">
-            <button type="button" data-garage-tab="vehicles" class="garage-tab-btn px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">1. Vehicles</button>
-            <button type="button" data-garage-tab="paint" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">2. Paint &amp; Glass</button>
-            <button type="button" data-garage-tab="wheels" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">3. Wheels &amp; Stance</button>
-            <button type="button" data-garage-tab="lights" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">4. Lights &amp; Neon</button>
-            <button type="button" data-garage-tab="tuning" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">5. Engine &amp; Plate</button>
+        <!-- Workshop Section Tabs (Scrollable) + Pinned Always-Visible Drive Out CTA -->
+        <div class="flex items-center justify-between gap-2 w-full">
+          <div class="flex-1 min-w-0 overflow-x-auto pb-0.5">
+            <div class="inline-flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-white/15">
+              <button type="button" data-garage-tab="vehicles" class="garage-tab-btn px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">1. Vehicles</button>
+              <button type="button" data-garage-tab="paint" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">2. Paint &amp; Glass</button>
+              <button type="button" data-garage-tab="wheels" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">3. Wheels &amp; Stance</button>
+              <button type="button" data-garage-tab="lights" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">4. Lights &amp; Neon</button>
+              <button type="button" data-garage-tab="tuning" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">5. Engine &amp; Plate</button>
+            </div>
           </div>
-          <button id="garage-drive-now-btn" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black tracking-wide shadow-xl border border-amber-100/80 active:scale-95 transition cursor-pointer whitespace-nowrap">
+          <button id="garage-drive-now-btn" type="button" class="shrink-0 px-3.5 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black tracking-wide shadow-xl border border-amber-100/80 active:scale-95 transition cursor-pointer whitespace-nowrap">
             Drive Out
           </button>
         </div>
@@ -13032,7 +13038,7 @@
         var isGarageShow = Boolean(inWalk && freeRoam.garageShowcase);
         var isInsideVehCam = Boolean(
           inWalk &&
-          (freeRoam.driveCamView === "inside" || (isGarageShow && freeRoam.garagePreviewInside)) &&
+          (isGarageShow ? freeRoam.garagePreviewInside : (freeRoam.driveCamView === "inside")) &&
           (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike")
         );
 
@@ -13052,7 +13058,7 @@
           var carBackSide = Boolean(freeRoam.mode === "car" && freeRoam.cabinLookBack);
           var carSideSign = carEyeX < 0 ? 1 : -1;
           var targetLx = freeRoam.mode === "bus"
-            ? (busSeatMode === 0 ? (isKeralaWhiteCam ? 0.10 : 0.08) : (busSeatMode === 1 ? (isKeralaWhiteCam ? -0.58 : -0.46) : 0.0))
+            ? (busSeatMode === 0 ? (isKeralaWhiteCam ? 0.10 : 0.08) : (busSeatMode === 1 ? (isKeralaWhiteCam ? -0.63 : (isSheruFlagshipCam ? -0.61 : -0.57)) : 0.0))
             : (freeRoam.mode === "car" ? (carBackSide ? (carEyeX + carSideSign * 0.44) : carEyeX) : 0);
           var targetLy = freeRoam.mode === "bus"
             ? (busSeatMode === 0
@@ -13133,7 +13139,8 @@
           return;
         }
 
-        var wantCamFov = isGarageShow ? 48 : 52;
+        var garAspect = (camera && camera.aspect) ? camera.aspect : 1;
+        var wantCamFov = isGarageShow ? (garAspect < 0.72 ? 64 : (garAspect < 1.0 ? 56 : 46)) : 52;
         var outProjDirty = false;
         if (Math.abs(camera.fov - wantCamFov) > 0.25) { camera.fov = wantCamFov; outProjDirty = true; }
         if (Math.abs(camera.near - 0.35) > 0.02) { camera.near = 0.35; outProjDirty = true; }
@@ -13146,9 +13153,9 @@
           (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike" || freeRoam.mode === "cycle" || freeRoam.mode === "boat")
         );
         var minRad = isGarageShow ? 4.2 : (inInterior ? 2.8 : (isDrivingChaseCam ? (freeRoam.mode === "bus" ? 9.5 : 5.8) : (inWalk ? 4.8 : 18)));
-        var maxRad = isGarageShow ? 18.5 : (inInterior ? 9.6 : (isDrivingChaseCam ? 22 : (inWalk ? 48 : 540)));
-        var minPhi = isGarageShow ? 0.85 : (inInterior ? 0.42 : (isDrivingChaseCam ? 1.16 : 0.16));
-        var maxPhi = isGarageShow ? 1.48 : (inInterior ? 1.50 : (isDrivingChaseCam ? 1.48 : (inWalk ? 1.54 : 1.46)));
+        var maxRad = isGarageShow ? 21.5 : (inInterior ? 9.6 : (isDrivingChaseCam ? 22 : (inWalk ? 48 : 540)));
+        var minPhi = isGarageShow ? 0.82 : (inInterior ? 0.42 : (isDrivingChaseCam ? 1.16 : 0.16));
+        var maxPhi = isGarageShow ? 1.50 : (inInterior ? 1.50 : (isDrivingChaseCam ? 1.48 : (inWalk ? 1.54 : 1.46)));
 
         camState.radius = Math.max(minRad, Math.min(maxRad, camState.radius));
         camState.phi = Math.max(minPhi, Math.min(maxPhi, camState.phi));
@@ -13183,6 +13190,18 @@
           rawCamX = Math.max(-limX, Math.min(limX, camState.targetX + dx * tMax));
           rawCamY = Math.max(floorMin, Math.min(ceilMax, camState.targetY + dy * tMax));
           rawCamZ = Math.max(-limZ, Math.min(limZ, camState.targetZ + dz * tMax));
+        } else if (isGarageShow && window.sheruGarageWorkshop) {
+          // Strict 6-plane clamp well inside the grand 60x56x14.6m workshop (zero wall/slat/door occlusion!)
+          var gwClamp = window.sheruGarageWorkshop;
+          var gMinX = gwClamp.GARAGE_X - 24.5;
+          var gMaxX = gwClamp.GARAGE_X + 24.5;
+          var gMinZ = gwClamp.GARAGE_Z - 22.5;
+          var gMaxZ = gwClamp.GARAGE_Z + 22.5;
+          var gMinY = gwClamp.GARAGE_Y + 0.65;
+          var gMaxY = gwClamp.GARAGE_Y + 12.2;
+          rawCamX = Math.max(gMinX, Math.min(gMaxX, rawCamX));
+          rawCamY = Math.max(gMinY, Math.min(gMaxY, rawCamY));
+          rawCamZ = Math.max(gMinZ, Math.min(gMaxZ, rawCamZ));
         } else {
           if (rawCamY < 0.55) rawCamY = 0.55;
         }
@@ -14064,7 +14083,7 @@
           if (
             typeof freeRoam !== "undefined" && freeRoam && freeRoam.active && !houseInterior.active &&
             freeRoam.mode === "bus" &&
-            (freeRoam.driveCamView === "inside" || (freeRoam.garageShowcase && freeRoam.garagePreviewInside)) &&
+            (freeRoam.garageShowcase ? freeRoam.garagePreviewInside : (freeRoam.driveCamView === "inside")) &&
             freeRoam.busMesh && freeRoam.busMesh.userData && freeRoam.busMesh.userData.busCockpit &&
             Array.isArray(freeRoam.busMesh.userData.busCockpit.interactiveParts) &&
             freeRoam.busMesh.userData.busCockpit.interactiveParts.length > 0
@@ -14276,7 +14295,7 @@
 
           var inCockpitLook = Boolean(
             typeof freeRoam !== "undefined" && freeRoam && freeRoam.active && !houseInterior.active &&
-            (freeRoam.driveCamView === "inside" || (freeRoam.garageShowcase && freeRoam.garagePreviewInside)) &&
+            (freeRoam.garageShowcase ? freeRoam.garagePreviewInside : (freeRoam.driveCamView === "inside")) &&
             (freeRoam.mode === "bus" || freeRoam.mode === "car" || freeRoam.mode === "bike")
           );
           var inBusWalkLook = Boolean(
@@ -18837,6 +18856,7 @@
           // Show rigged 3D human driver in Outside View AND in Wide Cabin (mode 0) / Aisle / TV Views!
           // Only hide avatar in pure Pilot Seat first-person view (Bus Pilot mode 1, Car Driver eye view, Bike first-person), Garage Inside Preview, or First-Person Bus Walk.
           var isPureEyeLevelInside = Boolean(
+            !inGarageShow &&
             isDrivingMode &&
             freeRoam.driveCamView === "inside" &&
             (
@@ -25070,13 +25090,15 @@
         }
         function frameGarageShowcaseCamera(resetAngle, presetOverride) {
           clearCameraOrbitMomentum();
+          if (typeof camGoal !== "undefined" && camGoal) camGoal.active = false;
           var mNow = freeRoam.mode;
           var vehMesh = getActiveVehicleMesh();
           if (presetOverride) activeGarageCamPreset = presetOverride;
           var gw = window.sheruGarageWorkshop;
           if (gw && typeof gw.getCameraPreset === "function") {
-            var pr = gw.getCameraPreset(activeGarageCamPreset || "hero", mNow, vehMesh);
-            camState.radius = Math.min(13.8, pr.radius);
+            var curAsp = (typeof camera !== "undefined" && camera && camera.aspect) ? camera.aspect : (window.innerWidth / Math.max(1, window.innerHeight));
+            var pr = gw.getCameraPreset(activeGarageCamPreset || "hero", mNow, vehMesh, curAsp);
+            camState.radius = Math.min(21.0, pr.radius);
             camState.phi = pr.phi;
             if (resetAngle) camState.theta = freeRoam.rotY + pr.theta;
             camState.targetX = freeRoam.x;
@@ -25186,6 +25208,9 @@
 
           if (freeRoam.mode !== "bus" && freeRoam.mode !== "car" && freeRoam.mode !== "bike") {
             setFreeRoamMode("bus");
+          } else {
+            if (freeRoam.mode === "bus" && typeof attachBusBackToPlayerRoot === "function") attachBusBackToPlayerRoot();
+            if (freeRoam.mode === "car" && typeof attachCarBackToPlayerRoot === "function") attachCarBackToPlayerRoot();
           }
           if (freeRoam.root) {
             freeRoam.root.position.set(freeRoam.x, freeRoam.y, freeRoam.z);
@@ -27990,12 +28015,12 @@
               if (spinAllowed && !camOrbit.isRotating && Math.abs(camOrbit.velTheta) < 0.01 && (now - camOrbit.lastMoveTime) > 900) {
                 camState.theta += dt * 0.24;
               }
-              // Clamp orbit radius safely inside the 3D enclosed garage workshop walls!
-              if (camState.radius > 14.2) camState.radius = 14.2;
+              // Clamp orbit radius safely inside the grand 60x56m enclosed garage workshop walls!
+              if (camState.radius > 21.5) camState.radius = 21.5;
               if (camState.radius < 3.4) camState.radius = 3.4;
               if (camState.phi > 1.54) camState.phi = 1.54;
               if (camState.phi < 0.42) camState.phi = 0.42;
-              var wantShowY = freeRoam.y + (freeRoam.mode === "bus" ? 2.05 : (freeRoam.mode === "bike" ? 1.02 : (spShowPose ? (spShowPose.camHeight || 1.32) : 1.32)));
+              var wantShowY = freeRoam.y + (freeRoam.mode === "bus" ? 2.10 : (freeRoam.mode === "bike" ? 1.02 : (spShowPose ? (spShowPose.camHeight || 1.32) : 1.32)));
               camState.targetX += (freeRoam.x - camState.targetX) * Math.min(1, dt * 8);
               camState.targetY += (wantShowY - camState.targetY) * Math.min(1, dt * 8);
               camState.targetZ += (freeRoam.z - camState.targetZ) * Math.min(1, dt * 8);

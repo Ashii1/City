@@ -8348,7 +8348,6 @@
       var isDjMassCoach = (busVariant === "dj_mass_coach");
       var isAriesTourist = (busVariant === "aries_tourist");
       var isKeralaWhiteDj = (busVariant === "kerala_white_dj" || isAriesTourist);
-      var kwWidthScale = isKeralaWhiteDj ? 1.26 : 1.0;
       var isAnyKeralaDj = isDjMassCoach || isKeralaWhiteDj;
       var isSheruTravels = (busVariant === "sheru_travels" || isAnyKeralaDj);
       var isPrivateVolvo = (busVariant === "volvo_private");
@@ -8356,12 +8355,15 @@
       var isCovaiBlue = (busVariant === "tnstc_blue_covai");
       var isLocalGovBus = isYellowLocal || isCovaiBlue;
       var isVolvoTn = !isLocalGovBus && ((busVariant === "volvo_tn") || isPrivateVolvo || isSheruTravels || (isPlayerBus && busVariant !== "tnstc_traffic"));
+      // Realistic broad-shouldered, muscular wide-body luxury coach stance across ALL buses (never lean or skinny!)
+      var kwWidthScale = isKeralaWhiteDj ? 1.38 : (isSheruTravels ? 1.34 : (isYellowLocal ? 1.28 : 1.24));
+      var isWideBus = kwWidthScale > 1.001;
       var privProf = isPrivateVolvo ? (privateProfile || null) : null;
       var privKey = privProf && privProf.id ? privProf.id : "default";
       var busColorInfo = resolveBusColorPreset(busVariant || (isVolvoTn ? "volvo_tn" : "tnstc_traffic"), customPaintHex);
       var interior = new THREE.Group();
       interior.name = "SheruBusGlassInterior";
-      if (isKeralaWhiteDj) interior.scale.set(kwWidthScale, 1, 1);
+      if (isWideBus) interior.scale.set(kwWidthScale, 1, 1);
       var floorMat = getMat("glb_bus_floor_v5", function () {
         return new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.88, metalness: 0.06 });
       });
@@ -10530,7 +10532,7 @@
       var fanMount = new THREE.Group();
       fanMount.position.set(-0.78, 2.62 + shCeilOff, 3.82);
       fanMount.rotation.set(0.26, 0.42, 0);
-      if (isKeralaWhiteDj) fanMount.scale.set(1 / kwWidthScale, 1, 1);
+      if (isWideBus) fanMount.scale.set(1 / kwWidthScale, 1, 1);
       var fanCage = new THREE.Mesh(
         getGeo("glb_bus_fan_cage", function () { return new THREE.TorusGeometry(0.11, 0.008, 6, 14); }),
         M.chrome
@@ -11064,7 +11066,7 @@
         steerCol, drvSeatPed, drvSeatCush, drvSeatBack, drvHeadrest,
         cabinMirrorFrame, modRail, modBase, modGlass, drvPartBase, drvPartRailH, drvPartGlass, drvPartPole
       );
-      if (isKeralaWhiteDj) {
+      if (isWideBus) {
         // Keep rotating steering wheel at uniform (1,1,1) scale on root so it stays a 100% crisp circle!
         wheelPivot.position.set(-0.46 * kwWidthScale, 1.79, 3.44 + shFrontZ);
         root.add(wheelPivot);
@@ -11261,7 +11263,7 @@
         interior.add(jambGrp);
 
         // Twin articulating pantograph swing arms anchored to front jamb
-        var doorParent = isKeralaWhiteDj ? root : interior;
+        var doorParent = isWideBus ? root : interior;
         var armTopPivot = new THREE.Group();
         armTopPivot.position.set(dSide * 1.02 * kwWidthScale, isKeralaWhiteDj ? 3.06 : (isSheruTravels ? 2.74 : 2.40), doorZCenter + 0.40 * doorZScale);
         var armTopMesh = new THREE.Mesh(pantoArmGeo, M.darkTrim);
@@ -13312,21 +13314,21 @@
       busAxles.forEach(function (axle) {
         [-1, 1].forEach(function (wSide) {
           var steerPiv = new THREE.Group();
-          // Mount wide-body Kerala White DJ wheels directly on root (uniform 1,1,1 scale) at widened track X so front steering has ZERO shear!
-          steerPiv.position.set(wSide * (isKeralaWhiteDj ? (axle.xAbs * kwWidthScale) : axle.xAbs), isYellowLocal ? 0.46 : 0.48, axle.z);
+          // Mount wide-body wheels directly on root (uniform 1,1,1 scale) at widened track X so front steering has ZERO shear!
+          steerPiv.position.set(wSide * (isWideBus ? (axle.xAbs * kwWidthScale) : axle.xAbs), isYellowLocal ? 0.46 : 0.48, axle.z);
           var wHub = new THREE.Group();
           if (axle.extraTire) {
             var exTire = new THREE.Mesh(sheruExtraTireGeo, M.tire);
-            exTire.position.x = -wSide * (isKeralaWhiteDj ? 0.14 : 0.12);
-            if (isKeralaWhiteDj) exTire.scale.set(1.12, 1, 1);
+            exTire.position.x = -wSide * (isWideBus ? 0.14 : 0.12);
+            if (isWideBus) exTire.scale.set(1.22, 1, 1);
             exTire.castShadow = true;
             var tWall = new THREE.Mesh(sheruTireWallGeo, M.tire);
             tWall.position.x = -wSide * 0.04;
             wHub.add(exTire, tWall);
             if (axle.isDual) {
               var innerTire = new THREE.Mesh(sheruExtraTireGeo, M.tire);
-              innerTire.position.x = -wSide * (isKeralaWhiteDj ? 0.46 : 0.42);
-              if (isKeralaWhiteDj) innerTire.scale.set(1.12, 1, 1);
+              innerTire.position.x = -wSide * (isWideBus ? 0.48 : 0.42);
+              if (isWideBus) innerTire.scale.set(1.22, 1, 1);
               innerTire.castShadow = true;
               wHub.add(innerTire);
             }
@@ -13346,7 +13348,7 @@
             wHub.add(blueRimHalo);
           }
           steerPiv.add(wHub);
-          (isKeralaWhiteDj ? root : interior).add(steerPiv);
+          (isWideBus ? root : interior).add(steerPiv);
           spinningWheels.push(wHub);
           if (axle.isFront) busFrontSteerPivots.push(steerPiv);
         });
@@ -15019,6 +15021,10 @@
       var scale = Math.min(target.x / size.x, target.y / size.y, target.z / size.z);
       model.scale.multiplyScalar(scale);
       model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      if (isBusKind) {
+        model.scale.x *= 1.24;
+        model.position.x *= 1.24;
+      }
       var root = new THREE.Group();
       root.add(model);
       if (hasPixelGlass) {

@@ -667,9 +667,9 @@
       if (built) return;
       built = true;
 
-      var W = 42;
-      var D = 38;
-      var H = 12.2;
+      var W = 60;
+      var D = 56;
+      var H = 14.6;
       var halfW = W * 0.5;
       var halfD = D * 0.5;
 
@@ -903,13 +903,13 @@
       doorTransomLed.position.set(0, 7.75, halfD - 0.52);
       rootGroup.add(doorTransomLed);
 
-      // Flanking walnut wood-slat accent panels on front wall beside the glass bay door
-      var frontSlatGeo = new THREE.BoxGeometry(11.8, 7.8, 0.20);
+      // Flanking walnut wood-slat accent panels on front wall beside the glass bay door (pushed wide near outer corners!)
+      var frontSlatGeo = new THREE.BoxGeometry(15.0, 8.2, 0.20);
       var fSlatL = new THREE.Mesh(frontSlatGeo, woodSlatMat);
-      fSlatL.position.set(-13.4, 3.9, halfD - 0.14);
+      fSlatL.position.set(-19.2, 4.1, halfD - 0.14);
       rootGroup.add(fSlatL);
       var fSlatR = new THREE.Mesh(frontSlatGeo, woodSlatMat);
-      fSlatR.position.set(13.4, 3.9, halfD - 0.14);
+      fSlatR.position.set(19.2, 4.1, halfD - 0.14);
       rootGroup.add(fSlatR);
 
       // 5. Signature Modern Hexagonal Overhead LED Detailing Ceiling Grid + Architectural Columns
@@ -1239,10 +1239,10 @@
 
         rootGroup.add(lg);
       }
-      addModernHydraulicLift(-16.2, -10.8, Math.PI / 2);
-      addModernHydraulicLift(16.2, -10.8, -Math.PI / 2);
+      addModernHydraulicLift(-24.2, -16.5, Math.PI / 2);
+      addModernHydraulicLift(24.2, -16.5, -Math.PI / 2);
 
-      // (e) Sleek Matte-Black & Crimson Rolling Detailing Trolleys (Near Front Corners)
+      // (e) Sleek Matte-Black & Crimson Rolling Detailing Trolleys (Near Outer Front Corners)
       function addDetailingTrolley(tx, tz, rotY) {
         var tg = new THREE.Group();
         tg.position.set(tx, 0, tz);
@@ -1267,15 +1267,15 @@
         });
         rootGroup.add(tg);
       }
-      addDetailingTrolley(-16.8, 9.6, Math.PI / 2 - 0.18);
-      addDetailingTrolley(16.8, 9.6, -Math.PI / 2 + 0.18);
+      addDetailingTrolley(-25.0, 15.5, Math.PI / 2 - 0.18);
+      addDetailingTrolley(25.0, 15.5, -Math.PI / 2 + 0.18);
 
-      // (f) Architectural Studio Photography Softbox Monolith Stands (4 Corners Framing the Turntable)
+      // (f) Architectural Studio Photography Softbox Monolith Stands (Wide Outer Corners — 100% Clear of 360° Orbit!)
       [
-        [-13.0, 9.8, 0.85],
-        [13.0, 9.8, -0.85],
-        [-13.2, -9.8, Math.PI - 0.85],
-        [13.2, -9.8, -Math.PI + 0.85]
+        [-21.5, 17.5, 0.85],
+        [21.5, 17.5, -0.85],
+        [-21.5, -17.5, Math.PI - 0.85],
+        [21.5, -17.5, -Math.PI + 0.85]
       ].forEach(function (sl) {
         var stand = new THREE.Group();
         stand.position.set(sl[0], 0, sl[1]);
@@ -1696,28 +1696,33 @@
       return autoSpinEnabled;
     }
 
-    // Camera Presets inside the enclosed workshop (safe distance from walls!)
-    function getCameraPreset(presetName, mode, vehicleRoot) {
+    // Camera Presets inside the grand 60x56m studio (portrait-aware so the ENTIRE bus front & body stays centered!)
+    function getCameraPreset(presetName, mode, vehicleRoot, aspect) {
       var sp = (mode === "car" && vehicleRoot && vehicleRoot.userData && vehicleRoot.userData.vehicleSpecs)
         ? vehicleRoot.userData.vehicleSpecs
         : null;
-      var baseRad = mode === "bus" ? 11.4 : (mode === "bike" ? 4.8 : Math.max(6.2, ((sp && sp.halfL) ? sp.halfL : 2.5) * 2.15 + 1.5));
-      var tgtY = TURNTABLE_TOP_Y + (mode === "bus" ? 2.05 : (mode === "bike" ? 1.02 : (sp ? (sp.camHeight || 1.32) : 1.32)));
+      var asp = (typeof aspect === "number" && aspect > 0.2)
+        ? aspect
+        : ((typeof window !== "undefined" && window.innerHeight > 0) ? (window.innerWidth / window.innerHeight) : 1.6);
+      var isPortrait = asp < 0.88;
+      var portraitBoost = isPortrait ? Math.min(1.48, Math.max(1.06, 0.92 / Math.max(0.46, asp))) : 1.0;
+      var baseRad = mode === "bus" ? 12.2 : (mode === "bike" ? 4.8 : Math.max(6.4, ((sp && sp.halfL) ? sp.halfL : 2.5) * 2.15 + 1.5));
+      var tgtY = TURNTABLE_TOP_Y + (mode === "bus" ? 2.10 : (mode === "bike" ? 1.02 : (sp ? (sp.camHeight || 1.32) : 1.32)));
 
       if (presetName === "front") {
-        return { theta: 0.06, phi: 1.38, radius: baseRad * 0.92, targetY: tgtY };
+        return { theta: 0.04, phi: 1.40, radius: Math.min(18.5, baseRad * 0.86 * (isPortrait ? Math.min(1.26, portraitBoost) : 1.0)), targetY: tgtY };
       }
       if (presetName === "side") {
-        return { theta: Math.PI * 0.5, phi: 1.40, radius: baseRad * 1.06, targetY: tgtY };
+        return { theta: Math.PI * 0.5, phi: 1.41, radius: Math.min(20.5, baseRad * 1.10 * portraitBoost), targetY: tgtY };
       }
       if (presetName === "rear") {
-        return { theta: Math.PI - 0.12, phi: 1.35, radius: baseRad * 0.94, targetY: tgtY };
+        return { theta: Math.PI - 0.12, phi: 1.38, radius: Math.min(18.5, baseRad * 0.90 * (isPortrait ? Math.min(1.26, portraitBoost) : 1.0)), targetY: tgtY };
       }
       if (presetName === "wheels") {
-        return { theta: 1.15, phi: 1.50, radius: baseRad * 0.72, targetY: TURNTABLE_TOP_Y + 0.75 };
+        return { theta: 1.08, phi: 1.49, radius: Math.min(15.5, baseRad * 0.74 * (isPortrait ? 1.15 : 1.0)), targetY: TURNTABLE_TOP_Y + 0.82 };
       }
-      // Default: "hero" 3/4 front-quarter showcase view
-      return { theta: 0.58, phi: 1.31, radius: baseRad, targetY: tgtY };
+      // Default: "hero" low-angle wide front-3/4 showcase (full muscular front face + side livery!)
+      return { theta: 0.44, phi: 1.35, radius: Math.min(19.5, baseRad * 1.06 * portraitBoost), targetY: tgtY };
     }
 
     return {
