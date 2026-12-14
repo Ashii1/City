@@ -8,14 +8,14 @@
   // lightbars, 3-point studio lighting, and live multi-part vehicle customizer.
   // ============================================================================
 
-  var STORAGE_KEY = "sheru_garage_customs_v2";
+  var STORAGE_KEY = "sheru_garage_customs_v3";
 
   var DEFAULT_CONFIG = {
     paintHex: null,
     paintFinish: "gloss",
     rimColor: "stock",
     windowTint: "smoke",
-    underglow: "cyan",
+    underglow: "off",
     headlightColor: "stock",
     stance: "stock",
     engineTune: "stock",
@@ -1556,8 +1556,9 @@
         var nm = String(obj.name || "");
         if (nm.indexOf("SheruCustom") === 0) return;
 
-        // Window glass tint
+        // Window glass tint (respect bespoke dark-smoked coach glass on stock Smoke preset!)
         if (isGlassMaterial(obj.material)) {
+          if (obj.userData && obj.userData.preserveCoachGlass && cfg.windowTint === "smoke") return;
           var gm = ensureClonedMaterial(obj);
           if (gm && gm.color) {
             gm.color.setHex(tint.hex);

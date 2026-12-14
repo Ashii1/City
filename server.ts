@@ -1820,8 +1820,8 @@ async function startServer() {
     }
   });
 
-  // Fast in-memory gzip cache for heavy 3D GLB/WASM/JS/HTML assets (cuts mobile download size 40-80%!)
-  const gzipAssetCache = new Map<string, {mtimeMs: number; gz: Buffer; contentType: string}>();
+  // Fast in-memory Brotli + Gzip cache for heavy 3D GLB/WASM/JS/HTML assets (cuts mobile download size 50-85%!)
+  const compressedAssetCache = new Map<string, {mtimeMs: number; buf: Buffer; encoding: 'br' | 'gzip'; contentType: string}>();
   const GZIP_MIME_MAP: Record<string, string> = {
     '.glb': 'model/gltf-binary',
     '.gltf': 'model/gltf+json; charset=utf-8',
@@ -1840,22 +1840,32 @@ async function startServer() {
     if (!contentType) return false;
 
     const acceptEnc = String(req.headers['accept-encoding'] || '');
-    if (!/\bgzip\b/i.test(acceptEnc)) return false;
+    const useBr = /\bbr\b/i.test(acceptEnc) && typeof zlib.brotliCompressSync === 'function';
+    const useGzip = !useBr && /\bgzip\b/i.test(acceptEnc);
+    if (!useBr && !useGzip) return false;
 
-    let cached = gzipAssetCache.get(filePath);
+    const enc: 'br' | 'gzip' = useBr ? 'br' : 'gzip';
+    const cacheKey = `${filePath}:${enc}`;
+    let cached = compressedAssetCache.get(cacheKey);
     if (!cached || cached.mtimeMs !== stat.mtimeMs) {
       const raw = fs.readFileSync(filePath);
-      const gz = zlib.gzipSync(raw, {level: 6});
-      cached = {mtimeMs: stat.mtimeMs, gz, contentType};
-      gzipAssetCache.set(filePath, cached);
+      const buf = useBr
+        ? zlib.brotliCompressSync(raw, {
+            params: {
+              [zlib.constants.BROTLI_PARAM_QUALITY]: 5,
+            },
+          })
+        : zlib.gzipSync(raw, {level: 6});
+      cached = {mtimeMs: stat.mtimeMs, buf, encoding: enc, contentType};
+      compressedAssetCache.set(cacheKey, cached);
     }
 
     res.setHeader('Content-Type', cached.contentType);
-    res.setHeader('Content-Encoding', 'gzip');
+    res.setHeader('Content-Encoding', cached.encoding);
     res.setHeader('Vary', 'Accept-Encoding');
-    res.setHeader('Content-Length', String(cached.gz.length));
+    res.setHeader('Content-Length', String(cached.buf.length));
     res.setHeader('Cache-Control', maxAgeSec > 0 ? `public, max-age=${maxAgeSec}` : 'no-cache');
-    res.send(cached.gz);
+    res.send(cached.buf);
     return true;
   }
 

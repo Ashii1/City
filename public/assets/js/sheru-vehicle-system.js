@@ -26,6 +26,31 @@
       return res;
     }
 
+    // Automatically mark every cached texture as shared so disposeVehicleHierarchy
+    // can safely free 100% of unshared procedural CanvasTextures without breaking cache hits.
+    var _rawTexCacheSet = texCache.set.bind(texCache);
+    texCache.set = function (k, v) {
+      markSharedResource(v);
+      return _rawTexCacheSet(k, v);
+    };
+
+    function getEngineQuality() {
+      if (global.SheruEngine && typeof global.SheruEngine.getQualityConfig === "function") {
+        return global.SheruEngine.getQualityConfig();
+      }
+      return null;
+    }
+
+    function makeScaledCanvas(logicalW, logicalH) {
+      if (global.SheruEngine && typeof global.SheruEngine.createOptimalCanvas === "function") {
+        return global.SheruEngine.createOptimalCanvas(logicalW, logicalH);
+      }
+      var c = document.createElement("canvas");
+      c.width = logicalW;
+      c.height = logicalH;
+      return { canvas: c, ctx: c.getContext("2d"), scale: 1 };
+    }
+
     function getGeo(key, factory) {
       if (!geoCache[key]) geoCache[key] = markSharedResource(factory());
       return geoCache[key];
@@ -42,9 +67,14 @@
     }
 
     // Cleanly dispose detached vehicle hierarchies: frees rigged bus passenger/co-pilot
-    // avatar instances (prevents progressive SkinnedMesh leak) and per-vehicle unshared GPU resources.
+    // avatar instances and ALL unshared GPU geometries, materials, and texture maps.
     function disposeVehicleHierarchy(rootObj) {
       if (!rootObj) return;
+      if (global.SheruEngine && typeof global.SheruEngine.disposeObject3D === "function") {
+        global.SheruEngine.disposeObject3D(rootObj);
+        return;
+      }
+      var mapSlots = ["map", "emissiveMap", "roughnessMap", "metalnessMap", "normalMap", "bumpMap", "alphaMap", "aoMap", "lightMap", "specularMap"];
       rootObj.traverse(function (node) {
         if (node.userData && Array.isArray(node.userData.realBusPassengers)) {
           var paxList = node.userData.realBusPassengers;
@@ -64,8 +94,11 @@
         for (var mi = 0; mi < mats.length; mi++) {
           var m = mats[mi];
           if (!m || (m.userData && m.userData.__sheruShared)) continue;
-          if (m.map && m.map.userData && m.map.userData.__sheruDisposable) {
-            try { m.map.dispose(); } catch (e) {}
+          for (var si = 0; si < mapSlots.length; si++) {
+            var t = m[mapSlots[si]];
+            if (t && typeof t.dispose === "function" && (!t.userData || !t.userData.__sheruShared)) {
+              try { t.dispose(); } catch (e) {}
+            }
           }
           try { m.dispose(); } catch (e) {}
         }
@@ -2093,7 +2126,8 @@
 
       try {
         var isMobile = typeof navigator !== "undefined" && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || "");
-        var maxDim = isMobile ? 1024 : 2048;
+        var eq = getEngineQuality();
+        var maxDim = eq ? Math.min(eq.maxCanvasDim || 1024, isMobile ? 768 : 2048) : (isMobile ? 768 : 2048);
         var scale = Math.min(1, maxDim / Math.max(srcW, srcH));
         var w = Math.max(1, Math.round(srcW * scale));
         var h = Math.max(1, Math.round(srcH * scale));
@@ -3413,10 +3447,9 @@
     function makeSheruTravelsSideLiveryTex(side) {
       var key = "sheru_travels_side_livery_v4_" + side;
       if (texCache.has(key)) return texCache.get(key);
-      var c = document.createElement("canvas");
-      c.width = 2048;
-      c.height = 768;
-      var ctx = c.getContext("2d");
+      var scaledObj = makeScaledCanvas(2048, 768);
+      var c = scaledObj.canvas;
+      var ctx = scaledObj.ctx;
 
       // Right flank (+X, rotY=+PI/2): canvas u=0 is FRONT (+Z), u=1 is REAR (-Z) -> matches blueprint directly!
       // Left flank (-X, rotY=-PI/2): canvas u=0 is REAR (-Z), u=1 is FRONT (+Z) -> flip horizontally so lion sits at REAR!
@@ -3997,10 +4030,9 @@
       var isDriverSide = (side === "driver");
       var key = "tnstc_yellow_local_side_v3_" + (isDriverSide ? "driver" : "curb");
       if (texCache.has(key)) return texCache.get(key);
-      var c = document.createElement("canvas");
-      c.width = 2048;
-      c.height = 512;
-      var ctx = c.getContext("2d");
+      var scaledObj = makeScaledCanvas(2048, 512);
+      var c = scaledObj.canvas;
+      var ctx = scaledObj.ctx;
       ctx.clearRect(0, 0, 2048, 512);
 
       // Plane spans Z = +4.65 (front) to Z = -4.65 (rear), Y = 0.30 (bottom) to Y = 1.74 (sill).
@@ -5807,10 +5839,9 @@
     function makeKeralaWhiteSideLiveryTex(side) {
       var key = "kerala_white_king_side_v7_" + side;
       if (texCache.has(key)) return texCache.get(key);
-      var c = document.createElement("canvas");
-      c.width = 2048;
-      c.height = 640;
-      var ctx = c.getContext("2d");
+      var scaledObj = makeScaledCanvas(2048, 640);
+      var c = scaledObj.canvas;
+      var ctx = scaledObj.ctx;
       ctx.clearRect(0, 0, 2048, 640);
 
       // Pure Glossy Pearl-White Lower Flank & Upper Cantrail with Vibrant Neon Cyan / Royal-Blue / Magenta / Gold Kerala Waves!
@@ -6050,14 +6081,14 @@
     }
 
     // =========================================================================
-    // ARIES TOURIST ("DEVIANT FORM") — EXACT VIDEO-REPLICA PROCEDURAL TEXTURES
-    // Two-tone pearl-silver lower body + jet-black upper cabin + crimson-red
-    // upper window header ("FEARLESS • CREDIBLE • POWERFUL"), giant metallic
-    // ARIES visor lettering, neon-green/magenta DJ cabin interior & TRN badge,
-    // DEVIANT FORM sculpted nose, and bold ARIES TOURIST lower side livery!
+    // ARIES TOURIST ("DEVIANT FORM") — 1:1 VIDEO-ACCURATE PROCEDURAL TEXTURES
+    // Metallic cool-silver lower hull + gloss jet-black upper cabin + crimson
+    // upper window header ("FEARLESS • CREDIBLE • POWERFUL"), massive tight
+    // metallic "ARIES" visor lettering, subtle dark-cabin green mascot & TRN
+    // dash badge, sculpted DEVIANT FORM nose, and crisp ARIES TOURIST side art!
     // =========================================================================
     function makeAriesFrontHeaderTex() {
-      var key = "aries_tourist_front_hdr_v1";
+      var key = "aries_tourist_front_hdr_v2";
       if (texCache.has(key)) return texCache.get(key);
       var c = document.createElement("canvas");
       c.width = 1024;
@@ -6065,61 +6096,53 @@
       var ctx = c.getContext("2d");
       ctx.clearRect(0, 0, 1024, 420);
 
-      // Sleek curved jet-black upper windshield sun-visor strip
-      var visG = ctx.createLinearGradient(0, 0, 0, 290);
-      visG.addColorStop(0.0, "rgba(6, 9, 15, 0.98)");
-      visG.addColorStop(0.68, "rgba(8, 12, 20, 0.92)");
-      visG.addColorStop(0.90, "rgba(12, 16, 26, 0.45)");
-      visG.addColorStop(1.0, "rgba(12, 16, 26, 0.0)");
+      // Deep glossy jet-black curved upper windshield sun-visor fading cleanly into smoked glass
+      var visG = ctx.createLinearGradient(0, 0, 0, 320);
+      visG.addColorStop(0.0, "rgba(4, 6, 11, 0.99)");
+      visG.addColorStop(0.62, "rgba(6, 9, 16, 0.95)");
+      visG.addColorStop(0.84, "rgba(8, 12, 20, 0.58)");
+      visG.addColorStop(1.0, "rgba(8, 12, 20, 0.0)");
       ctx.fillStyle = visG;
-      ctx.fillRect(0, 0, 1024, 290);
+      ctx.fillRect(0, 0, 1024, 320);
 
-      // Subtle thin crimson pinstripe accent along top visor curve
-      ctx.fillStyle = "#dc2626";
-      ctx.fillRect(90, 22, 844, 6);
+      // Subtle sleek red brow highlight along top curve
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillRect(46, 14, 932, 5);
 
-      // Giant bold 3D metallic-silver/white block lettering "ARIES" spanning the panoramic windshield visor!
+      // MASSIVE, HEAVY, CLOSE-KERNED METALLIC CHROME-SILVER "ARIES" SPANNING 90% OF WINDSHIELD WIDTH (exact video match!)
       ctx.save();
+      ctx.translate(512, 168);
+      ctx.scale(1.16, 1.02);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "900 182px 'Arial Black', Impact, sans-serif";
-      // Deep drop shadow & crimson outer rim
-      ctx.lineWidth = 18;
-      ctx.strokeStyle = "#05070c";
-      ctx.strokeText("A R I E S", 512, 146);
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = "#b91c1c";
-      ctx.strokeText("A R I E S", 512, 146);
-      // Brushed chrome-silver gradient fill
-      var txtG = ctx.createLinearGradient(0, 56, 0, 236);
-      txtG.addColorStop(0.0, "#ffffff");
-      txtG.addColorStop(0.45, "#e2e8f0");
-      txtG.addColorStop(0.55, "#94a3b8");
-      txtG.addColorStop(0.85, "#f8fafc");
-      txtG.addColorStop(1.0, "#cbd5e1");
+      ctx.font = "900 italic 214px 'Arial Black', Impact, sans-serif";
+
+      // Deep 3D extruded dark drop shadow
+      ctx.fillStyle = "#03050a";
+      ctx.fillText("ARIES", 8, 12);
+
+      // Bold outer dark charcoal + crimson-red inner rim bevel
+      ctx.lineWidth = 22;
+      ctx.strokeStyle = "#090d16";
+      ctx.strokeText("ARIES", 0, 0);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#991b1b";
+      ctx.strokeText("ARIES", 0, 0);
+
+      // Brushed gunmetal-to-chrome metallic gradient fill (matches video's silver-chrome visor letters!)
+      var txtG = ctx.createLinearGradient(0, -96, 0, 96);
+      txtG.addColorStop(0.0, "#f8fafc");
+      txtG.addColorStop(0.32, "#cbd5e1");
+      txtG.addColorStop(0.48, "#64748b");
+      txtG.addColorStop(0.56, "#e2e8f0");
+      txtG.addColorStop(0.85, "#cbd5e1");
+      txtG.addColorStop(1.0, "#94a3b8");
       ctx.fillStyle = txtG;
-      ctx.fillText("A R I E S", 512, 146);
+      ctx.fillText("ARIES", 0, 0);
 
-      // Crisp upper glossy specular sheen slash across letters
-      ctx.fillStyle = "rgba(255,255,255,0.22)";
-      ctx.fillRect(140, 82, 744, 16);
-
-      // Subtle glowing neon-green & magenta cabin header ring accents directly below visor
-      var rings = [
-        { x: 185, col: "#22ff55" },
-        { x: 310, col: "#ff2e93" },
-        { x: 714, col: "#ff2e93" },
-        { x: 839, col: "#22ff55" }
-      ];
-      rings.forEach(function (rg) {
-        ctx.beginPath();
-        ctx.arc(rg.x, 310, 32, 0, Math.PI * 2);
-        ctx.strokeStyle = rg.col;
-        ctx.lineWidth = 8;
-        ctx.shadowColor = rg.col;
-        ctx.shadowBlur = 18;
-        ctx.stroke();
-      });
+      // Sharp horizontal specular reflection slash across upper half of letters
+      ctx.fillStyle = "rgba(255,255,255,0.24)";
+      ctx.fillRect(-375, -56, 750, 14);
       ctx.restore();
 
       var tex = new THREE.CanvasTexture(c);
@@ -6130,7 +6153,7 @@
     }
 
     function makeAriesInteriorCabinTex() {
-      var key = "aries_tourist_interior_dj_v1";
+      var key = "aries_tourist_interior_dj_v2";
       if (texCache.has(key)) return texCache.get(key);
       var c = document.createElement("canvas");
       c.width = 512;
@@ -6138,59 +6161,63 @@
       var ctx = c.getContext("2d");
       ctx.clearRect(0, 0, 512, 512);
 
-      // Glowing Neon-Green Stylized Warrior / Skull Crest inside upper front windshield (exact video vibe!)
+      // Subtle atmospheric green/magenta ceiling DJ lights deep inside dark cabin (exact video vibe!)
       ctx.save();
-      ctx.translate(256, 178);
+      var spots = [
+        [108, 96, "#ff2e93", 14], [176, 86, "#22ff55", 12],
+        [336, 86, "#22ff55", 12], [404, 96, "#ff2e93", 14],
+        [136, 152, "#22ff55", 9], [376, 152, "#22ff55", 9]
+      ];
+      spots.forEach(function (sp) {
+        var rg = ctx.createRadialGradient(sp[0], sp[1], 2, sp[0], sp[1], sp[3] * 2.1);
+        rg.addColorStop(0, sp[2]);
+        rg.addColorStop(0.45, sp[2] + "99");
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(sp[0], sp[1], sp[3] * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Stylized Neon-Green Mascot / Demon Emblem centered inside upper dark cabin
+      ctx.translate(256, 184);
       ctx.shadowColor = "#22ff55";
-      ctx.shadowBlur = 24;
+      ctx.shadowBlur = 18;
       ctx.strokeStyle = "#39ff14";
-      ctx.fillStyle = "rgba(34, 255, 85, 0.28)";
-      ctx.lineWidth = 6;
-      // Stylized horned helmet / mask silhouette
+      ctx.fillStyle = "rgba(18, 52, 26, 0.52)";
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(0, -86);
-      ctx.lineTo(68, -42);
-      ctx.lineTo(54, 48);
-      ctx.lineTo(0, 82);
-      ctx.lineTo(-54, 48);
-      ctx.lineTo(-68, -42);
+      ctx.moveTo(0, -68);
+      ctx.lineTo(48, -32);
+      ctx.lineTo(38, 36);
+      ctx.lineTo(0, 62);
+      ctx.lineTo(-38, 36);
+      ctx.lineTo(-48, -32);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Glowing fierce eyes
       ctx.fillStyle = "#86efac";
       ctx.beginPath();
-      ctx.moveTo(-42, -14); ctx.lineTo(-10, -4); ctx.lineTo(-34, 14); ctx.closePath();
-      ctx.moveTo(42, -14); ctx.lineTo(10, -4); ctx.lineTo(34, 14); ctx.closePath();
+      ctx.moveTo(-30, -10); ctx.lineTo(-7, -2); ctx.lineTo(-24, 10); ctx.closePath();
+      ctx.moveTo(30, -10); ctx.lineTo(7, -2); ctx.lineTo(24, 10); ctx.closePath();
       ctx.fill();
-
-      // Flanking hot-magenta & neon-green circular DJ ambient ring lights
-      [[-148, -32, "#ff2e93"], [148, -32, "#ff2e93"], [-132, 62, "#22ff55"], [132, 62, "#22ff55"]].forEach(function (d) {
-        ctx.beginPath();
-        ctx.arc(d[0], d[1], 24, 0, Math.PI * 2);
-        ctx.strokeStyle = d[2];
-        ctx.shadowColor = d[2];
-        ctx.shadowBlur = 20;
-        ctx.lineWidth = 6;
-        ctx.stroke();
-      });
       ctx.restore();
 
-      // Illuminated "TRN" Red/White Dashboard Badge visible behind lower-right windshield!
+      // Crisp Illuminated Red/White "TRN" Dashboard Badge on lower right behind smoked windshield!
       ctx.save();
-      ctx.fillStyle = "rgba(10, 12, 18, 0.88)";
-      ctx.fillRect(256, 396, 188, 64);
-      ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 5;
-      ctx.strokeRect(256, 396, 188, 64);
+      ctx.fillStyle = "rgba(6, 9, 15, 0.92)";
+      ctx.fillRect(272, 412, 164, 52);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(272, 412, 164, 52);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "900 italic 44px 'Arial Black', Impact, sans-serif";
+      ctx.font = "900 italic 36px 'Arial Black', Impact, sans-serif";
       ctx.shadowColor = "#ef4444";
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 12;
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("T R N", 350, 430);
+      ctx.fillText("T R N", 354, 440);
       ctx.restore();
 
       var tex = new THREE.CanvasTexture(c);
@@ -6201,88 +6228,100 @@
     }
 
     function makeAriesFrontBumperTex() {
-      var key = "aries_tourist_front_bump_v1";
+      var key = "aries_tourist_front_bump_v2";
       if (texCache.has(key)) return texCache.get(key);
       var c = document.createElement("canvas");
       c.width = 1024;
       c.height = 512;
       var ctx = c.getContext("2d");
 
-      // Sleek Satin Pearl-Silver / Light Cool-Grey Lower Front Nose Hull (exact match to video!)
+      // Authentic Metallic Cool-Silver / Satin Titanium-Grey Front Nose Paint (exact video tone!)
       var bg = ctx.createLinearGradient(0, 0, 0, 512);
-      bg.addColorStop(0.0, "#e5eaf0");
-      bg.addColorStop(0.45, "#d8dfe8");
-      bg.addColorStop(0.85, "#c7d0dc");
-      bg.addColorStop(1.0, "#b8c2d0");
+      bg.addColorStop(0.0, "#ced6e0");
+      bg.addColorStop(0.30, "#c0c9d5");
+      bg.addColorStop(0.68, "#aeb8c6");
+      bg.addColorStop(1.0, "#9ba6b5");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1024, 512);
 
-      // Subtle sculpted aerodynamic nose crease lines flanking upper beam
-      ctx.strokeStyle = "rgba(15, 23, 42, 0.22)";
+      // Subtle glossy horizontal nose shoulder highlight & sculpted cheek bevels
+      var sheen = ctx.createLinearGradient(0, 14, 0, 72);
+      sheen.addColorStop(0, "rgba(255,255,255,0.42)");
+      sheen.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 14, 1024, 58);
+
+      // Crisp sculpted hood seam lines framing "DEVIANT FORM" upper silver nose bar
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.34)";
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(42, 148); ctx.lineTo(245, 168); ctx.lineTo(779, 168); ctx.lineTo(982, 148);
+      ctx.moveTo(28, 134); ctx.lineTo(220, 152); ctx.lineTo(804, 152); ctx.lineTo(996, 134);
       ctx.stroke();
 
-      // Bold Crisp "DEVIANT FORM" Block Lettering centered across upper silver nose bar (exact video feature!)
+      // Iconic "DEVIANT FORM" Dark Satin Typography centered cleanly on upper silver bar!
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "900 46px 'Arial Black', Impact, sans-serif";
+      ctx.font = "900 44px 'Arial Black', Impact, sans-serif";
       ctx.fillStyle = "#0b0f18";
-      ctx.fillText("D E V I A N T   F O R M", 512, 86);
-      // Thin crimson-red micro accent bar beneath DEVIANT FORM
+      ctx.fillText("DEVIANT  FORM", 512, 82);
       ctx.fillStyle = "#dc2626";
-      ctx.fillRect(366, 122, 292, 5);
+      ctx.fillRect(384, 114, 256, 4);
       ctx.restore();
 
-      // Wide Aggressive Matte-Black Trapezoidal Center Grille with Recessed Horizontal Dark Slats!
-      ctx.fillStyle = "#090c12";
+      // Deep Matte-Black Sculpted Hexagonal/Trapezoidal Center Grille Cavity (ZERO yellow plate!)
+      ctx.fillStyle = "#070a10";
       ctx.beginPath();
-      ctx.moveTo(212, 178);
-      ctx.lineTo(812, 178);
-      ctx.lineTo(768, 368);
-      ctx.lineTo(256, 368);
+      ctx.moveTo(222, 162);
+      ctx.lineTo(802, 162);
+      ctx.lineTo(754, 376);
+      ctx.lineTo(270, 376);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 6;
       ctx.stroke();
 
-      // 4 Recessed Gunmetal Horizontal Louver Slats
-      for (var gs = 0; gs < 4; gs++) {
-        var inset = gs * 9;
-        var slG = ctx.createLinearGradient(0, 200 + gs * 38, 0, 218 + gs * 38);
-        slG.addColorStop(0, "#334155");
-        slG.addColorStop(0.5, "#1e293b");
-        slG.addColorStop(1, "#0f172a");
-        ctx.fillStyle = slG;
-        ctx.fillRect(236 + inset, 200 + gs * 38, 552 - inset * 2, 15);
+      // Fine dark honeycomb mesh hint inside grille cavity
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 2;
+      for (var hy = 180; hy <= 362; hy += 18) {
+        ctx.beginPath();
+        ctx.moveTo(240, hy);
+        ctx.lineTo(784, hy);
+        ctx.stroke();
       }
 
-      // Outer Dark Sculpted Bumper Air Intakes flanking center grille (left & right lower fog bays)
+      // Outer Sculpted Matte-Black Bumper Side Fog-Light Intakes flanking lower corners
       [-1, 1].forEach(function (side) {
-        var bx = side < 0 ? 48 : 832;
-        ctx.fillStyle = "#0c111a";
+        var bx = side < 0 ? 34 : 814;
+        ctx.fillStyle = "#090d14";
         ctx.beginPath();
-        ctx.moveTo(bx, 318);
-        ctx.lineTo(bx + 144, 318);
-        ctx.lineTo(bx + 128, 434);
-        ctx.lineTo(bx + 16, 434);
+        ctx.moveTo(bx, 310);
+        ctx.lineTo(bx + 176, 310);
+        ctx.lineTo(bx + 158, 444);
+        ctx.lineTo(bx + 18, 444);
         ctx.closePath();
         ctx.fill();
-        // Crisp ice-white lower LED fog strip inside vent
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(bx + 26, 368, 92, 14);
+        ctx.strokeStyle = "rgba(203, 213, 225, 0.35)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
       });
 
-      // Lower central sculpted black aero air dam + subtle pearl-silver lower chin lip
-      ctx.fillStyle = "#0b0f18";
-      ctx.fillRect(272, 392, 480, 62);
-      ctx.fillStyle = "#dce2e8";
-      ctx.fillRect(64, 468, 896, 26);
-      ctx.fillStyle = "#1e293b";
-      ctx.fillRect(64, 494, 896, 18);
+      // Lower central recessed black intercooler slot + sculpted silver chin lip
+      ctx.fillStyle = "#090d15";
+      ctx.beginPath();
+      ctx.moveTo(292, 396);
+      ctx.lineTo(732, 396);
+      ctx.lineTo(712, 456);
+      ctx.lineTo(312, 456);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#c2cbd6";
+      ctx.fillRect(42, 468, 940, 26);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(42, 494, 940, 18);
 
       var tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
@@ -6292,7 +6331,7 @@
     }
 
     function makeAriesDoorArtTex() {
-      var key = "aries_tourist_door_art_v1";
+      var key = "aries_tourist_door_art_v2";
       if (texCache.has(key)) return texCache.get(key);
       var c = document.createElement("canvas");
       c.width = 512;
@@ -6300,26 +6339,26 @@
       var ctx = c.getContext("2d");
       ctx.clearRect(0, 0, 512, 512);
 
-      // Clean white/crimson geometric outline frame matching video front entry door
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(24, 24, 464, 464);
+      // Crisp clean white geometric perimeter frame matching video front entry door
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.90)";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(20, 20, 472, 472);
       ctx.strokeStyle = "#dc2626";
       ctx.lineWidth = 5;
-      ctx.strokeRect(40, 40, 432, 432);
+      ctx.strokeRect(38, 38, 436, 436);
 
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "900 italic 64px 'Arial Black', Impact, sans-serif";
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText("ARIES", 256, 210);
-      ctx.font = "900 30px 'Arial', sans-serif";
+      ctx.font = "900 italic 68px 'Arial Black', Impact, sans-serif";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText("ARIES", 256, 206);
+      ctx.font = "900 28px 'Arial', sans-serif";
       ctx.fillStyle = "#ef4444";
-      ctx.fillText("TOURIST", 256, 272);
+      ctx.fillText("TOURIST", 256, 268);
       ctx.font = "800 22px 'Arial', sans-serif";
-      ctx.fillStyle = "#22ff55";
-      ctx.fillText("DEVIANT FORM", 256, 332);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("DEVIANT FORM", 256, 330);
       ctx.restore();
 
       var tex = new THREE.CanvasTexture(c);
@@ -6330,149 +6369,166 @@
     }
 
     function makeAriesSideLiveryTex(side) {
-      var key = "aries_tourist_side_v1_" + side;
+      var key = "aries_tourist_side_v2_" + side;
       if (texCache.has(key)) return texCache.get(key);
-      var c = document.createElement("canvas");
-      c.width = 2048;
-      c.height = 640;
-      var ctx = c.getContext("2d");
+      var scaledObj = makeScaledCanvas(2048, 640);
+      var c = scaledObj.canvas;
+      var ctx = scaledObj.ctx;
       ctx.clearRect(0, 0, 2048, 640);
 
-      // Coordinate helpers matching stretched 12.10m super high-deck flank (Z = -5.95..+6.15, Y = 0.26..3.94)
+      // Coordinate helpers matching 12.10m coach flank (Z = -5.95..+6.15, local Y = 0.26..3.94, scaled Y*0.91 in world!)
       var zToX = function (wz) {
         return side === "right" ? ((6.15 - wz) / 12.10) * 2048 : ((wz + 5.95) / 12.10) * 2048;
       };
       var yToY = function (wy) { return ((3.94 - wy) / 3.68) * 640; };
 
-      // 1. JET-BLACK UPPER CANTRAIL + DEEP CRIMSON-RED UPPER WINDOW HEADER BANNER (exact video match!)
-      ctx.fillStyle = "#080c13";
-      ctx.fillRect(0, 0, 2048, 34);
-      var redG = ctx.createLinearGradient(0, 32, 0, 102);
+      // 1. GLOSS JET-BLACK CANTRAIL + DEEP CRIMSON-RED UPPER WINDOW HEADER ("FEARLESS • CREDIBLE • POWERFUL")
+      ctx.fillStyle = "#06090f";
+      ctx.fillRect(0, 0, 2048, 36);
+      var redG = ctx.createLinearGradient(0, 34, 0, 108);
       redG.addColorStop(0.0, "#dc2626");
       redG.addColorStop(0.55, "#b91c1c");
       redG.addColorStop(1.0, "#7f1d1d");
       ctx.fillStyle = redG;
-      ctx.fillRect(0, 32, 2048, 66);
-      // Crisp white bottom trim under crimson header
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(0, 96, 2048, 5);
+      ctx.fillRect(0, 34, 2048, 72);
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(0, 104, 2048, 5);
 
-      // Bold slanted white block lettering across the crimson upper header: "FEARLESS • CREDIBLE • POWERFUL"
+      // Bold slanted white block slogan across upper crimson window header (exact match to 00:00 & 00:21!)
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "900 italic 44px 'Arial Black', Impact, sans-serif";
       ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowColor = "rgba(0,0,0,0.72)";
       ctx.shadowBlur = 8;
-      ctx.fillText("FEARLESS     •     CREDIBLE     •     POWERFUL", 1040, 66);
+      ctx.fillText("FEARLESS     •     CREDIBLE     •     POWERFUL", 1040, 70);
       ctx.restore();
 
-      // Dynamic crisp crimson & white diagonal graphic slashes sweeping down upper rear/front window corners (keeps main glass transparent!)
+      // Dynamic crisp crimson/white/black stylized diagonal window-top decals (matches video upper glass graphics!)
       ctx.save();
-      ctx.fillStyle = "rgba(220, 38, 38, 0.88)";
-      var sx0 = side === "right" ? 1560 : 120;
+      var decStart = side === "right" ? 1320 : 140;
+      ctx.fillStyle = "rgba(220, 38, 38, 0.90)";
       ctx.beginPath();
-      ctx.moveTo(sx0, 98);
-      ctx.lineTo(sx0 + 260, 98);
-      ctx.lineTo(sx0 + 170, 210);
-      ctx.lineTo(sx0 + 90, 210);
+      ctx.moveTo(decStart, 108);
+      ctx.lineTo(decStart + 290, 108);
+      ctx.lineTo(decStart + 195, 224);
+      ctx.lineTo(decStart + 85, 224);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+      ctx.fillStyle = "rgba(241, 245, 249, 0.92)";
       ctx.beginPath();
-      ctx.moveTo(sx0 + 275, 98);
-      ctx.lineTo(sx0 + 325, 98);
-      ctx.lineTo(sx0 + 235, 210);
-      ctx.lineTo(sx0 + 195, 210);
+      ctx.moveTo(decStart + 305, 108);
+      ctx.lineTo(decStart + 365, 108);
+      ctx.lineTo(decStart + 270, 224);
+      ctx.lineTo(decStart + 220, 224);
+      ctx.closePath();
+      ctx.fill();
+      // Secondary stylized red window-corner accent near opposite end
+      var decEnd = side === "right" ? 310 : 1440;
+      ctx.fillStyle = "rgba(185, 28, 28, 0.86)";
+      ctx.beginPath();
+      ctx.moveTo(decEnd, 108);
+      ctx.lineTo(decEnd + 180, 108);
+      ctx.lineTo(decEnd + 130, 198);
+      ctx.lineTo(decEnd + 40, 198);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
 
-      // 2. LOWER PEARL SILVER-WHITE / COOL LIGHT GREY HULL (canvas y = 348 .. 640)
+      // 2. LOWER METALLIC COOL-SILVER / SATIN LIGHT-GREY HULL (exact tone match to video!)
       var lowerG = ctx.createLinearGradient(0, 348, 0, 640);
-      lowerG.addColorStop(0.0, "#e5eaf0");
-      lowerG.addColorStop(0.45, "#d8dfe8");
-      lowerG.addColorStop(0.85, "#c5cedb");
-      lowerG.addColorStop(1.0, "#b4bfce");
+      lowerG.addColorStop(0.0, "#ccd4de");
+      lowerG.addColorStop(0.42, "#bec7d3");
+      lowerG.addColorStop(0.84, "#aab4c2");
+      lowerG.addColorStop(1.0, "#97a2b2");
       ctx.fillStyle = lowerG;
       ctx.fillRect(0, 348, 2048, 292);
 
-      // Sleek jet-black window beltline molding + subtle thin crimson-red accent pinstripe
-      ctx.fillStyle = "#0b0f18";
-      ctx.fillRect(0, 346, 2048, 12);
+      // Gloss-black window beltline strip + crisp hairline crimson pinstripe
+      ctx.fillStyle = "#080c14";
+      ctx.fillRect(0, 344, 2048, 14);
       ctx.fillStyle = "#dc2626";
-      ctx.fillRect(0, 358, 2048, 6);
+      ctx.fillRect(0, 358, 2048, 5);
 
-      // Realistic Luggage Bay Panel Seams & Recessed Flush Black Handles
-      ctx.strokeStyle = "rgba(15, 23, 42, 0.32)";
+      // Realistic Luggage Bay Door Seams & Flush Recessed Black Latches
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.36)";
       ctx.lineWidth = 3;
-      ctx.strokeRect(0, 370, 2048, 224);
-      var seamZs = [-1.45, -0.35, 0.75, 1.85, 2.95];
-      seamZs.forEach(function (sz) {
+      ctx.strokeRect(0, 372, 2048, 222);
+      [-1.40, -0.25, 0.90, 2.05, 3.05].forEach(function (sz) {
         var sx = zToX(sz);
         ctx.beginPath();
-        ctx.moveTo(sx, 370);
+        ctx.moveTo(sx, 372);
         ctx.lineTo(sx, 594);
         ctx.stroke();
-        // Small recessed black latch handle
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(sx - 24, 548, 16, 10);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(sx - 24, 548, 18, 10);
       });
 
-      // Rear Quarter Horizontal Engine Cooling Louver Vents (near z = -4.2 .. -5.4)
+      // Rear Quarter Horizontal Engine Cooling Louver Vents (z = -4.1..-5.45)
       var lvMinX = Math.min(zToX(-4.1), zToX(-5.45));
       var lvW = Math.abs(zToX(-4.1) - zToX(-5.45));
-      ctx.fillStyle = "#1e293b";
+      ctx.fillStyle = "#111827";
       for (var li = 0; li < 6; li++) {
         ctx.fillRect(lvMinX, 412 + li * 22, lvW, 8);
       }
 
-      // Lower side skirt subtle dark matte trim + amber side marker reflectors
-      ctx.fillStyle = "#111827";
-      ctx.fillRect(0, 614, 2048, 26);
-      [-4.6, -0.8, 1.2, 4.4].forEach(function (mz) {
+      // Lower matte-black aerodynamic side skirt trim + amber clearance markers
+      ctx.fillStyle = "#0b0f18";
+      ctx.fillRect(0, 612, 2048, 28);
+      [-4.6, -0.7, 1.3, 4.4].forEach(function (mz) {
         ctx.fillStyle = "#f59e0b";
-        ctx.fillRect(zToX(mz) - 18, 602, 36, 9);
+        ctx.fillRect(zToX(mz) - 18, 600, 36, 9);
       });
 
-      // 3. ICONIC BOLD BLACK "ARIES" LOGO + "TOURIST" SUBTITLE ON FRONT-MIDDLE LOWER PANEL (exact video placement!)
-      var brandX = side === "right" ? zToX(1.35) : zToX(1.35);
+      // 3. ICONIC CRISP BLACK "ARIES" + "TOURIST" SIDE BRANDING (aspect-corrected so NEVER vertically squished!)
+      // Plane is 12.10m x 3.35m (ratio 3.61), canvas is 2048 x 640 (ratio 3.20) -> scaleX = 0.89 for true typography!
+      var brandX = zToX(1.35);
       ctx.save();
+      ctx.translate(brandX, 488);
+      ctx.scale(0.92, 1.0);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      // Sleek subtle crimson accent chevron right next to ARIES
+
+      // Sleek crimson-red diagonal slash accent beside ARIES
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
-      ctx.moveTo(brandX - 242, 444);
-      ctx.lineTo(brandX - 210, 444);
-      ctx.lineTo(brandX - 234, 534);
-      ctx.lineTo(brandX - 266, 534);
+      ctx.moveTo(-228, -46);
+      ctx.lineTo(-196, -46);
+      ctx.lineTo(-220, 48);
+      ctx.lineTo(-252, 48);
       ctx.closePath();
       ctx.fill();
 
-      ctx.font = "900 italic 118px 'Arial Black', Impact, sans-serif";
-      ctx.fillStyle = "#090d16";
-      ctx.fillText("ARIES", brandX + 18, 476);
+      ctx.font = "900 italic 114px 'Arial Black', Impact, sans-serif";
+      ctx.fillStyle = "#080c14";
+      ctx.fillText("ARIES", 22, -12);
 
-      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.font = "900 32px 'Arial Black', sans-serif";
       ctx.fillStyle = "#1e293b";
-      ctx.fillText("T O U R I S T", brandX + 18, 542);
-
-      // Secondary subtle "DEVIANT FORM" stamp toward rear panel
-      var rearTagX = zToX(-1.05);
-      ctx.font = "900 italic 28px 'Arial Black', sans-serif";
-      ctx.fillStyle = "#b91c1c";
-      ctx.fillText("DEVIANT FORM", rearTagX, 412);
+      ctx.fillText("T O U R I S T", 22, 54);
       ctx.restore();
 
-      // 4. Transparent cutouts for 2-axle wheel wells, right boarding door, and left driver panoramic glass!
+      // Secondary crisp "DEVIANT FORM" stamp toward rear quarter
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "900 italic 26px 'Arial Black', sans-serif";
+      ctx.fillStyle = "#991b1b";
+      ctx.fillText("DEVIANT FORM", zToX(-1.05), 412);
+      ctx.restore();
+
+      // 4. Clean Circular Wheel-Arch Cutouts (exact match to 0.62m radius centered at world Y=0.53 -> local Y=0.582!)
       ctx.globalCompositeOperation = "destination-out";
       [3.75, -2.65].forEach(function (wz) {
+        var cx = zToX(wz);
+        var cy = yToY(0.582);
+        var rx = 0.63 * (2048 / 12.10);
+        var ry = (0.63 / 0.91) * (640 / 3.68);
         ctx.beginPath();
-        ctx.arc(zToX(wz), yToY(0.48), 0.60 * 169.26, Math.PI, 0, false);
-        ctx.lineTo(zToX(wz) + 0.60 * 169.26, 650);
-        ctx.lineTo(zToX(wz) - 0.60 * 169.26, 650);
+        ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, false);
+        ctx.lineTo(cx + rx, 650);
+        ctx.lineTo(cx - rx, 650);
         ctx.closePath();
         ctx.fill();
       });
@@ -6495,52 +6551,55 @@
     }
 
     function makeAriesRearBadgeTex() {
-      var key = "aries_tourist_rear_v1";
+      var key = "aries_tourist_rear_v2";
       if (texCache.has(key)) return texCache.get(key);
       var c = document.createElement("canvas");
       c.width = 1024;
       c.height = 768;
       var ctx = c.getContext("2d");
 
-      // Matching Satin Pearl-Silver Rear Lower Engine Deck
+      // Matching Metallic Cool-Silver Rear Engine Deck
       var bg = ctx.createLinearGradient(0, 0, 0, 768);
-      bg.addColorStop(0.0, "#e2e8f0");
-      bg.addColorStop(0.55, "#d4dce6");
-      bg.addColorStop(1.0, "#b8c2d0");
+      bg.addColorStop(0.0, "#ccd4de");
+      bg.addColorStop(0.52, "#bcc6d2");
+      bg.addColorStop(1.0, "#9ea9b8");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1024, 768);
 
       // Top crimson accent bar
       ctx.fillStyle = "#b91c1c";
-      ctx.fillRect(0, 0, 1024, 52);
+      ctx.fillRect(0, 0, 1024, 54);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "900 italic 30px 'Arial Black', sans-serif";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("FEARLESS  •  CREDIBLE  •  POWERFUL", 512, 27);
+      ctx.fillText("FEARLESS  •  CREDIBLE  •  POWERFUL", 512, 28);
 
-      // Bold "ARIES" + "TOURIST" rear branding
-      ctx.font = "900 italic 146px 'Arial Black', Impact, sans-serif";
-      ctx.fillStyle = "#090d16";
-      ctx.fillText("ARIES", 512, 232);
-      ctx.font = "900 48px 'Arial Black', sans-serif";
+      // Bold "ARIES" + crimson "TOURIST" rear branding
+      ctx.font = "900 italic 148px 'Arial Black', Impact, sans-serif";
+      ctx.fillStyle = "#080c14";
+      ctx.fillText("ARIES", 512, 228);
+      ctx.font = "900 46px 'Arial Black', sans-serif";
       ctx.fillStyle = "#b91c1c";
-      ctx.fillText("T O U R I S T", 512, 332);
+      ctx.fillText("T O U R I S T", 512, 326);
 
-      // Subtle engine bay deck vents & DEVIANT FORM badge
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(184, 412, 656, 78);
-      ctx.font = "900 36px 'Arial Black', sans-serif";
+      // Sleek matte-black "DEVIANT FORM" recessed rear plate & engine bay vents
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(176, 404, 672, 80);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(176, 404, 672, 80);
+      ctx.font = "900 38px 'Arial Black', sans-serif";
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText("D E V I A N T   F O R M", 512, 452);
+      ctx.fillText("DEVIANT  FORM", 512, 446);
 
       for (var rv = 0; rv < 4; rv++) {
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(216, 528 + rv * 26, 592, 11);
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(216, 524 + rv * 26, 592, 11);
       }
 
       ctx.fillStyle = "#dc2626";
-      ctx.fillRect(88, 680, 848, 12);
+      ctx.fillRect(88, 676, 848, 12);
 
       var tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
@@ -6551,9 +6610,6 @@
 
     // =========================================================================
     // BESPOKE 3-AXLE / 2-AXLE SCULPTED SHERU TRAVELS & KERALA DJ COACH SHELL
-    // Elongated 10.70m length (z = -5.35..+5.35), commanding 3.58m high-deck
-    // roof crown, ultra-tall 1.44m flush panoramic side glass, huge 2.34m tall
-    // curved modern front windshield opening (y = 1.14..3.44)!
     // =========================================================================
     function buildSheruTravelsBespokeShell(interior, M, glossBlackMat, isDjMassCoach, isKeralaWhiteDj, isAriesTourist) {
       var isTwoAxleDj = !!(isDjMassCoach || isKeralaWhiteDj);
@@ -6563,14 +6619,14 @@
         : (isKeralaWhiteDj ? "KeralaWhiteDjBespokeShell" : (isDjMassCoach ? "KeralaMassDjBespokeShell" : "SheruTravelsBespoke3AxleShell"));
 
       var obsidianMat = isAriesTourist
-        ? getMat("aries_tourist_silver_body_v1", function () {
+        ? getMat("aries_tourist_silver_body_v2", function () {
             return new THREE.MeshPhysicalMaterial({
-              color: 0xd8dfe8,
+              color: 0xc0c9d5,
               roughness: 0.14,
-              metalness: 0.28,
+              metalness: 0.42,
               clearcoat: 1.0,
               clearcoatRoughness: 0.035,
-              envMapIntensity: 2.35
+              envMapIntensity: 2.45
             });
           })
         : (isKeralaWhiteDj
@@ -6619,22 +6675,37 @@
       var darkWellMat = getMat("sheru_bespoke_well_v1", function () {
         return new THREE.MeshStandardMaterial({ color: 0x07090d, roughness: 0.92, metalness: 0.06, side: THREE.DoubleSide });
       });
-      // For Kerala DJ Coaches (both Black Mass DJ & Pearl-White DJ): Sleek smoked limousine side glass (FrontSide so outside is glossy dark tint while inside view is 100% clear!)
-      var clearSideGlassMat = isTwoAxleDj
-        ? getMat(isKeralaWhiteDj ? "dj_white_smoked_side_glass_v1" : "dj_mass_smoked_side_glass_v3", function () {
+      // For Kerala DJ Coaches (ARIES Tourist, Black Mass DJ & Pearl-White DJ): Deep glossy dark-smoked limousine side glass!
+      var clearSideGlassMat = isAriesTourist
+        ? getMat("aries_smoked_limo_side_glass_v2", function () {
             return new THREE.MeshPhysicalMaterial({
-              color: isKeralaWhiteDj ? 0x091628 : 0x04070e,
-              roughness: 0.03,
-              metalness: 0.30,
+              color: 0x05080f,
+              roughness: 0.025,
+              metalness: 0.34,
               clearcoat: 1.0,
               clearcoatRoughness: 0.015,
-              envMapIntensity: 2.45,
+              envMapIntensity: 2.60,
               transparent: true,
-              opacity: isKeralaWhiteDj ? 0.78 : 0.88,
+              opacity: 0.88,
               depthWrite: false,
               side: THREE.FrontSide
             });
           })
+        : (isTwoAxleDj
+          ? getMat(isKeralaWhiteDj ? "dj_white_smoked_side_glass_v1" : "dj_mass_smoked_side_glass_v3", function () {
+              return new THREE.MeshPhysicalMaterial({
+                color: isKeralaWhiteDj ? 0x091628 : 0x04070e,
+                roughness: 0.03,
+                metalness: 0.30,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.015,
+                envMapIntensity: 2.45,
+                transparent: true,
+                opacity: isKeralaWhiteDj ? 0.78 : 0.88,
+                depthWrite: false,
+                side: THREE.FrontSide
+              });
+            })
         : getMat("sheru_bespoke_clear_glass_v2", function () {
             return new THREE.MeshPhysicalMaterial({
               color: 0x0d1f36,
@@ -6648,7 +6719,7 @@
               depthWrite: false,
               side: THREE.FrontSide
             });
-          });
+          }));
       var smokedRearSideGlassMat = getMat("sheru_bespoke_smoked_rear_glass_v1", function () {
         return new THREE.MeshPhysicalMaterial({
           color: 0x05070c,
@@ -6687,16 +6758,24 @@
         return getGeo(cacheKey, function () {
           var s = new THREE.Shape();
           if (isWhiteSuperHigh) {
-            // STRETCHED 12.10m CARLO Two-Tone Super High-Deck Flank (Z = -5.95 .. +6.15)
+            // STRETCHED 12.10m Two-Tone Super Coach Flank (Z = -5.95 .. +6.15)
             s.moveTo(-5.95, 0.30);
             s.lineTo(-5.80, 0.22);
-            // Rear drive wheel arch (z = -2.65)
-            s.lineTo(-3.22, 0.22);
-            s.absarc(-2.65, 0.48, 0.57, Math.PI + 0.38, -0.38, true);
-            // Slammed pure-white lower side skirt
-            s.lineTo(3.18, 0.22);
-            // Front steer wheel arch (z = +3.75)
-            s.absarc(3.75, 0.48, 0.57, Math.PI + 0.38, -0.38, true);
+            if (isAriesTourist) {
+              // Inverse-Y compensated circular wheel arches (perfect r=0.62m circles in world space at Y=0.53m!)
+              s.lineTo(-3.26, 0.22);
+              s.absellipse(-2.65, 0.582, 0.62, 0.681, Math.PI + 0.52, -0.52, true, 0);
+              s.lineTo(3.14, 0.22);
+              s.absellipse(3.75, 0.582, 0.62, 0.681, Math.PI + 0.52, -0.52, true, 0);
+            } else {
+              // Rear drive wheel arch (z = -2.65)
+              s.lineTo(-3.22, 0.22);
+              s.absarc(-2.65, 0.48, 0.57, Math.PI + 0.38, -0.38, true);
+              // Slammed pure-white lower side skirt
+              s.lineTo(3.18, 0.22);
+              // Front steer wheel arch (z = +3.75)
+              s.absarc(3.75, 0.48, 0.57, Math.PI + 0.38, -0.38, true);
+            }
             if (hasDoorCutout) {
               // Right (+X) curb side: stop cleanly at front boarding door rear jamb (z = +4.96)
               s.lineTo(4.96, 0.22);
@@ -6765,7 +6844,7 @@
 
       // Left (-X) flank outer skin at x = -1.105
       var leftFlank = new THREE.Mesh(
-        makeFlankGeo(isKeralaWhiteDj ? "kw_carlo_flank_L_v6" : (isTwoAxleDj ? "dj_mass_flank_L_v4" : "sheru_flank_L_v4"), false, isTwoAxleDj, isKeralaWhiteDj),
+        makeFlankGeo(isAriesTourist ? "aries_flank_L_v2" : (isKeralaWhiteDj ? "kw_carlo_flank_L_v6" : (isTwoAxleDj ? "dj_mass_flank_L_v4" : "sheru_flank_L_v4")), false, isTwoAxleDj, isKeralaWhiteDj),
         obsidianMat
       );
       leftFlank.position.set(-1.005, 0, 0);
@@ -6773,7 +6852,7 @@
       leftFlank.receiveShadow = true;
       // Right (+X) flank outer skin at x = +1.105
       var rightFlank = new THREE.Mesh(
-        makeFlankGeo(isKeralaWhiteDj ? "kw_carlo_flank_R_v6" : (isTwoAxleDj ? "dj_mass_flank_R_v4" : "sheru_flank_R_v4"), true, isTwoAxleDj, isKeralaWhiteDj),
+        makeFlankGeo(isAriesTourist ? "aries_flank_R_v2" : (isKeralaWhiteDj ? "kw_carlo_flank_R_v6" : (isTwoAxleDj ? "dj_mass_flank_R_v4" : "sheru_flank_R_v4")), true, isTwoAxleDj, isKeralaWhiteDj),
         obsidianMat
       );
       rightFlank.position.set(1.100, 0, 0);
@@ -6814,12 +6893,15 @@
       (isKeralaWhiteDj ? [3.75, -2.65] : (isTwoAxleDj ? [3.35, -2.28] : [3.52, -1.80, -3.12])).forEach(function (az) {
         [-1, 1].forEach(function (ws) {
           var tub = new THREE.Mesh(tubDrumGeo, darkWellMat);
-          tub.position.set(ws * 0.88, 0.48, az);
+          tub.position.set(ws * 0.88, isAriesTourist ? 0.582 : 0.48, az);
+          if (isAriesTourist) tub.scale.set(1, 1.22, 1.12);
           var tBack = new THREE.Mesh(tubBackGeo, darkWellMat);
-          tBack.position.set(ws * 0.67, 0.48, az);
+          tBack.position.set(ws * 0.67, isAriesTourist ? 0.582 : 0.48, az);
           tBack.rotation.y = ws > 0 ? Math.PI / 2 : -Math.PI / 2;
+          if (isAriesTourist) tBack.scale.set(1.12, 1.22, 1);
           var lip = new THREE.Mesh(fenderLipGeo, glossBlackMat);
-          lip.position.set(ws * 1.106, 0.48, az);
+          lip.position.set(ws * 1.108, isAriesTourist ? 0.582 : 0.48, az);
+          if (isAriesTourist) lip.scale.set(1.35, 1.21, 1.10);
           shellGrp.add(tub, tBack, lip);
         });
       });
@@ -6946,6 +7028,7 @@
           winPan.position.set(s * 1.096, 2.72, -0.44);
           winPan.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
           winPan.renderOrder = 3;
+          if (isAriesTourist) winPan.userData.preserveCoachGlass = true;
           // Rear D-pillar corner (Gloss-Black on ARIES two-tone, Pearl-White on Kerala White DJ)
           var dPil = new THREE.Mesh(kwDPillarGeo, upperRoofMat);
           dPil.position.set(s * 1.042, 2.92, -5.86);
@@ -6969,6 +7052,7 @@
         kwDrvGlass.position.set(-1.096, 2.45, 5.45);
         kwDrvGlass.rotation.y = -Math.PI / 2;
         kwDrvGlass.renderOrder = 3;
+        if (isAriesTourist) kwDrvGlass.userData.preserveCoachGlass = true;
         shellGrp.add(kwDrvGlass);
       } else {
         var sideClearGeo = getGeo("sheru_side_clear_glass_v4", function () { return new THREE.PlaneGeometry(7.72, 1.44); });
@@ -7032,25 +7116,54 @@
         );
         kwChinSplitter.position.set(0, 0.255, 6.085);
 
-        // Recessed Dark Center Intercooler Grille + 4 Real 3D Polished Chrome Horizontal Slats!
+        // Recessed Dark Center Intercooler Grille + 3D Sculpted Slats & ARIES Aero Bumper Trim!
         var kwGrilleCavity = new THREE.Mesh(
           getGeo("kw_king_grille_cav_v7", function () { return new THREE.BoxGeometry(1.16, 0.38, 0.055); }),
           darkWellMat
         );
         kwGrilleCavity.position.set(0, 0.76, 6.122);
         [
-          { y: 0.88, w: 1.08 },
-          { y: 0.80, w: 1.04 },
-          { y: 0.72, w: 1.00 },
-          { y: 0.64, w: 0.96 }
+          { y: 0.90, w: 1.08 },
+          { y: 0.81, w: 1.04 },
+          { y: 0.72, w: 0.98 },
+          { y: 0.63, w: 0.92 }
         ].forEach(function (sl, si) {
           var slat = new THREE.Mesh(
-            getGeo("kw_king_grille_slat_v7_" + si, function () { return new THREE.BoxGeometry(sl.w, 0.022, 0.032); }),
-            isAriesTourist ? darkCarbonMat : M.chrome
+            getGeo("kw_king_grille_slat_v7_" + si, function () { return new THREE.BoxGeometry(sl.w, 0.024, 0.036); }),
+            isAriesTourist ? (si === 0 ? M.chrome : darkCarbonMat) : M.chrome
           );
-          slat.position.set(0, sl.y, 6.148);
+          slat.position.set(0, sl.y, isAriesTourist ? 6.178 : 6.148);
           shellGrp.add(slat);
         });
+
+        if (isAriesTourist) {
+          // 3D Sculpted Metallic-Silver Projecting Lower Bumper Lip + Cheek Blades + Curved Gloss-Black Aero Roof Brow!
+          var ariesLowerLip = new THREE.Mesh(
+            getGeo("aries_lower_chin_lip_v2", function () { return new THREE.BoxGeometry(2.14, 0.14, 0.14); }),
+            obsidianMat
+          );
+          ariesLowerLip.position.set(0, 0.34, 6.165);
+          var ariesCenterEmblem = new THREE.Mesh(
+            getGeo("aries_center_badge_v2", function () { return new THREE.BoxGeometry(0.14, 0.14, 0.042); }),
+            M.chrome
+          );
+          ariesCenterEmblem.position.set(0, 0.86, 6.192);
+          ariesCenterEmblem.rotation.z = Math.PI / 4;
+          var ariesBrowFairing = new THREE.Mesh(
+            getGeo("aries_roof_brow_fairing_v2", function () {
+              var bs = new THREE.Shape();
+              bs.moveTo(-1.05, 0);
+              bs.quadraticCurveTo(0, 0.16, 1.05, 0);
+              bs.lineTo(1.02, -0.18);
+              bs.quadraticCurveTo(0, -0.08, -1.02, -0.18);
+              bs.closePath();
+              return new THREE.ExtrudeGeometry(bs, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.028, bevelSegments: 3 });
+            }),
+            glossBlackMat
+          );
+          ariesBrowFairing.position.set(0, 3.86, 5.46);
+          shellGrp.add(ariesLowerLip, ariesCenterEmblem, ariesBrowFairing);
+        }
 
         shellGrp.add(kwFrontCore, kwChinSplitter, kwGrilleCavity);
       } else {
@@ -7172,6 +7285,7 @@
           );
           kwRearGlass.position.set(0, 2.94, -5.935);
           kwRearGlass.renderOrder = 3;
+          if (isAriesTourist) kwRearGlass.userData.preserveCoachGlass = true;
           shellGrp.add(kwRearGlass);
         } else {
           var djRearWin = new THREE.Mesh(
@@ -8356,14 +8470,14 @@
       var isLocalGovBus = isYellowLocal || isCovaiBlue;
       var isVolvoTn = !isLocalGovBus && ((busVariant === "volvo_tn") || isPrivateVolvo || isSheruTravels || (isPlayerBus && busVariant !== "tnstc_traffic"));
       // Realistic broad-shouldered, muscular wide-body luxury coach stance across ALL buses (never lean or skinny!)
-      var kwWidthScale = isKeralaWhiteDj ? 1.38 : (isSheruTravels ? 1.34 : (isYellowLocal ? 1.28 : 1.24));
+      var kwWidthScale = isAriesTourist ? 1.44 : (isKeralaWhiteDj ? 1.38 : (isSheruTravels ? 1.34 : (isYellowLocal ? 1.28 : 1.24)));
       var isWideBus = kwWidthScale > 1.001;
       var privProf = isPrivateVolvo ? (privateProfile || null) : null;
       var privKey = privProf && privProf.id ? privProf.id : "default";
       var busColorInfo = resolveBusColorPreset(busVariant || (isVolvoTn ? "volvo_tn" : "tnstc_traffic"), customPaintHex);
       var interior = new THREE.Group();
       interior.name = "SheruBusGlassInterior";
-      if (isWideBus) interior.scale.set(kwWidthScale, 1, 1);
+      if (isWideBus) interior.scale.set(kwWidthScale, isAriesTourist ? 0.91 : 1, 1);
       var floorMat = getMat("glb_bus_floor_v5", function () {
         return new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.88, metalness: 0.06 });
       });
@@ -8416,33 +8530,42 @@
         tx.encoding = THREE.sRGBEncoding;
         return tx;
       });
-      var curtainMat = isKeralaWhiteDj
-        ? getMat("glb_bus_curtain_keralawhite_royal_v1", function () {
+      var curtainMat = isAriesTourist
+        ? getMat("glb_bus_curtain_aries_crimson_v2", function () {
             return new THREE.MeshStandardMaterial({
-              color: 0x1e3a8a,
+              color: 0x7f1d1d,
               map: curtainTex,
-              roughness: 0.86,
+              roughness: 0.88,
               metalness: 0.04
             });
           })
-        : (isDjMassCoach
-          ? getMat("glb_bus_curtain_djmass_crimson_v3", function () {
-              // Deep plush burgundy-crimson pleated velvet curtains (realistic, zero neon glare!)
+        : (isKeralaWhiteDj
+          ? getMat("glb_bus_curtain_keralawhite_royal_v1", function () {
               return new THREE.MeshStandardMaterial({
-                color: 0x7f1d1d,
-                map: curtainTex,
-                roughness: 0.88,
-                metalness: 0.04
-              });
-            })
-          : getMat("glb_bus_curtain_hex_v3_" + busColorInfo.curtain.toString(16), function () {
-              return new THREE.MeshStandardMaterial({
-                color: busColorInfo.curtain,
+                color: 0x1e3a8a,
                 map: curtainTex,
                 roughness: 0.86,
                 metalness: 0.04
               });
-            }));
+            })
+          : (isDjMassCoach
+            ? getMat("glb_bus_curtain_djmass_crimson_v3", function () {
+                // Deep plush burgundy-crimson pleated velvet curtains (realistic, zero neon glare!)
+                return new THREE.MeshStandardMaterial({
+                  color: 0x7f1d1d,
+                  map: curtainTex,
+                  roughness: 0.88,
+                  metalness: 0.04
+                });
+              })
+            : getMat("glb_bus_curtain_hex_v3_" + busColorInfo.curtain.toString(16), function () {
+                return new THREE.MeshStandardMaterial({
+                  color: busColorInfo.curtain,
+                  map: curtainTex,
+                  roughness: 0.86,
+                  metalness: 0.04
+                });
+              })));
       // Per-bus controllable LED materials so the driver's cabin light switch genuinely toggles cabin illumination!
       var cabinLedMat = isPlayerBus
         ? new THREE.MeshBasicMaterial({ color: isKeralaWhiteDj ? 0x38bdf8 : (isDjMassCoach ? 0xf59e0b : (isSheruTravels ? 0x38bdf8 : (isPrivateVolvo ? 0x67e8f9 : 0xe0f2fe))) })
@@ -8476,21 +8599,36 @@
       var tnEmeraldMat = getMat("glb_bus_tnstc_green_v2", function () {
         return new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.34, metalness: 0.18 });
       });
-      var doorGlassMat = isAnyKeralaDj
-        ? getMat(isKeralaWhiteDj ? "glb_bus_door_glass_kwhite_smoked_v1" : "glb_bus_door_glass_djmass_smoked_v3", function () {
+      var doorGlassMat = isAriesTourist
+        ? getMat("glb_bus_door_glass_aries_smoked_v2", function () {
             return new THREE.MeshPhysicalMaterial({
-              color: isKeralaWhiteDj ? 0x091628 : 0x050811,
-              roughness: 0.03,
-              metalness: 0.28,
+              color: 0x05080f,
+              roughness: 0.025,
+              metalness: 0.34,
               clearcoat: 1.0,
-              clearcoatRoughness: 0.02,
-              envMapIntensity: 2.25,
+              clearcoatRoughness: 0.015,
+              envMapIntensity: 2.55,
               transparent: true,
-              opacity: isKeralaWhiteDj ? 0.72 : 0.78,
+              opacity: 0.86,
               depthWrite: false,
               side: THREE.FrontSide
             });
           })
+        : (isAnyKeralaDj
+          ? getMat(isKeralaWhiteDj ? "glb_bus_door_glass_kwhite_smoked_v1" : "glb_bus_door_glass_djmass_smoked_v3", function () {
+              return new THREE.MeshPhysicalMaterial({
+                color: isKeralaWhiteDj ? 0x091628 : 0x050811,
+                roughness: 0.03,
+                metalness: 0.28,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                envMapIntensity: 2.25,
+                transparent: true,
+                opacity: isKeralaWhiteDj ? 0.72 : 0.78,
+                depthWrite: false,
+                side: THREE.FrontSide
+              });
+            })
         : ((isLocalGovBus || isSheruTravels)
           ? getMat(isSheruTravels ? "glb_bus_door_glass_sheru_clear_v1" : "glb_bus_door_glass_local_clear_v1", function () {
               return new THREE.MeshPhysicalMaterial({
@@ -8519,7 +8657,7 @@
                 depthWrite: false,
                 side: THREE.FrontSide
               });
-            }));
+            })));
       var safetyYellowMat = getMat("glb_bus_safety_yellow", function () {
         return new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.12 });
       });
@@ -8961,7 +9099,7 @@
         : getMat("glb_bus_floor_tex_v5", function () {
             return new THREE.MeshStandardMaterial({ map: makeBusFloorTex(), roughness: 0.78, metalness: 0.06 });
           });
-      var seatThemeKey = isKeralaWhiteDj ? "kerala_white" : (isDjMassCoach ? "kerala_mass" : (isSheruTravels ? "sheru" : "volvo"));
+      var seatThemeKey = isAriesTourist ? "kerala_mass" : (isKeralaWhiteDj ? "kerala_white" : (isDjMassCoach ? "kerala_mass" : (isSheruTravels ? "sheru" : "volvo")));
       var quiltedLeatherMat = isYellowLocal
         ? getMat("glb_bus_tnstc_yl_blue_seat_v1", function () {
             return new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.62, metalness: 0.06 });
@@ -9463,6 +9601,7 @@
       );
       rearGlassPane.position.set(0, isYellowLocal ? 0 : (isKeralaWhiteDj ? 3.04 : (isSheruTravels ? 2.71 : 2.36)), isYellowLocal ? 0 : (-4.612 + shRearZ));
       if (isYellowLocal) rearGlassPane.renderOrder = 4;
+      if (isAriesTourist) rearGlassPane.userData.preserveCoachGlass = true;
       var rearFrameTop = new THREE.Mesh(
         getGeo("glb_bus_rframe_h", function () { return new THREE.BoxGeometry(1.92, 0.055, 0.04); }),
         glossBlackMat
@@ -9908,7 +10047,11 @@
         if (!sys || !sys.avatarFactory || typeof sys.avatarFactory.createHuman !== "function") return;
         root.userData._realPaxSpawned = true;
         var spawnedHandles = [];
-        for (var pxi = 0; pxi < realPaxSlots.length; pxi++) {
+        var eqPax = getEngineQuality();
+        var paxLimit = (eqPax && typeof eqPax.busPassengerCap === "number")
+          ? Math.max(1, Math.min(realPaxSlots.length, eqPax.busPassengerCap))
+          : realPaxSlots.length;
+        for (var pxi = 0; pxi < paxLimit; pxi++) {
           var slot = realPaxSlots[pxi];
           var pSz = seatStartZ - slot.row * seatStepZ;
           var pSx = slot.side * (slot.pair === 0 ? 0.76 : 0.42) * kwWidthScale;
@@ -11294,6 +11437,7 @@
         var dMid = new THREE.Mesh(doorMidPanelGeo, busRedPaintMat); dMid.position.set(0, -0.32, 0);
         var dUGlass = new THREE.Mesh(doorUpperGlassGeo, doorGlassMat); dUGlass.position.set(0, 0.54, 0); dUGlass.renderOrder = 4;
         var dLGlass = new THREE.Mesh(doorLowerGlassGeo, doorGlassMat); dLGlass.position.set(0, -0.84, 0); dLGlass.renderOrder = 4;
+        if (isAriesTourist) { dUGlass.userData.preserveCoachGlass = true; dLGlass.userData.preserveCoachGlass = true; }
         var dHandle = new THREE.Mesh(doorHandleGeo, M.chrome); dHandle.position.set(dSide * 0.028, -0.22, -0.32);
         var dGrab = new THREE.Mesh(doorGrabGeo, safetyYellowMat);
         dGrab.rotation.x = Math.PI / 2;
@@ -11353,7 +11497,22 @@
       // Matches authentic Volvo 9600 SETC coach: massive curved crystal-clear front
       // glass (Y=1.28..2.86, width=1.92m) with sleek smiling Volvo grille cleanly below!
       // =========================================================================
-      var frontGlassMat = isAnyKeralaDj
+      var frontGlassMat = isAriesTourist
+        ? getMat("glb_bus_aries_pano_glass_smoked_v2", function () {
+            return new THREE.MeshPhysicalMaterial({
+              color: 0x040811,
+              roughness: 0.02,
+              metalness: 0.34,
+              clearcoat: 1.0,
+              clearcoatRoughness: 0.015,
+              envMapIntensity: 2.65,
+              transparent: true,
+              opacity: 0.66,
+              depthWrite: false,
+              side: THREE.FrontSide
+            });
+          })
+        : isAnyKeralaDj
         ? getMat(isKeralaWhiteDj ? "glb_bus_kwhite_pano_glass_v1" : "glb_bus_dj_pano_glass_smoked_v2", function () {
             return new THREE.MeshPhysicalMaterial({
               color: isKeralaWhiteDj ? 0x0a1c34 : 0x050912,
@@ -11463,6 +11622,7 @@
       panoWindshield.position.set(0, isKeralaWhiteDj ? 2.61 : (isSheruTravels ? 2.29 : 2.07), isKeralaWhiteDj ? 5.83 : (isSheruTravels ? 5.01 : 4.30));
       panoWindshield.rotation.x = isKeralaWhiteDj ? -0.145 : (isSheruTravels ? -0.185 : -0.205);
       panoWindshield.renderOrder = 4;
+      if (isAriesTourist) panoWindshield.userData.preserveCoachGlass = true;
       interior.add(panoWindshield);
 
       if (isSheruTravels) {
@@ -11696,22 +11856,22 @@
             ];
         djSmileMat = new THREE.MeshBasicMaterial({ color: isKeralaWhiteDj ? 0x00f0ff : 0x22ff44 });
 
-        // Live Interior Cabin DJ Graphic & TRN Dashboard Sign behind panoramic windshield!
+        // Live Interior Cabin DJ Graphic & TRN Dashboard Sign tucked cleanly BEHIND dark smoked windshield!
         var djMaskMat = new THREE.MeshBasicMaterial({
           map: isAriesTourist ? makeAriesInteriorCabinTex() : makeDjMassNoseEyesTex(),
           color: isAriesTourist ? 0xffffff : (isKeralaWhiteDj ? 0x38bdf8 : 0xc084fc),
           transparent: true,
-          opacity: isAriesTourist ? 0.92 : (isKeralaWhiteDj ? 0.52 : 0.86),
+          opacity: isAriesTourist ? 0.78 : (isKeralaWhiteDj ? 0.52 : 0.86),
           depthWrite: false,
           side: THREE.FrontSide
         });
         var djEyesMesh = new THREE.Mesh(
-          getGeo(isAriesTourist ? "glb_bus_aries_cabin_geo_v1" : "glb_bus_djmass_mask_geo_v3", function () { return new THREE.PlaneGeometry(isAriesTourist ? 1.56 : 1.04, isAriesTourist ? 1.56 : 1.04); }),
+          getGeo(isAriesTourist ? "glb_bus_aries_cabin_geo_v2" : "glb_bus_djmass_mask_geo_v3", function () { return new THREE.PlaneGeometry(isAriesTourist ? 1.50 : 1.04, isAriesTourist ? 1.50 : 1.04); }),
           djMaskMat
         );
-        djEyesMesh.position.set(0, isAriesTourist ? 2.24 : (isKeralaWhiteDj ? 2.40 : 2.08), isKeralaWhiteDj ? 5.91 : 5.105);
+        djEyesMesh.position.set(0, isAriesTourist ? 2.26 : (isKeralaWhiteDj ? 2.40 : 2.08), isAriesTourist ? 5.66 : (isKeralaWhiteDj ? 5.91 : 5.105));
         djEyesMesh.rotation.x = isKeralaWhiteDj ? -0.145 : -0.185;
-        djEyesMesh.renderOrder = 5;
+        djEyesMesh.renderOrder = isAriesTourist ? 3 : 5;
 
         // WIDE CURVED 3D GLOWING COLOR-CYCLING NEON "W-FANG / SMILE" BAR below panoramic windshield (hidden on ARIES Tourist for clean DEVIANT FORM nose!)
         var djSmileGrp = new THREE.Group();
@@ -11743,12 +11903,15 @@
 
         // Sculpted Curved Front Nose Bumper Fascia (ARIES DEVIANT FORM, Pearl-White Kerala White King, or Black/Yellow Mass DJ!)
         var djBumperMat = isAriesTourist
-          ? getMat("glb_bus_aries_front_bumper_mat_v1", function () {
+          ? getMat("glb_bus_aries_front_bumper_mat_v2", function () {
               var at = makeAriesFrontBumperTex();
-              return new THREE.MeshStandardMaterial({
+              return new THREE.MeshPhysicalMaterial({
                 map: at,
-                roughness: 0.16,
-                metalness: 0.24
+                roughness: 0.14,
+                metalness: 0.36,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.04,
+                envMapIntensity: 2.35
               });
             })
           : (isKeralaWhiteDj
@@ -11775,30 +11938,45 @@
                 });
               }));
         var djNosePanel = new THREE.Mesh(
-          isKeralaWhiteDj
-            ? getGeo("glb_bus_kwking_bumper_curved_v7", function () {
-                var g = new THREE.PlaneGeometry(2.14, 1.24, 16, 4);
+          isAriesTourist
+            ? getGeo("glb_bus_aries_bumper_curved_v2", function () {
+                // Compound-curved sculpted aerodynamic front nose bowing forward +0.095m at center!
+                var g = new THREE.PlaneGeometry(2.16, 1.24, 20, 6);
                 var pa = g.attributes.position;
                 for (var bi = 0; bi < pa.count; bi++) {
-                  var bnx = pa.getX(bi) / 1.07;
-                  pa.setZ(bi, (1 - bnx * bnx) * 0.032);
+                  var bnx = pa.getX(bi) / 1.08;
+                  var bny = pa.getY(bi) / 0.62;
+                  var horizBow = (1 - bnx * bnx) * 0.088;
+                  var chinKick = bny < -0.35 ? (-0.35 - bny) * 0.045 : 0;
+                  pa.setZ(bi, horizBow + chinKick);
                 }
                 g.computeVertexNormals();
                 return g;
               })
-            : getGeo("glb_bus_dj_bumper_curved_v4", function () {
-                var g = new THREE.PlaneGeometry(2.14, 0.88, 16, 4);
-                var pa = g.attributes.position;
-                for (var bi = 0; bi < pa.count; bi++) {
-                  var bnx = pa.getX(bi) / 1.07;
-                  pa.setZ(bi, (1 - bnx * bnx) * 0.095);
-                }
-                g.computeVertexNormals();
-                return g;
-              }),
+            : (isKeralaWhiteDj
+              ? getGeo("glb_bus_kwking_bumper_curved_v7", function () {
+                  var g = new THREE.PlaneGeometry(2.14, 1.24, 16, 4);
+                  var pa = g.attributes.position;
+                  for (var bi = 0; bi < pa.count; bi++) {
+                    var bnx = pa.getX(bi) / 1.07;
+                    pa.setZ(bi, (1 - bnx * bnx) * 0.032);
+                  }
+                  g.computeVertexNormals();
+                  return g;
+                })
+              : getGeo("glb_bus_dj_bumper_curved_v4", function () {
+                  var g = new THREE.PlaneGeometry(2.14, 0.88, 16, 4);
+                  var pa = g.attributes.position;
+                  for (var bi = 0; bi < pa.count; bi++) {
+                    var bnx = pa.getX(bi) / 1.07;
+                    pa.setZ(bi, (1 - bnx * bnx) * 0.095);
+                  }
+                  g.computeVertexNormals();
+                  return g;
+                })),
           djBumperMat
         );
-        djNosePanel.position.set(0, isKeralaWhiteDj ? 0.88 : 0.74, isKeralaWhiteDj ? 6.120 : 5.268);
+        djNosePanel.position.set(0, isKeralaWhiteDj ? 0.88 : 0.74, isAriesTourist ? 6.136 : (isKeralaWhiteDj ? 6.120 : 5.268));
         djNosePanel.rotation.x = isKeralaWhiteDj ? -0.012 : -0.04;
         interior.add(djEyesMesh, djSmileGrp, djNosePanel);
       } else if (isSheruTravels) {
@@ -12143,77 +12321,82 @@
       for (var ls = -1; ls <= 1; ls += 2) {
         var hlGrp = new THREE.Group();
         if (isAriesTourist && djNeonMats) {
-          // ARIES TOURIST ("DEVIANT FORM"): Aggressive Angled V-Boomerang Ice-White LED DRLs + Stepped Triple Circular Projector Pods + Lower Bumper LED Fog Blades!
-          hlGrp.position.set(ls * 0.74, 0.86, 6.138);
-          hlGrp.rotation.set(0, ls * 0.16, ls * 0.12);
-          var ariesPureWhiteMat = getMat("glb_bus_aries_pure_drl_v1", function () { return new THREE.MeshBasicMaterial({ color: 0xffffff }); });
-          var ariesIceWhiteMat = getMat("glb_bus_aries_ice_drl_v1", function () { return new THREE.MeshBasicMaterial({ color: 0xe6f6ff }); });
-          var ariesHlHousingGeo = getGeo("glb_bus_aries_hl_pod_v1_" + (ls > 0 ? "R" : "L"), function () {
+          // ARIES TOURIST ("DEVIANT FORM"): Commanding Swept-Back Gloss-Black Headlamps + Bold White V-Boomerang DRL + Triple Stepped Bi-LED Projectors + Sculpted Lower Fog DRL Blades!
+          hlGrp.position.set(ls * 0.75, 0.90, 6.185);
+          hlGrp.rotation.set(0, ls * 0.18, ls * 0.14);
+          var ariesPureWhiteMat = getMat("glb_bus_aries_pure_drl_v2", function () { return new THREE.MeshBasicMaterial({ color: 0xffffff }); });
+          var ariesIceWhiteMat = getMat("glb_bus_aries_ice_drl_v2", function () { return new THREE.MeshBasicMaterial({ color: 0xe6f6ff }); });
+          var ariesHlHousingGeo = getGeo("glb_bus_aries_hl_pod_v2_" + (ls > 0 ? "R" : "L"), function () {
             var sh = new THREE.Shape();
-            sh.moveTo(-ls * 0.28, -0.095);
-            sh.lineTo(ls * 0.26, -0.045);
-            sh.lineTo(ls * 0.30, 0.095);
-            sh.lineTo(-ls * 0.08, 0.105);
-            sh.lineTo(-ls * 0.29, 0.015);
+            sh.moveTo(-ls * 0.30, -0.105);
+            sh.lineTo(ls * 0.28, -0.048);
+            sh.lineTo(ls * 0.32, 0.112);
+            sh.lineTo(-ls * 0.08, 0.120);
+            sh.lineTo(-ls * 0.31, 0.022);
             sh.closePath();
-            return new THREE.ExtrudeGeometry(sh, { depth: 0.052, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 });
+            return new THREE.ExtrudeGeometry(sh, { depth: 0.068, bevelEnabled: true, bevelThickness: 0.010, bevelSize: 0.010, bevelSegments: 2 });
           });
           var ariesHlPod = new THREE.Mesh(ariesHlHousingGeo, glossBlackMat);
-          ariesHlPod.position.z = -0.024;
+          ariesHlPod.position.z = -0.028;
 
-          // Sharp V-shaped boomerang white LED DRL wrapping outer & upper headlight edge
+          // Razor-sharp continuous pure-white V-boomerang LED DRL wrapping outer & lower headlight edge
           var ariesDrlCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-ls * 0.26, 0.028, 0.038),
-            new THREE.Vector3(ls * 0.04, 0.088, 0.040),
-            new THREE.Vector3(ls * 0.28, 0.086, 0.038),
-            new THREE.Vector3(ls * 0.24, -0.042, 0.038),
-            new THREE.Vector3(-ls * 0.24, -0.082, 0.038)
+            new THREE.Vector3(-ls * 0.28, 0.032, 0.046),
+            new THREE.Vector3(ls * 0.04, 0.098, 0.048),
+            new THREE.Vector3(ls * 0.30, 0.098, 0.046),
+            new THREE.Vector3(ls * 0.26, -0.046, 0.046),
+            new THREE.Vector3(-ls * 0.27, -0.092, 0.046)
           ]);
           var ariesDrlBoom = new THREE.Mesh(
-            getGeo("glb_bus_aries_drl_boom_v1_" + (ls > 0 ? "R" : "L"), function () { return new THREE.TubeGeometry(ariesDrlCurve, 22, 0.016, 6, false); }),
+            getGeo("glb_bus_aries_drl_boom_v2_" + (ls > 0 ? "R" : "L"), function () { return new THREE.TubeGeometry(ariesDrlCurve, 24, 0.019, 6, false); }),
             ariesPureWhiteMat
           );
 
-          // Triple stepped circular projector headlamp pods (outer-high, mid, inner-low — exact video match!)
-          var ariesProjRingGeo = getGeo("glb_bus_aries_proj_ring_v1", function () { return new THREE.TorusGeometry(0.046, 0.009, 8, 18); });
-          var ariesProjCoreGeo = getGeo("glb_bus_aries_proj_core_v1", function () {
-            var g = new THREE.CylinderGeometry(0.034, 0.034, 0.036, 14);
+          // Triple large stepped circular Bi-LED projector pods (exact video match!)
+          var ariesProjRingGeo = getGeo("glb_bus_aries_proj_ring_v2", function () { return new THREE.TorusGeometry(0.054, 0.010, 8, 18); });
+          var ariesProjCoreGeo = getGeo("glb_bus_aries_proj_core_v2", function () {
+            var g = new THREE.CylinderGeometry(0.040, 0.040, 0.038, 14);
             g.rotateX(Math.PI / 2);
             return g;
           });
           var ariesHlFlareTex = makeLedFlareTex();
           [
-            { x: -0.15, y: -0.022 },
-            { x: -0.01, y: 0.006 },
-            { x: 0.13, y: 0.032 }
+            { x: -0.16, y: -0.024 },
+            { x: -0.01, y: 0.008 },
+            { x: 0.14, y: 0.038 }
           ].forEach(function (pp, pIdx) {
             var ring = new THREE.Mesh(ariesProjRingGeo, M.chrome);
-            ring.position.set(ls * pp.x, pp.y, 0.036);
+            ring.position.set(ls * pp.x, pp.y, 0.046);
             var core = new THREE.Mesh(ariesProjCoreGeo, pIdx === 1 ? ariesPureWhiteMat : ariesIceWhiteMat);
-            core.position.set(ls * pp.x, pp.y, 0.028);
+            core.position.set(ls * pp.x, pp.y, 0.036);
             hlGrp.add(ring, core);
             var fMat = new THREE.SpriteMaterial({
               map: ariesHlFlareTex,
               color: 0xf0f9ff,
               transparent: true,
-              opacity: 0.72,
+              opacity: 0.42,
               blending: THREE.AdditiveBlending,
               depthWrite: false
             });
             var fSpr = new THREE.Sprite(fMat);
-            fSpr.position.set(ls * pp.x, pp.y, 0.062);
-            fSpr.scale.set(0.38 / kwWidthScale, 0.38, 1);
+            fSpr.position.set(ls * pp.x, pp.y, 0.068);
+            fSpr.scale.set(0.24 / kwWidthScale, 0.24, 1);
             hlGrp.add(fSpr);
-            kwFlareSpritesGlobal.push({ sprite: fSpr, mat: fMat, phase: pIdx * 0.5, baseScale: 0.38, baseOp: 0.70, isHeadlight: true, colorIdx: -1 });
+            kwFlareSpritesGlobal.push({ sprite: fSpr, mat: fMat, phase: pIdx * 0.5, baseScale: 0.24, baseOp: 0.42, isHeadlight: true, colorIdx: -1 });
           });
 
-          // Lower bumper outer bright white LED fog strip directly beneath headlamp
-          var ariesFogStrip = new THREE.Mesh(
-            getGeo("glb_bus_aries_fog_strip_v1", function () { return new THREE.BoxGeometry(0.24, 0.032, 0.028); }),
+          // Sculpted lower bumper L-shaped pure-white LED fog DRL blade inside lower dark pocket!
+          var ariesFogBlade = new THREE.Mesh(
+            getGeo("glb_bus_aries_fog_blade_v2", function () { return new THREE.BoxGeometry(0.26, 0.034, 0.034); }),
             ariesPureWhiteMat
           );
-          ariesFogStrip.position.set(ls * 0.02, -0.34, 0.032);
-          hlGrp.add(ariesHlPod, ariesDrlBoom, ariesFogStrip);
+          ariesFogBlade.position.set(ls * 0.02, -0.37, 0.044);
+          var ariesFogCorner = new THREE.Mesh(
+            getGeo("glb_bus_aries_fog_corner_v2", function () { return new THREE.BoxGeometry(0.034, 0.13, 0.034); }),
+            ariesPureWhiteMat
+          );
+          ariesFogCorner.position.set(ls * 0.14, -0.32, 0.044);
+          hlGrp.add(ariesHlPod, ariesDrlBoom, ariesFogBlade, ariesFogCorner);
         } else if (isKeralaWhiteDj && djNeonMats) {
           // KERALA WHITE DJ KING: Modern Swept-Back Matrix Bi-LED + Glowing White/Cyan Boomerang DRL Headlights + Circular Optical Flares!
           hlGrp.position.set(ls * 0.74, 0.86, 6.135);
@@ -12744,6 +12927,11 @@
           : plateMat
       );
       fPlate.position.set(0, isKeralaWhiteDj ? 0.45 : (isSheruTravels ? 0.43 : (isYellowLocal ? 0.47 : (isCovaiBlue ? 0.50 : 0.54))), isYellowLocal ? 4.676 : (isKeralaWhiteDj ? 6.178 : (isSheruTravels ? 5.334 : (isCovaiBlue ? 4.604 : 4.588))));
+      if (isAriesTourist) {
+        // Clean show-bus DEVIANT FORM front grille with zero yellow plate blocking the sculpted bumper (exact video match!)
+        fPlateFrame.visible = false;
+        fPlate.visible = false;
+      }
       var rPlateFrame = new THREE.Mesh(plateFrameGeo, glossBlackMat);
       rPlateFrame.position.set(0, isSheruTravels ? 0.47 : (isYellowLocal ? 0.44 : 0.58), isYellowLocal ? -4.696 : (isKeralaWhiteDj ? -5.952 : (isSheruTravels ? -5.348 : -4.646)));
       var rPlate = new THREE.Mesh(plateGeo, plateMat);
@@ -13315,34 +13503,42 @@
         [-1, 1].forEach(function (wSide) {
           var steerPiv = new THREE.Group();
           // Mount wide-body wheels directly on root (uniform 1,1,1 scale) at widened track X so front steering has ZERO shear!
-          steerPiv.position.set(wSide * (isWideBus ? (axle.xAbs * kwWidthScale) : axle.xAbs), isYellowLocal ? 0.46 : 0.48, axle.z);
+          var wheelY = isAriesTourist ? 0.53 : (isYellowLocal ? 0.46 : 0.48);
+          var trackMul = isAriesTourist ? 1.015 : 1.0;
+          steerPiv.position.set(wSide * (isWideBus ? (axle.xAbs * kwWidthScale * trackMul) : axle.xAbs), wheelY, axle.z);
           var wHub = new THREE.Group();
+          var tireYSc = isAriesTourist ? 1.11 : 1.0;
+          var tireWSc = isAriesTourist ? 1.38 : (isWideBus ? 1.22 : 1.0);
           if (axle.extraTire) {
             var exTire = new THREE.Mesh(sheruExtraTireGeo, M.tire);
-            exTire.position.x = -wSide * (isWideBus ? 0.14 : 0.12);
-            if (isWideBus) exTire.scale.set(1.22, 1, 1);
+            exTire.position.x = -wSide * (isAriesTourist ? 0.16 : (isWideBus ? 0.14 : 0.12));
+            exTire.scale.set(tireWSc, tireYSc, tireYSc);
             exTire.castShadow = true;
             var tWall = new THREE.Mesh(sheruTireWallGeo, M.tire);
-            tWall.position.x = -wSide * 0.04;
+            tWall.position.x = -wSide * (isAriesTourist ? 0.03 : 0.04);
+            tWall.scale.set(isAriesTourist ? 1.25 : 1.0, tireYSc, tireYSc);
             wHub.add(exTire, tWall);
             if (axle.isDual) {
               var innerTire = new THREE.Mesh(sheruExtraTireGeo, M.tire);
-              innerTire.position.x = -wSide * (isWideBus ? 0.48 : 0.42);
-              if (isWideBus) innerTire.scale.set(1.22, 1, 1);
+              innerTire.position.x = -wSide * (isAriesTourist ? 0.54 : (isWideBus ? 0.48 : 0.42));
+              innerTire.scale.set(tireWSc, tireYSc, tireYSc);
               innerTire.castShadow = true;
               wHub.add(innerTire);
             }
           }
           var disc = new THREE.Mesh(alloyDiscGeo, rimDiscMat);
           var face = new THREE.Mesh(alloyFaceGeo, alloyRimMat);
-          face.position.x = wSide * 0.022;
+          face.position.x = wSide * (isAriesTourist ? 0.032 : 0.022);
           face.rotation.y = wSide > 0 ? Math.PI / 2 : -Math.PI / 2;
-          if (isSheruTravels) {
+          if (isAriesTourist) {
+            disc.scale.set(1.2, 1.16, 1.16);
+            face.scale.set(1.16, 1.16, 1);
+          } else if (isSheruTravels) {
             disc.scale.set(1, 1.05, 1.05);
             face.scale.set(1.05, 1.05, 1);
           }
           wHub.add(disc, face);
-          if (isSheruTravels) {
+          if (isSheruTravels && !isAriesTourist) {
             var blueRimHalo = new THREE.Mesh(sheruRimHaloGeo, (isAnyKeralaDj && djNeonMats) ? djNeonMats[0] : sheruBlueHlMat);
             blueRimHalo.position.x = wSide * 0.028;
             wHub.add(blueRimHalo);
@@ -13378,82 +13574,75 @@
 
         if (isAriesTourist) {
           // =====================================================================
-          // ARIES TOURIST ("DEVIANT FORM") — 6 ICONIC WARM-AMBER ROOF RALLY FOG LAMPS!
-          // Exact match to the video: 6 large round glowing amber/gold rally lights
-          // mounted on black brackets across the curved black roof crest + subtle
-          // amber roof clearance dots & neon green/magenta interior DJ accents!
+          // ARIES TOURIST ("DEVIANT FORM") — 6 CRISP WARM-AMBER ROOF RALLY PODS!
+          // Exact video match: 6 distinct warm golden-amber rally lamps mounted
+          // on a sculpted black crossbar along the curved gloss-black roof brow
+          // with tight realistic amber optical glow (zero blurry yellow clouds!).
           // =====================================================================
           var ariesFlareTex = makeLedFlareTex();
-          var ariesBracketMat = getMat("aries_rally_brkt_v1", function () {
-            return new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.32, metalness: 0.72 });
+          var ariesBracketMat = getMat("aries_rally_brkt_v2", function () {
+            return new THREE.MeshStandardMaterial({ color: 0x090c14, roughness: 0.28, metalness: 0.78 });
           });
-          var ariesAmberLensMat = getMat("aries_rally_amber_v1", function () {
-            return new THREE.MeshBasicMaterial({ color: 0xffb01f });
+          var ariesAmberLensMat = getMat("aries_rally_amber_v2", function () {
+            return new THREE.MeshBasicMaterial({ color: 0xff9b14 });
           });
-          var ariesHotCoreMat = getMat("aries_rally_core_v1", function () {
-            return new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+          var ariesHotCoreMat = getMat("aries_rally_core_v2", function () {
+            return new THREE.MeshBasicMaterial({ color: 0xfff5c4 });
           });
-          var ariesPodBodyGeo = getGeo("aries_rally_pod_v1", function () {
-            var g = new THREE.CylinderGeometry(0.088, 0.072, 0.11, 16);
-            g.rotateX(Math.PI / 2);
-            return g;
+          var ariesPodBodyGeo = getGeo("aries_rally_pod_v2", function () {
+            return new THREE.BoxGeometry(0.175, 0.125, 0.105);
           });
-          var ariesPodRimGeo = getGeo("aries_rally_rim_v1", function () {
-            return new THREE.TorusGeometry(0.088, 0.012, 8, 18);
+          var ariesPodLensGeo = getGeo("aries_rally_lens_v2", function () {
+            return new THREE.BoxGeometry(0.152, 0.098, 0.020);
           });
-          var ariesPodLensGeo = getGeo("aries_rally_lens_v1", function () {
-            return new THREE.CircleGeometry(0.080, 16);
+          var ariesPodCoreGeo = getGeo("aries_rally_core_geo_v2", function () {
+            return new THREE.BoxGeometry(0.088, 0.044, 0.012);
           });
-          var ariesPodCoreGeo = getGeo("aries_rally_core_geo_v1", function () {
-            return new THREE.CircleGeometry(0.036, 12);
-          });
-          var ariesBrktGeo = getGeo("aries_rally_brkt_geo_v1", function () {
-            return new THREE.BoxGeometry(0.032, 0.085, 0.052);
+          var ariesBrktGeo = getGeo("aries_rally_brkt_geo_v2", function () {
+            return new THREE.BoxGeometry(0.036, 0.075, 0.056);
           });
 
-          // Sleek curved black roof lightbar rail supporting all 6 rally lamps
+          // Sleek black roof lightbar rail supporting all 6 rally pods
           var rallyRail = new THREE.Mesh(
-            getGeo("aries_rally_rail_v1", function () { return new THREE.BoxGeometry(1.88, 0.028, 0.038); }),
+            getGeo("aries_rally_rail_v2", function () { return new THREE.BoxGeometry(1.94, 0.030, 0.044); }),
             ariesBracketMat
           );
-          rallyRail.position.set(0, 3.92, 5.71);
+          rallyRail.position.set(0, 3.93, 5.74);
           djGrp.add(rallyRail);
 
-          [-0.80, -0.48, -0.16, 0.16, 0.48, 0.80].forEach(function (rx, ri) {
-            var curveZ = (1 - (rx / 1.05) * (rx / 1.05)) * 0.075;
+          [-0.82, -0.51, -0.20, 0.20, 0.51, 0.82].forEach(function (rx, ri) {
+            var curveZ = (1 - (rx / 1.05) * (rx / 1.05)) * 0.072;
             var lampG = new THREE.Group();
-            lampG.position.set(rx, 3.99, 5.72 + curveZ);
+            lampG.position.set(rx, 4.02, 5.75 + curveZ);
 
             var brkt = new THREE.Mesh(ariesBrktGeo, ariesBracketMat);
-            brkt.position.set(0, -0.06, -0.02);
+            brkt.position.set(0, -0.068, -0.016);
             var body = new THREE.Mesh(ariesPodBodyGeo, ariesBracketMat);
-            var rim = new THREE.Mesh(ariesPodRimGeo, M.chrome);
-            rim.position.z = 0.054;
             var lens = new THREE.Mesh(ariesPodLensGeo, ariesAmberLensMat);
-            lens.position.z = 0.056;
+            lens.position.z = 0.048;
             var hotCore = new THREE.Mesh(ariesPodCoreGeo, ariesHotCoreMat);
-            hotCore.position.z = 0.059;
-            lampG.add(brkt, body, rim, lens, hotCore);
+            hotCore.position.z = 0.056;
+            lampG.add(brkt, body, lens, hotCore);
             djGrp.add(lampG);
 
             var sMat = new THREE.SpriteMaterial({
               map: ariesFlareTex,
-              color: 0xffb830,
+              color: 0xff9f1a,
               transparent: true,
-              opacity: 0.78,
+              opacity: 0.52,
               blending: THREE.AdditiveBlending,
               depthWrite: false
             });
             var spr = new THREE.Sprite(sMat);
-            spr.position.set(rx, 3.99, 5.81 + curveZ);
-            spr.scale.set(0.56 / kwWidthScale, 0.56, 1);
+            spr.position.set(rx, 4.02, 5.83 + curveZ);
+            spr.scale.set(0.24 / kwWidthScale, 0.24, 1);
             djGrp.add(spr);
             kwFlareSprites.push({
               sprite: spr,
               mat: sMat,
               phase: ri * 0.35,
-              baseScale: 0.56,
-              baseOp: 0.76,
+              baseScale: 0.24,
+              baseOp: 0.52,
               isHeadlight: true,
               colorIdx: -1
             });
@@ -13695,23 +13884,27 @@
           });
         }
 
-        // Underbody Ground-Wash + Tasteful Atmospheric Cabin Disco Accent Light (ZERO pink/white washout!)
+        // Underbody Ground-Wash + Tasteful Atmospheric Cabin Disco Accent Light (ZERO pink/white washout on ARIES!)
         var djUnderMid = null;
         var djUnderFront = null;
         var djCabinDiscoLight = null;
         if (isPlayerBus) {
-          djUnderMid = new THREE.PointLight(isKeralaWhiteDj ? 0x00f0ff : 0xff1122, isKeralaWhiteDj ? 4.2 : 3.2, 20.0, 1.35);
-          djUnderMid.position.set(0, 0.34, 0.10);
-          djUnderFront = new THREE.PointLight(isKeralaWhiteDj ? 0x38bdf8 : 0xff1e2d, isKeralaWhiteDj ? 3.8 : 2.8, 17.0, 1.35);
-          djUnderFront.position.set(0, 0.46, isKeralaWhiteDj ? 5.95 : 5.12);
-          djCabinDiscoLight = new THREE.PointLight(0x00f0ff, 0.55, 9.5, 1.8);
+          if (!isAriesTourist) {
+            djUnderMid = new THREE.PointLight(isKeralaWhiteDj ? 0x00f0ff : 0xff1122, isKeralaWhiteDj ? 4.2 : 3.2, 20.0, 1.35);
+            djUnderMid.position.set(0, 0.34, 0.10);
+            djUnderFront = new THREE.PointLight(isKeralaWhiteDj ? 0x38bdf8 : 0xff1e2d, isKeralaWhiteDj ? 3.8 : 2.8, 17.0, 1.35);
+            djUnderFront.position.set(0, 0.46, isKeralaWhiteDj ? 5.95 : 5.12);
+            djGrp.add(djUnderMid, djUnderFront);
+          }
+          djCabinDiscoLight = new THREE.PointLight(isAriesTourist ? 0x22ff55 : 0x00f0ff, isAriesTourist ? 0.35 : 0.55, 9.5, 1.8);
           djCabinDiscoLight.position.set(0, 2.95 + kwRoofH, -0.30);
-          djGrp.add(djUnderMid, djUnderFront, djCabinDiscoLight);
+          djGrp.add(djCabinDiscoLight);
         }
 
         interior.add(djGrp);
         privateLightRig = {
           group: djGrp,
+          isAriesEdition: isAriesTourist,
           isWhiteEdition: isKeralaWhiteDj,
           widthScale: kwWidthScale,
           interiorDiscoGrp: djInteriorDiscoGrp,
@@ -14930,7 +15123,7 @@
         sheruRoot.userData.vehicleKind = kind;
         sheruRoot.userData.wheels = Array.isArray(sheruRoot.userData.busAlloyWheels) ? sheruRoot.userData.busAlloyWheels.slice() : [];
         sheruRoot.userData.frontSteers = Array.isArray(sheruRoot.userData.busFrontSteers) ? sheruRoot.userData.busFrontSteers.slice() : [];
-        sheruRoot.userData.wheelRadius = 0.48;
+        sheruRoot.userData.wheelRadius = busVariant === "aries_tourist" ? 0.53 : 0.48;
         return sheruRoot;
       }
       if (isBusKind && busVariant === "tnstc_yellow_local") {
@@ -18739,6 +18932,11 @@
     var _garageThumbRunActive = false;
     function renderGarage3DThumbnails(renderer, keys, onThumbReady) {
       if (!renderer || !Array.isArray(keys) || !keys.length) return;
+      // On mobile / performance tiers, keep instant 0ms crisp vector previews to avoid
+      // 16x full 3D offscreen builds + synchronous readRenderTargetPixels VRAM OOM stalls!
+      var eqThumb = getEngineQuality();
+      if (eqThumb && eqThumb.garageThumbMode === "vector") return;
+      if (global.SheruEngine && global.SheruEngine.hardware && global.SheruEngine.hardware.isMobile) return;
       // Immediately serve already-cached thumbnails & avoid duplicate concurrent studio sessions
       var pendingKeys = [];
       for (var ci = 0; ci < keys.length; ci++) {
@@ -18752,8 +18950,8 @@
       if (!pendingKeys.length || _garageThumbRunActive) return;
       _garageThumbRunActive = true;
 
-      var W = 240;
-      var H = 128;
+      var W = 192;
+      var H = 104;
       var thumbScene = new THREE.Scene();
       thumbScene.background = new THREE.Color(0x0b1220);
       var hemi = new THREE.HemisphereLight(0xf0f7ff, 0x1e293b, 1.35);
@@ -18763,7 +18961,7 @@
       rimLight.position.set(-10, 8, -10);
       thumbScene.add(hemi, keyLight, rimLight);
 
-      var floorGeo = new THREE.CircleGeometry(14, 32);
+      var floorGeo = new THREE.CircleGeometry(14, 24);
       var floorMat = new THREE.MeshStandardMaterial({ color: 0x172033, roughness: 0.65, metalness: 0.25 });
       var studioFloor = new THREE.Mesh(floorGeo, floorMat);
       studioFloor.rotation.x = -Math.PI / 2;
@@ -18790,15 +18988,23 @@
         try { floorGeo.dispose(); } catch (e) {}
         try { floorMat.dispose(); } catch (e) {}
       }
+      function isGarageStillOpen() {
+        var gm = typeof document !== "undefined" ? document.getElementById("vehicle-garage-modal") : null;
+        return !gm || !gm.classList.contains("hidden");
+      }
       function scheduleNext() {
+        if (!isGarageStillOpen()) {
+          cleanupStudio();
+          return;
+        }
         if (typeof requestAnimationFrame === "function") {
-          requestAnimationFrame(function () { setTimeout(processNext, 28); });
+          requestAnimationFrame(function () { setTimeout(processNext, 90); });
         } else {
-          setTimeout(processNext, 32);
+          setTimeout(processNext, 90);
         }
       }
       function processNext() {
-        if (idx >= pendingKeys.length) {
+        if (idx >= pendingKeys.length || !isGarageStillOpen()) {
           cleanupStudio();
           return;
         }
@@ -18876,13 +19082,19 @@
 
     function upgradeTrafficVehicles(vehiclesArr, initialDelayMs) {
       if (!Array.isArray(vehiclesArr) || vehiclesArr.length === 0) return;
+      var eqTraffic = getEngineQuality();
+      var trafficMode = (eqTraffic && eqTraffic.trafficUpgradeMode) || "deferred_full";
+      var maxProceduralCount = trafficMode === "minimal" ? Math.min(vehiclesArr.length, 10) : vehiclesArr.length;
+      var maxGltfCount = trafficMode === "minimal" ? 0 : (trafficMode === "deferred_light" ? 8 : vehiclesArr.length);
+      var sliceBudgetMs = trafficMode === "minimal" ? 2.5 : (trafficMode === "deferred_light" ? 3.2 : 5.0);
       var runBatch = function () {
         var privateBusCounter = 0;
         var localBusCounter = 0;
+        var gltfQueued = 0;
         var cursor = 0;
         function processSlice() {
           var t0 = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
-          while (cursor < vehiclesArr.length) {
+          while (cursor < maxProceduralCount) {
             var i = cursor++;
             var v = vehiclesArr[i];
             if (!v || !v.mesh) continue;
@@ -18903,7 +19115,6 @@
               var tr = TNSTC_ROUTES[i % TNSTC_ROUTES.length];
               built = buildRealTnstcBus(i % 2 === 0, tr.route, tr.plate);
             } else if (v.kind === "lorry") {
-              // Use our newly sculpted modern 3D 10W Lorry & Eicher Pro trucks on highway traffic!
               built = (i % 2 === 0) ? buildKolliLorry() : buildKolliEicher();
             } else if (v.kind === "auto") {
               built = buildRealTamilNaduAuto();
@@ -18923,34 +19134,44 @@
               built = buildRealIndianCar({ style: st, color: CAR_COLORS[i % CAR_COLORS.length], plate: CAR_PLATES[i % CAR_PLATES.length] });
             }
             swapVehicleModel(v.mesh, built, null);
-            // Queue the authored GLB swap through our frame-budgeted traffic queue
-            var trafficPaint = v.color != null ? v.color : CAR_COLORS[i % CAR_COLORS.length];
-            if (v.kind === "private_bus") {
-              var profIdx = typeof v.privateProfileIndex === "number" ? v.privateProfileIndex : (privateBusCounter - 1);
-              var privProfile = PRIVATE_ROAD_FLEET[Math.abs(profIdx) % PRIVATE_ROAD_FLEET.length];
-              replaceWithRealGltf(v.mesh, "setc_coach", null, null, privProfile.paintHex, "volvo_private", false, privProfile, false);
-            } else if (v.kind === "local_bus") {
-              var useCovai = ((localBusCounter - 1) % 2 === 0);
-              replaceWithRealGltf(v.mesh, "bus", null, null, useCovai ? 0x5b8be6 : 0xf5c410, useCovai ? "tnstc_blue_covai" : "tnstc_yellow_local", false, null, false);
-            } else if (v.kind === "setc" || v.kind === "bus") {
-              var covaiChance = (v.kind === "bus" && i % 2 === 0);
-              replaceWithRealGltf(v.mesh, v.kind === "setc" ? "setc_coach" : "bus", null, null, covaiChance ? 0x5b8be6 : null, covaiChance ? "tnstc_blue_covai" : "tnstc_traffic", false, null, false);
-            } else if (v.kind === "suv") {
-              replaceWithRealGltf(v.mesh, "suv_luxury", null, null, trafficPaint, null, false, null, false);
-            } else if (v.kind === "sedan" || v.kind === "car") {
-              var trafficCarKind = (i % 6 === 0) ? "ferrari_car" : (i % 3 === 0 ? "sports_sedan" : (i % 3 === 1 ? "city_taxi" : "city_van"));
-              replaceWithRealGltf(v.mesh, trafficCarKind, null, null, trafficPaint, null, false, null, false);
-            } else if (v.kind === "taxi") {
-              replaceWithRealGltf(v.mesh, "city_taxi", null, null, trafficPaint, null, false, null, false);
-            } else if (v.kind === "van") {
-              replaceWithRealGltf(v.mesh, "city_van", null, null, trafficPaint, null, false, null, false);
-            } else if (v.kind === "police") {
-              replaceWithRealGltf(v.mesh, "police_car", null, null, trafficPaint, null, false, null, false);
+            // Only queue heavy GLB traffic swaps when quality budget permits
+            if (gltfQueued < maxGltfCount) {
+              var trafficPaint = v.color != null ? v.color : CAR_COLORS[i % CAR_COLORS.length];
+              if (v.kind === "private_bus") {
+                var profIdx = typeof v.privateProfileIndex === "number" ? v.privateProfileIndex : (privateBusCounter - 1);
+                var privProfile = PRIVATE_ROAD_FLEET[Math.abs(profIdx) % PRIVATE_ROAD_FLEET.length];
+                replaceWithRealGltf(v.mesh, "setc_coach", null, null, privProfile.paintHex, "volvo_private", false, privProfile, false);
+                gltfQueued++;
+              } else if (v.kind === "local_bus") {
+                var useCovai = ((localBusCounter - 1) % 2 === 0);
+                replaceWithRealGltf(v.mesh, "bus", null, null, useCovai ? 0x5b8be6 : 0xf5c410, useCovai ? "tnstc_blue_covai" : "tnstc_yellow_local", false, null, false);
+                gltfQueued++;
+              } else if (v.kind === "setc" || v.kind === "bus") {
+                var covaiChance = (v.kind === "bus" && i % 2 === 0);
+                replaceWithRealGltf(v.mesh, v.kind === "setc" ? "setc_coach" : "bus", null, null, covaiChance ? 0x5b8be6 : null, covaiChance ? "tnstc_blue_covai" : "tnstc_traffic", false, null, false);
+                gltfQueued++;
+              } else if (v.kind === "suv") {
+                replaceWithRealGltf(v.mesh, "suv_luxury", null, null, trafficPaint, null, false, null, false);
+                gltfQueued++;
+              } else if (v.kind === "sedan" || v.kind === "car") {
+                var trafficCarKind = (i % 6 === 0) ? "ferrari_car" : (i % 3 === 0 ? "sports_sedan" : (i % 3 === 1 ? "city_taxi" : "city_van"));
+                replaceWithRealGltf(v.mesh, trafficCarKind, null, null, trafficPaint, null, false, null, false);
+                gltfQueued++;
+              } else if (v.kind === "taxi") {
+                replaceWithRealGltf(v.mesh, "city_taxi", null, null, trafficPaint, null, false, null, false);
+                gltfQueued++;
+              } else if (v.kind === "van") {
+                replaceWithRealGltf(v.mesh, "city_van", null, null, trafficPaint, null, false, null, false);
+                gltfQueued++;
+              } else if (v.kind === "police") {
+                replaceWithRealGltf(v.mesh, "police_car", null, null, trafficPaint, null, false, null, false);
+                gltfQueued++;
+              }
             }
             var dt = ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now()) - t0;
-            if (dt >= 5.5) break;
+            if (dt >= sliceBudgetMs) break;
           }
-          if (cursor < vehiclesArr.length) {
+          if (cursor < maxProceduralCount) {
             if (typeof requestAnimationFrame === "function") requestAnimationFrame(processSlice);
             else setTimeout(processSlice, 16);
           }

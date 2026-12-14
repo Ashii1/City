@@ -5,13 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sheru City 3D · @sheru_team__</title>
 <link rel="preload" href="/assets/models/humans/human_001_rpm_male.glb" as="fetch" crossorigin="use-credentials">
+<script src="/assets/js/sheru-engine-core.js?v=2"></script>
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --sky-bg: #081226;
-    --panel-bg: rgba(9, 15, 28, 0.88);
-    --panel-border: rgba(255, 255, 255, 0.12);
+    --sky-bg: #070b14;
+    --panel-bg: rgba(10, 15, 26, 0.92);
+    --panel-elevated: rgba(17, 24, 39, 0.96);
+    --panel-border: rgba(255, 255, 255, 0.11);
+    --gold-accent: #f59e0b;
+    --gold-soft: rgba(245, 158, 11, 0.16);
   }
 
   * {
@@ -33,6 +37,15 @@
     touch-action: none;
   }
 
+  .font-display {
+    font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
   #scene-container {
     position: fixed;
     inset: 0;
@@ -40,7 +53,7 @@
     height: 100vh;
     height: 100dvh;
     z-index: 1;
-    background: radial-gradient(circle at 50% 35%, #162a52 0%, #081226 75%);
+    background: radial-gradient(circle at 50% 35%, #132240 0%, #070b14 78%);
   }
 
   #village-canvas {
@@ -55,13 +68,39 @@
   .hud-surface {
     background: var(--panel-bg);
     border: 1px solid var(--panel-border);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .glass-pill {
     background: var(--panel-bg);
     border: 1px solid var(--panel-border);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .place-card-btn {
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(17, 24, 39, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+
+  .place-card-btn:hover {
+    background: rgba(30, 41, 59, 0.96);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #ffffff;
+  }
+
+  .place-card-btn-featured {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fef3c7;
+    font-weight: 700;
   }
 
   .menu-item-btn {
@@ -70,7 +109,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 9px 12px;
+    padding: 8px 10px;
     border-radius: 10px;
     font-size: 12px;
     font-weight: 600;
@@ -79,7 +118,7 @@
     border: 1px solid transparent;
     cursor: pointer;
     white-space: nowrap;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.14s ease, color 0.14s ease;
   }
 
   .menu-item-btn:hover {
@@ -88,8 +127,8 @@
   }
 
   .dock-btn-active {
-    background: rgba(251, 191, 36, 0.16) !important;
-    border-color: rgba(251, 191, 36, 0.45) !important;
+    background: rgba(245, 158, 11, 0.16) !important;
+    border-color: rgba(245, 158, 11, 0.45) !important;
     color: #fde68a !important;
   }
 
@@ -104,7 +143,7 @@
     font-size: 13px;
     cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(15, 23, 42, 0.88);
+    background: rgba(15, 23, 42, 0.9);
     color: #f8fafc;
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
@@ -128,8 +167,29 @@
     background: rgba(15, 23, 42, 0.4);
   }
   .custom-scroll::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.35);
+    background: rgba(148, 163, 184, 0.32);
     border-radius: 999px;
+  }
+
+  /* Collapsible Garage Sheet for 90% Unobstructed 360° Bus Inspection */
+  #vehicle-garage-modal.garage-sheet-collapsed #garage-bottom-body {
+    display: none !important;
+  }
+
+  /* Zen Full-Screen Inspection Mode */
+  body.sheru-zen-mode header,
+  body.sheru-zen-mode #play-roam-hud,
+  body.sheru-zen-mode #build-status-pill,
+  body.sheru-zen-mode #status-banner,
+  body.sheru-zen-mode #roam-speed-badge,
+  body.sheru-zen-mode #bus-dash-pill,
+  body.sheru-zen-mode #bus-cockpit-bar,
+  body.sheru-zen-mode #mobile-touch-pad,
+  body.sheru-zen-mode #combat-action-hud {
+    display: none !important;
+  }
+  body.sheru-zen-mode #zen-exit-btn {
+    display: inline-flex !important;
   }
 
   /* Unified Modal & Drawer Focus Isolation — Prevents ANY background HUD from overlapping open modals/drawers */
@@ -174,12 +234,40 @@
 </style>
 </head>
 <body>
+  <!-- Instant Boot Splash Overlay (Fades out smoothly as soon as Frame 0 renders) -->
+  <div id="sheru-boot-splash" class="fixed inset-0 z-[90] flex flex-col items-center justify-center bg-[#070b14] px-6 transition-opacity duration-300">
+    <div class="w-full max-w-xs flex flex-col items-center text-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-[#111827] border border-amber-400/45 flex items-center justify-center shadow-[0_12px_36px_rgba(245,158,11,0.22)]">
+        <svg viewBox="0 0 32 32" class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 22L7 10L16 15L25 10L28 22H4Z" fill="rgba(245,158,11,0.18)"/>
+          <path d="M6 26H26"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-display text-2xl font-extrabold tracking-tight text-white">SHERU CITY</h1>
+        <p class="text-xs font-medium text-slate-400 mt-0.5">Tamil Nadu Open World · 6,753+ Follower Homes</p>
+      </div>
+      <div class="w-full space-y-2 mt-1">
+        <div class="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden">
+          <div id="sheru-boot-bar" class="h-full w-[12%] rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 transition-[width] duration-200"></div>
+        </div>
+        <div id="sheru-boot-label" class="text-[11px] font-semibold text-slate-300 tracking-wide">Loading 3D engine...</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Full-Viewport 3D WebGL Canvas Container -->
   <div id="scene-container">
     <canvas id="village-canvas"></canvas>
   </div>
 
-  <!-- Silky PUBG/GTA Door Entry & Exit Transition Fade Overlay -->
+  <!-- Discreet Zen Mode Restore Button (Visible ONLY when Zen Mode hides HUD) -->
+  <button id="zen-exit-btn" type="button" class="hidden fixed bottom-4 right-4 z-50 hud-surface rounded-xl px-3.5 py-2 text-xs font-bold text-amber-300 hover:border-amber-400/60 items-center gap-1.5 cursor-pointer transition">
+    <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span>Show Controls</span>
+  </button>
+
+  <!-- Silky Door Entry & Exit Transition Fade Overlay -->
   <div id="door-transition-overlay" class="fixed inset-0 z-50 bg-slate-950 pointer-events-none opacity-0 transition-opacity duration-200"></div>
 
   <!-- On-Screen Diagnostic Bar (Shown ONLY if a runtime/WebGL error occurs) -->
@@ -188,47 +276,63 @@
     <div id="errorBarText" class="break-words leading-snug"></div>
   </div>
 
-  <!-- Clean Minimal Top Bar (Situation-Aware — No Permanent Clutter) -->
-  <header class="fixed top-2.5 sm:top-3 inset-x-2.5 sm:inset-x-3 z-30 pointer-events-none flex items-start justify-between gap-2">
-    <!-- Top-Left: Quiet Location + Places Button -->
-    <div class="pointer-events-auto flex items-center gap-2 min-w-0 flex-1">
-      <button id="toggle-search-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center gap-1.5 sm:gap-2 text-left hover:border-amber-400/50 transition cursor-pointer max-w-[148px] sm:max-w-[195px] lg:max-w-[260px] min-w-0">
+  <!-- Clean Single-Row Top Bar (Left: Places + Map · Right: Single Menu Button leaving clean Row 1 space for SocialHub) -->
+  <header class="fixed top-2.5 sm:top-3 inset-x-2.5 sm:inset-x-3 z-30 pointer-events-none flex items-center justify-between gap-2">
+    <!-- Top-Left: Compact Location + Places Selector & World Map -->
+    <div class="pointer-events-auto flex items-center gap-1.5 min-w-0">
+      <button id="toggle-search-btn" type="button" class="hud-surface h-9 sm:h-10 rounded-xl px-2.5 sm:px-3 flex items-center gap-1.5 sm:gap-2 text-left hover:border-amber-400/50 transition cursor-pointer max-w-[118px] sm:max-w-[235px] lg:max-w-[280px] min-w-0">
+        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-white whitespace-nowrap min-w-0">
-            <span class="hidden lg:inline shrink-0">Sheru City</span>
+          <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-white whitespace-nowrap min-w-0">
+            <span class="hidden lg:inline font-display font-extrabold shrink-0">Sheru City</span>
             <span class="hidden lg:inline text-slate-500 shrink-0">·</span>
             <span id="roam-zone-badge" class="text-amber-300 font-bold truncate">Royal Plaza</span>
           </div>
         </div>
-        <span class="text-[10px] sm:text-[11px] font-bold text-slate-300 border-l border-white/15 pl-1.5 sm:pl-2 whitespace-nowrap shrink-0">Places</span>
+        <span class="hidden sm:inline text-[11px] font-semibold text-slate-300 border-l border-white/15 pl-2 whitespace-nowrap shrink-0">Places</span>
+        <svg viewBox="0 0 20 20" class="w-3.5 h-3.5 text-slate-400 shrink-0 sm:hidden" fill="currentColor"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
       </button>
-      <button id="open-tn-map-btn" type="button" title="Tamil Nadu World Map & GPS (M)" class="hud-surface rounded-xl px-2 sm:px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-cyan-300 border border-cyan-400/40 hover:bg-cyan-400/20 hover:text-cyan-100 transition cursor-pointer whitespace-nowrap shrink-0">
-        Map
+      <button id="open-tn-map-btn" type="button" title="Tamil Nadu World Map & GPS (M)" class="hud-surface h-9 sm:h-10 rounded-xl px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold text-slate-100 hover:border-amber-400/50 hover:text-amber-200 transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5">
+        <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        <span class="hidden min-[380px]:inline">Map</span>
       </button>
     </div>
 
-    <!-- Top-Right: Clean Single-Line Vehicles Garage + Race + Menu -->
-    <div class="pointer-events-auto relative flex items-center gap-1 sm:gap-1.5 shrink-0">
-      <button id="open-vehicle-garage-btn" type="button" class="hud-surface rounded-xl px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-white border border-white/15 hover:border-amber-400/60 hover:text-amber-200 transition cursor-pointer whitespace-nowrap">
-        Vehicles
-      </button>
-      <button id="open-racing-league-btn" type="button" class="hud-surface rounded-xl px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold text-amber-300 border border-amber-400/40 hover:bg-amber-400/20 hover:text-amber-200 transition cursor-pointer whitespace-nowrap">
-        Race
-      </button>
-      <button id="hud-menu-toggle-btn" type="button" class="hud-surface rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-slate-100 hover:border-amber-400/50 hover:text-white transition cursor-pointer whitespace-nowrap">
-        Menu
+    <!-- Top-Right: Single Compact Menu Trigger (Garage & Race live in the ergonomic Command Dock + Menu) -->
+    <div class="pointer-events-auto relative flex items-center shrink-0">
+      <button id="hud-menu-toggle-btn" type="button" aria-label="Open menu" class="hud-surface h-9 sm:h-10 rounded-xl px-2.5 sm:px-3 text-xs font-bold text-slate-100 hover:border-amber-400/50 hover:text-white transition cursor-pointer whitespace-nowrap flex items-center gap-1.5">
+        <svg viewBox="0 0 24 24" class="w-4 h-4 text-slate-200" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <span class="hidden sm:inline">Menu</span>
       </button>
 
-      <!-- Compact Popover Menu (Hidden until clicked) -->
-      <div id="hud-menu-popover" class="hidden absolute right-0 top-11 w-56 max-h-[calc(100dvh-72px)] overflow-y-auto custom-scroll hud-surface rounded-2xl p-2 flex flex-col gap-0.5 z-50">
-        <div class="px-2.5 py-1.5 flex items-center justify-between text-[11px] text-slate-400 border-b border-white/10 mb-1">
-          <span id="built-count-pill" class="font-semibold text-slate-200">0 Houses</span>
-          <span id="roster-count-pill" class="text-slate-400">0 Citizens</span>
+      <!-- Structured Popover Menu with Live Graphics Performance Selector -->
+      <div id="hud-menu-popover" class="hidden absolute right-0 top-11 sm:top-12 w-64 max-h-[calc(100dvh-76px)] overflow-y-auto custom-scroll hud-surface rounded-2xl p-2.5 flex flex-col gap-1 z-50">
+        <div class="px-2 py-1.5 flex items-center justify-between text-[11px] text-slate-400 border-b border-white/10">
+          <span id="built-count-pill" class="font-semibold text-slate-200 tabular-nums">0 Houses</span>
+          <span id="roster-count-pill" class="text-slate-400 tabular-nums">0 Citizens</span>
         </div>
 
+        <!-- Live Graphics Quality Switcher (Zero Restart Needed) -->
+        <div class="px-1.5 py-2 border-b border-white/10">
+          <div class="flex items-center justify-between mb-1.5 px-0.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Graphics Mode</span>
+            <span id="engine-quality-active-label" class="text-[10px] font-bold text-amber-300">Auto</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-white/10">
+            <button type="button" data-engine-quality="auto" class="engine-quality-btn py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition">Auto</button>
+            <button type="button" data-engine-quality="performance" class="engine-quality-btn py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition">Fast</button>
+            <button type="button" data-engine-quality="balanced" class="engine-quality-btn py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition">Bal</button>
+            <button type="button" data-engine-quality="ultra" class="engine-quality-btn py-1 rounded-lg text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition">High</button>
+          </div>
+        </div>
+
+        <button id="menu-open-garage-btn" type="button" class="menu-item-btn">
+          <span>Custom Vehicle Garage</span>
+          <span class="text-[10px] text-amber-300 font-semibold">16 Fleet</span>
+        </button>
         <button id="menu-racing-league-btn" type="button" class="menu-item-btn">
-          <span>🏁 Racing League</span>
-          <span class="text-[10px] text-amber-300">Cars &amp; Bikes</span>
+          <span>Racing League</span>
+          <span class="text-[10px] text-amber-300 font-semibold">Tracks</span>
         </button>
         <button id="btn-play-roam" type="button" class="menu-item-btn">
           <span id="menu-view-mode-label">Switch to Drone View</span>
@@ -236,11 +340,11 @@
         </button>
         <button id="open-builder-btn" type="button" class="menu-item-btn">
           <span>Build Your House</span>
-          <span class="text-[10px] text-amber-300">10 min</span>
+          <span class="text-[10px] text-amber-300 font-semibold">10 min</span>
         </button>
         <button id="btn-village-games" type="button" class="menu-item-btn">
-          <span>City Games</span>
-          <span class="text-[10px] text-emerald-300">Play</span>
+          <span>City Games &amp; Arcade</span>
+          <span class="text-[10px] text-emerald-300 font-semibold">Play</span>
         </button>
         <button id="sky-preset-btn" type="button" class="menu-item-btn">
           <span id="sky-preset-label">Clear Day</span>
@@ -249,6 +353,10 @@
         <button id="btn-toggle-names" type="button" class="menu-item-btn dock-btn-active">
           <span>House Nameplates</span>
           <span id="names-state-label" class="text-[10px] text-amber-300">On</span>
+        </button>
+        <button id="menu-zen-mode-btn" type="button" class="menu-item-btn">
+          <span>Hide UI (Full View)</span>
+          <span class="text-[10px] text-slate-400">Zen</span>
         </button>
 
         <div class="my-1 border-t border-white/10"></div>
@@ -273,11 +381,11 @@
   </header>
 
   <!-- Active Live Construction Progress Bar (Shown ONLY while building a house) -->
-  <div id="build-status-pill" class="hidden fixed top-[98px] sm:top-[58px] left-1/2 -translate-x-1/2 z-30 w-fit max-w-[94vw] hud-surface rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 text-xs overflow-x-auto">
+  <div id="build-status-pill" class="hidden fixed top-[102px] sm:top-[60px] left-1/2 -translate-x-1/2 z-30 w-fit max-w-[94vw] hud-surface rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 text-xs overflow-x-auto">
     <span class="text-slate-200 font-semibold whitespace-nowrap">Building <span id="build-handle-label" class="text-amber-300 font-extrabold">@user</span></span>
     <span id="build-stage-label" class="hidden sm:inline text-[11px] font-semibold text-orange-300 whitespace-nowrap">Foundation</span>
-    <span id="build-pct-label" class="text-emerald-300 font-extrabold tabular-nums whitespace-nowrap">0%</span>
-    <span id="build-eta-label" class="text-slate-400 text-[11px] tabular-nums whitespace-nowrap">10m 00s</span>
+    <span id="build-pct-label" class="text-emerald-300 font-mono-num font-bold whitespace-nowrap">0%</span>
+    <span id="build-eta-label" class="text-slate-400 text-[11px] font-mono-num whitespace-nowrap">10m 00s</span>
     <button id="focus-build-btn" type="button" class="px-2 py-0.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 text-[11px] font-bold whitespace-nowrap cursor-pointer">
       Watch
     </button>
@@ -286,8 +394,8 @@
     </button>
   </div>
 
-  <!-- Quiet Situational Toast Banner (Cleanly below top bars & bus cockpit strip — NEVER overlaps controls!) -->
-  <div id="status-banner" class="hidden fixed top-[144px] sm:top-[106px] left-1/2 -translate-x-1/2 z-40 w-fit max-w-[92vw] sm:max-w-md hud-surface rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-100 flex items-center justify-between gap-2.5 shadow-xl border border-white/15">
+  <!-- Quiet Situational Toast Banner (Always clear of top bar & driving cluster) -->
+  <div id="status-banner" class="hidden fixed top-[104px] sm:top-[62px] left-1/2 -translate-x-1/2 z-40 w-fit max-w-[92vw] sm:max-w-md hud-surface rounded-xl px-3.5 py-2 text-xs font-medium text-slate-100 flex items-center justify-between gap-2.5 shadow-xl border border-white/15">
     <div id="status-banner-text" class="leading-snug flex-1 min-w-0 truncate"></div>
     <button id="close-banner-btn" type="button" aria-label="Dismiss notice" class="text-slate-400 hover:text-white font-bold px-1 shrink-0 cursor-pointer">✕</button>
   </div>
@@ -460,204 +568,126 @@
     </button>
   </div>
 
-  <!-- Clean Places & Search Drawer (Opened on demand via top-left Places button) -->
+  <!-- Organized 4-Tab Places & Directory Drawer (Opened on demand via top-left Places button) -->
   <section id="search-drawer" class="hidden fixed top-[52px] sm:top-[58px] left-2.5 sm:left-3 z-40 w-[92vw] max-w-sm max-h-[calc(100dvh-74px)] hud-surface rounded-2xl p-3.5 flex flex-col gap-3">
     <div class="flex items-center justify-between gap-2">
-      <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">City Places &amp; Homes</h2>
-      <button id="close-search-btn" type="button" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-1 cursor-pointer">✕</button>
+      <div class="flex items-center gap-2">
+        <h2 class="font-display text-sm font-extrabold tracking-tight text-white">Explore &amp; Places</h2>
+        <span id="tn-discovery-badge" class="text-[10px] font-semibold text-amber-300/90 font-mono-num">0 / 34</span>
+      </div>
+      <button id="close-search-btn" type="button" aria-label="Close places" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold flex items-center justify-center cursor-pointer">✕</button>
     </div>
 
-    <input id="directory-search-input" type="text" autocomplete="off" placeholder="Search Instagram name or house..." class="w-full bg-slate-950/90 text-white placeholder-slate-400 text-xs px-3 py-2 rounded-xl border border-white/15 focus:outline-none focus:border-amber-400">
+    <input id="directory-search-input" type="text" autocomplete="off" placeholder="Search citizen @handle or house..." class="w-full bg-slate-950/95 text-white placeholder-slate-400 text-xs px-3 py-2.5 rounded-xl border border-white/12 focus:outline-none focus:border-amber-400">
     <input id="roster-file-input" type="file" accept=".html,.htm,.json,.csv,.txt" multiple class="hidden">
 
-    <!-- Walkable City Institutions (New!) -->
-    <div>
-      <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">Walkable City Buildings</div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button type="button" data-institution="hospital" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
-          Multi-Specialty Hospital
-        </button>
-        <button type="button" data-institution="medical" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
-          24x7 Medical Shop
-        </button>
-        <button type="button" data-institution="school" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-100 truncate cursor-pointer">
-          Public School
-        </button>
-        <button type="button" data-institution="college" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-[11px] font-bold text-indigo-100 truncate cursor-pointer">
-          Engineering College
-        </button>
-        <button type="button" data-institution="mnc" class="institution-jump-btn col-span-2 text-left px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
-          MNC Corporate Tech Park
-        </button>
-      </div>
+    <!-- Clean 4-Tab Segmented Switcher -->
+    <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-white/10 shrink-0">
+      <button type="button" data-places-tab="city" class="places-tab-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-400 text-slate-950 cursor-pointer transition">City</button>
+      <button type="button" data-places-tab="tn" class="places-tab-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer transition">Tamil Nadu</button>
+      <button type="button" data-places-tab="landmarks" class="places-tab-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer transition">Nature</button>
+      <button type="button" data-places-tab="houses" class="places-tab-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer transition">Houses</button>
     </div>
 
-    <!-- City Transit Hub & Tamil Nadu Tea Kadai -->
-    <div>
-      <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">Transit &amp; Tamil Nadu Tea Shop</div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button type="button" data-institution="railway" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/35 text-[11px] font-bold text-blue-100 truncate cursor-pointer">
-          Railway Station
-        </button>
-        <button type="button" data-institution="busstand" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
-          Central Bus Stand
-        </button>
-        <button type="button" data-institution="autostand" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-400/35 text-[11px] font-bold text-yellow-100 truncate cursor-pointer">
-          Auto Stand
-        </button>
-        <button type="button" data-institution="teashop" class="institution-jump-btn text-left px-2.5 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/35 text-[11px] font-bold text-orange-100 truncate cursor-pointer">
-          TN Tea Shop
-        </button>
-        <button type="button" data-biome="highway" class="biome-jump-btn col-span-2 text-left px-2.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-[11px] font-extrabold text-emerald-100 truncate cursor-pointer">
-          NH-44 National Highway • SETC &amp; Shops
-        </button>
-      </div>
-    </div>
+    <!-- Scrollable Active Tab Content -->
+    <div class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-0.5 space-y-3">
+      <!-- TAB 1: CITY BUILDINGS & TRANSIT -->
+      <div id="places-panel-city" class="places-tab-panel space-y-3">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Walkable City Buildings</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-institution="hospital" class="institution-jump-btn place-card-btn truncate">Multi-Specialty Hospital</button>
+            <button type="button" data-institution="medical" class="institution-jump-btn place-card-btn truncate">24x7 Medical Shop</button>
+            <button type="button" data-institution="school" class="institution-jump-btn place-card-btn truncate">Public School</button>
+            <button type="button" data-institution="college" class="institution-jump-btn place-card-btn truncate">Engineering College</button>
+            <button type="button" data-institution="mnc" class="institution-jump-btn place-card-btn col-span-2 truncate">MNC Corporate Tech Park</button>
+          </div>
+        </div>
 
-    <!-- Chennai 500 KM Tamil Nadu Regional World (Highways • Villages • Nilgiris • Kodaikanal • Sea) -->
-    <div>
-      <div class="flex items-center justify-between gap-2 mb-1.5">
-        <div class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Tamil Nadu Regional World</div>
-        <div id="tn-discovery-badge" class="text-[10px] font-bold text-amber-200/90 tabular-nums">0 / 34 Discovered</div>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Transit &amp; Hangouts</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-institution="railway" class="institution-jump-btn place-card-btn truncate">Railway Station</button>
+            <button type="button" data-institution="busstand" class="institution-jump-btn place-card-btn truncate">Central Bus Stand</button>
+            <button type="button" data-institution="autostand" class="institution-jump-btn place-card-btn truncate">Auto Stand</button>
+            <button type="button" data-institution="teashop" class="institution-jump-btn place-card-btn truncate">TN Tea Shop</button>
+            <button type="button" data-biome="highway" class="biome-jump-btn place-card-btn place-card-btn-featured col-span-2 truncate">NH-44 National Highway · SETC &amp; Shops</button>
+          </div>
+        </div>
       </div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button id="open-tn-map-drawer-btn" type="button" class="col-span-2 text-left px-2.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/55 text-[11px] font-extrabold text-cyan-100 truncate cursor-pointer">
-          🗺️ Tamil Nadu World Map &amp; Live GPS Navigator (M)
-        </button>
-        <button type="button" data-biome="hw500_start" class="biome-jump-btn col-span-2 text-left px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-[11px] font-extrabold text-amber-100 truncate cursor-pointer">
-          KM 0 · Chennai Metro &amp; NH-44 Toll Start
-        </button>
-        <button type="button" data-biome="hw500_ooty" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-[11px] font-extrabold text-rose-100 truncate cursor-pointer">
-          ⛰️ Ooty 9 Hairpin Ghat
-        </button>
-        <button type="button" data-biome="hw500_ooty_lake" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-[11px] font-extrabold text-emerald-100 truncate cursor-pointer">
-          🌿 Ooty Boat Lake
-        </button>
-        <button type="button" data-biome="hw500_kodaikanal" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/35 border border-teal-400/50 text-[11px] font-extrabold text-teal-100 truncate cursor-pointer">
-          ⛰️ Kodaikanal Ghat
-        </button>
-        <button type="button" data-biome="hw500_kodai_lake" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-[11px] font-extrabold text-cyan-100 truncate cursor-pointer">
-          🌲 Pillar Rocks &amp; Lake
-        </button>
-        <button type="button" data-biome="hw500_valparai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-lime-500/20 hover:bg-lime-500/30 border border-lime-400/45 text-[11px] font-bold text-lime-100 truncate cursor-pointer">
-          ⛰️ Aliyar &amp; Valparai
-        </button>
-        <button type="button" data-biome="hw500_courtallam" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
-          💧 Tenkasi &amp; Courtallam
-        </button>
-        <button type="button" data-biome="hw500_villupuram" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-lime-500/15 hover:bg-lime-500/25 border border-lime-400/35 text-[11px] font-bold text-lime-100 truncate cursor-pointer">
-          🌾 Villupuram Village Rd
-        </button>
-        <button type="button" data-biome="hw500_coimbatore_jct" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
-          🛣️ Coimbatore–Ooty Jct
-        </button>
-        <button type="button" data-biome="hw500_yercaud" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/40 text-[11px] font-bold text-green-100 truncate cursor-pointer">
-          KM 100 · Yercaud Hills
-        </button>
-        <button type="button" data-biome="hw500_hogenakkal" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-[11px] font-bold text-cyan-100 truncate cursor-pointer">
-          KM 108 · Hogenakkal Falls
-        </button>
-        <button type="button" data-biome="hw500_madurai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
-          KM 277 · Madurai Streets
-        </button>
-        <button type="button" data-biome="hw500_tirunelveli" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/40 text-[11px] font-bold text-orange-100 truncate cursor-pointer">
-          KM 419 · Tirunelveli Town
-        </button>
-        <button type="button" data-biome="hw500_bridge" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
-          KM 4 · Palar Bridge
-        </button>
-        <button type="button" data-biome="hw500_sea" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-[11px] font-bold text-cyan-100 truncate cursor-pointer">
-          KM 9 · Mahabalipuram ECR
-        </button>
-        <button type="button" data-biome="hw500_forest" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
-          KM 15 · Rainforest
-        </button>
-        <button type="button" data-biome="hw500_tunnel" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/35 text-[11px] font-bold text-orange-100 truncate cursor-pointer">
-          KM 20 · Rock Tunnel
-        </button>
-        <button type="button" data-biome="hw500_gingee" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-stone-500/20 hover:bg-stone-500/30 border border-stone-400/35 text-[11px] font-bold text-stone-100 truncate cursor-pointer">
-          KM 84 · Gingee Fort
-        </button>
-        <button type="button" data-biome="hw500_thanjavur" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-100 truncate cursor-pointer">
-          KM 164 · Thanjavur Delta
-        </button>
-        <button type="button" data-biome="hw500_kallanai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
-          KM 180 · Kallanai Dam
-        </button>
-        <button type="button" data-biome="hw500_waterfall" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/35 text-[11px] font-bold text-teal-100 truncate cursor-pointer">
-          KM 232 · Sirumalai Falls
-        </button>
-        <button type="button" data-biome="hw500_sheruhq" class="biome-jump-btn col-span-2 text-left px-2.5 py-2 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/50 text-[11px] font-extrabold text-yellow-100 truncate cursor-pointer">
-          KM 268 · Sheru Bhai Central HQ &amp; Helipad
-        </button>
-        <button type="button" data-biome="hw500_seabridge" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/35 text-[11px] font-bold text-indigo-100 truncate cursor-pointer">
-          KM 330 · Pamban Bridge
-        </button>
-        <button type="button" data-biome="hw500_rameswaram" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/45 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
-          KM 348 · Rameswaram
-        </button>
-        <button type="button" data-biome="hw500_finish" class="biome-jump-btn col-span-2 text-left px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
-          KM 500 · Kanyakumari Vivekananda Rock &amp; Thiruvalluvar
-        </button>
-      </div>
-    </div>
 
-    <!-- Real-World Chennai to Kanyakumari NH-44 Corridor Stops -->
-    <div>
-      <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1.5">Chennai → Kanyakumari Route</div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button type="button" data-biome="tn_chennai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] font-bold text-amber-100 truncate cursor-pointer">
-          Chennai CMBT &amp; Metro
+      <!-- TAB 2: TAMIL NADU 500 KM REGIONAL WORLD -->
+      <div id="places-panel-tn" class="places-tab-panel hidden space-y-3">
+        <button id="open-tn-map-drawer-btn" type="button" class="w-full place-card-btn place-card-btn-featured flex items-center justify-between gap-2">
+          <span>Tamil Nadu Interactive World Map &amp; GPS</span>
+          <span class="text-[10px] font-mono-num text-amber-300">Key M</span>
         </button>
-        <button type="button" data-biome="tn_forest_east" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-bold text-emerald-100 truncate cursor-pointer">
-          Vandalur Forest &amp; Palar
-        </button>
-        <button type="button" data-biome="tn_trichy" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-bold text-sky-100 truncate cursor-pointer">
-          Trichy &amp; Villupuram
-        </button>
-        <button type="button" data-biome="tn_madurai" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-bold text-rose-100 truncate cursor-pointer">
-          Madurai Temple City
-        </button>
-        <button type="button" data-biome="tn_forest_west" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/35 text-[11px] font-bold text-teal-100 truncate cursor-pointer">
-          Ghats Forest &amp; Nellai
-        </button>
-        <button type="button" data-biome="tn_kanyakumari" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-400/35 text-[11px] font-bold text-orange-100 truncate cursor-pointer">
-          Kanyakumari Sunrise
-        </button>
-      </div>
-    </div>
 
-    <!-- Key City Landmarks & Nature -->
-    <div>
-      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Landmarks &amp; Nature</div>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button type="button" data-landmark="king" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-amber-200 truncate cursor-pointer">
-          Royal Palace
-        </button>
-        <button type="button" data-landmark="sherubhai" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-amber-100 truncate cursor-pointer">
-          Sheru Bhai &amp; Car
-        </button>
-        <button type="button" data-biome="island" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-cyan-200 truncate cursor-pointer">
-          Tropical Island
-        </button>
-        <button type="button" data-biome="forest" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-emerald-200 truncate cursor-pointer">
-          Forest Waterfall
-        </button>
-        <button type="button" data-biome="river" class="biome-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-sky-200 truncate cursor-pointer">
-          River &amp; Marina
-        </button>
-        <button type="button" data-landmark="cricket" class="landmark-jump-btn text-left px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-white/10 text-[11px] font-semibold text-slate-200 truncate cursor-pointer">
-          Cricket Ground
-        </button>
-      </div>
-    </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Hill Stations &amp; Highway Stops</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-biome="hw500_start" class="biome-jump-btn place-card-btn place-card-btn-featured col-span-2 truncate">KM 0 · Chennai Metro &amp; NH-44 Toll</button>
+            <button type="button" data-biome="hw500_ooty" class="biome-jump-btn place-card-btn truncate">Ooty 9 Hairpin Ghat</button>
+            <button type="button" data-biome="hw500_ooty_lake" class="biome-jump-btn place-card-btn truncate">Ooty Boat Lake</button>
+            <button type="button" data-biome="hw500_kodaikanal" class="biome-jump-btn place-card-btn truncate">Kodaikanal Ghat</button>
+            <button type="button" data-biome="hw500_kodai_lake" class="biome-jump-btn place-card-btn truncate">Pillar Rocks &amp; Lake</button>
+            <button type="button" data-biome="hw500_valparai" class="biome-jump-btn place-card-btn truncate">Aliyar &amp; Valparai</button>
+            <button type="button" data-biome="hw500_courtallam" class="biome-jump-btn place-card-btn truncate">Tenkasi &amp; Courtallam</button>
+            <button type="button" data-biome="hw500_villupuram" class="biome-jump-btn place-card-btn truncate">Villupuram Village Rd</button>
+            <button type="button" data-biome="hw500_coimbatore_jct" class="biome-jump-btn place-card-btn truncate">Coimbatore–Ooty Jct</button>
+            <button type="button" data-biome="hw500_yercaud" class="biome-jump-btn place-card-btn truncate">KM 100 · Yercaud Hills</button>
+            <button type="button" data-biome="hw500_hogenakkal" class="biome-jump-btn place-card-btn truncate">KM 108 · Hogenakkal</button>
+            <button type="button" data-biome="hw500_madurai" class="biome-jump-btn place-card-btn truncate">KM 277 · Madurai</button>
+            <button type="button" data-biome="hw500_tirunelveli" class="biome-jump-btn place-card-btn truncate">KM 419 · Tirunelveli</button>
+            <button type="button" data-biome="hw500_bridge" class="biome-jump-btn place-card-btn truncate">KM 4 · Palar Bridge</button>
+            <button type="button" data-biome="hw500_sea" class="biome-jump-btn place-card-btn truncate">KM 9 · Mahabalipuram</button>
+            <button type="button" data-biome="hw500_forest" class="biome-jump-btn place-card-btn truncate">KM 15 · Rainforest</button>
+            <button type="button" data-biome="hw500_tunnel" class="biome-jump-btn place-card-btn truncate">KM 20 · Rock Tunnel</button>
+            <button type="button" data-biome="hw500_gingee" class="biome-jump-btn place-card-btn truncate">KM 84 · Gingee Fort</button>
+            <button type="button" data-biome="hw500_thanjavur" class="biome-jump-btn place-card-btn truncate">KM 164 · Thanjavur</button>
+            <button type="button" data-biome="hw500_kallanai" class="biome-jump-btn place-card-btn truncate">KM 180 · Kallanai Dam</button>
+            <button type="button" data-biome="hw500_waterfall" class="biome-jump-btn place-card-btn truncate">KM 232 · Sirumalai</button>
+            <button type="button" data-biome="hw500_sheruhq" class="biome-jump-btn place-card-btn place-card-btn-featured col-span-2 truncate">KM 268 · Sheru Bhai Central HQ &amp; Helipad</button>
+            <button type="button" data-biome="hw500_seabridge" class="biome-jump-btn place-card-btn truncate">KM 330 · Pamban Bridge</button>
+            <button type="button" data-biome="hw500_rameswaram" class="biome-jump-btn place-card-btn truncate">KM 348 · Rameswaram</button>
+            <button type="button" data-biome="hw500_finish" class="biome-jump-btn place-card-btn col-span-2 truncate">KM 500 · Kanyakumari Vivekananda Rock</button>
+          </div>
+        </div>
 
-    <div class="flex-1 min-h-0 flex flex-col">
-      <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-        <span>Citizen Houses</span>
-        <span id="search-match-count" class="text-amber-300">0</span>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chennai → Kanyakumari Corridor</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-biome="tn_chennai" class="biome-jump-btn place-card-btn truncate">Chennai CMBT &amp; Metro</button>
+            <button type="button" data-biome="tn_forest_east" class="biome-jump-btn place-card-btn truncate">Vandalur Forest</button>
+            <button type="button" data-biome="tn_trichy" class="biome-jump-btn place-card-btn truncate">Trichy &amp; Villupuram</button>
+            <button type="button" data-biome="tn_madurai" class="biome-jump-btn place-card-btn truncate">Madurai Temple City</button>
+            <button type="button" data-biome="tn_forest_west" class="biome-jump-btn place-card-btn truncate">Ghats Forest &amp; Nellai</button>
+            <button type="button" data-biome="tn_kanyakumari" class="biome-jump-btn place-card-btn truncate">Kanyakumari Sunrise</button>
+          </div>
+        </div>
       </div>
-      <div id="directory-results" class="custom-scroll overflow-y-auto space-y-1.5 pr-1 max-h-48"></div>
+
+      <!-- TAB 3: LANDMARKS & NATURE -->
+      <div id="places-panel-landmarks" class="places-tab-panel hidden">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">City Landmarks &amp; Biomes</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-landmark="king" class="landmark-jump-btn place-card-btn place-card-btn-featured truncate">Royal Palace</button>
+          <button type="button" data-landmark="sherubhai" class="landmark-jump-btn place-card-btn place-card-btn-featured truncate">Sheru Bhai &amp; Car</button>
+          <button type="button" data-biome="island" class="biome-jump-btn place-card-btn truncate">Tropical Island</button>
+          <button type="button" data-biome="forest" class="biome-jump-btn place-card-btn truncate">Forest Waterfall</button>
+          <button type="button" data-biome="river" class="biome-jump-btn place-card-btn truncate">River &amp; Marina</button>
+          <button type="button" data-landmark="cricket" class="landmark-jump-btn place-card-btn truncate">Cricket Ground</button>
+        </div>
+      </div>
+
+      <!-- TAB 4: CITIZEN HOUSES DIRECTORY -->
+      <div id="places-panel-houses" class="places-tab-panel hidden flex flex-col">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+          <span>Citizen Houses</span>
+          <span id="search-match-count" class="text-amber-300 font-mono-num">0</span>
+        </div>
+        <div id="directory-results" class="space-y-1.5"></div>
+      </div>
     </div>
   </section>
 
@@ -724,57 +754,69 @@
     </div>
   </div>
 
-  <!-- Clean Minimal Walk-Mode Quick Switcher (Fits neatly on Row 2 opposite Social bar, hides while driving/modals!) -->
-  <section id="play-roam-hud" class="hidden fixed top-[52px] sm:top-[58px] left-2 sm:left-3 z-30 flex flex-col items-start gap-1.5 select-none transition-all duration-150">
-    <div class="hud-surface rounded-xl p-0.5 sm:p-1 flex items-center gap-0.5 sm:gap-1 shadow-xl border border-white/10">
-      <button type="button" data-roam-mode="walk" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-extrabold bg-amber-400 text-slate-950 transition cursor-pointer whitespace-nowrap">Walk</button>
-      <button type="button" data-roam-mode="bus" aria-label="Passenger Bus" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bus</button>
-      <button type="button" data-roam-mode="car" id="roam-fleet-quick-btn" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">MPV</button>
-      <button type="button" data-roam-mode="bike" aria-label="Bike" class="roam-mode-btn px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bike</button>
+  <!-- Unified Command Dock (Bottom-Center on Desktop; Clean Row-2 Centered on Mobile clear of touch pads!) -->
+  <section id="play-roam-hud" class="hidden fixed top-[52px] sm:top-auto sm:bottom-5 left-1/2 -translate-x-1/2 z-30 max-w-[96vw] select-none transition-all duration-150">
+    <div class="hud-surface rounded-2xl p-1 flex items-center gap-1 shadow-2xl border border-white/12 overflow-x-auto">
+      <button type="button" data-roam-mode="walk" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold bg-amber-400 text-slate-950 transition cursor-pointer whitespace-nowrap">Walk</button>
+      <button type="button" data-roam-mode="bus" aria-label="Passenger Bus" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bus</button>
+      <button type="button" data-roam-mode="car" id="roam-fleet-quick-btn" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">MPV</button>
+      <button type="button" data-roam-mode="bike" aria-label="Bike" class="roam-mode-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold text-slate-200 hover:bg-white/10 transition cursor-pointer whitespace-nowrap">Bike</button>
+      <div class="h-4 w-px bg-white/15 mx-0.5 shrink-0"></div>
+      <button id="open-vehicle-garage-btn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-amber-400/20 text-[11px] sm:text-xs font-bold text-white hover:text-amber-200 border border-white/10 hover:border-amber-400/45 transition cursor-pointer whitespace-nowrap">Garage</button>
+      <button id="open-racing-league-btn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 text-[11px] sm:text-xs font-extrabold text-amber-300 border border-amber-400/35 transition cursor-pointer whitespace-nowrap">Race</button>
+      <button id="toggle-zen-hud-btn" type="button" title="Hide UI for full-screen view" class="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0">
+        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
     </div>
   </section>
 
-  <!-- Real 3D Indoor Custom Garage Workshop UI (Unobstructed Center 3D Viewport — Drag 360° inside the Garage Bay!) -->
+  <!-- Real 3D Indoor Custom Garage Workshop UI (Ultra-Slim 1-Row Top Bar + Collapsible Bottom Sheet for Full Bus View!) -->
   <div id="vehicle-garage-modal" class="hidden fixed inset-0 z-50 pointer-events-none flex flex-col justify-between">
-    <!-- Top Compact Workshop Header & Camera Presets (Mobile-Safe: Close & Spin always visible, controls never clip!) -->
-    <div class="pointer-events-auto mx-auto mt-2 w-[96vw] max-w-4xl hud-surface rounded-2xl border border-white/15 px-2.5 sm:px-3 py-2 flex flex-col gap-1.5 shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between gap-2 w-full min-w-0">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-4 rounded-sm bg-amber-400 shrink-0"></span>
-            <h2 class="text-xs sm:text-sm font-black text-white tracking-tight truncate">Sheru Customs · Pro Garage Bay</h2>
-            <span id="garage-perf-badge" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-white/15 text-[10px] font-bold text-cyan-300 shrink-0">Stock Tune</span>
+    <!-- Slim Single-Row Studio Header (Maximizes 3D Viewport Height on Portrait Phones!) -->
+    <div class="pointer-events-auto mx-auto mt-2.5 w-[96vw] max-w-4xl hud-surface rounded-2xl border border-white/12 px-3 py-2 flex items-center justify-between gap-2 shadow-2xl">
+      <div class="min-w-0 flex-1 flex items-center gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="font-display text-xs sm:text-sm font-extrabold text-white tracking-tight truncate">Sheru Customs</h2>
+            <span id="garage-perf-badge" class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-white/10 text-[10px] font-bold text-amber-300 shrink-0">Stock Tune</span>
           </div>
-          <p id="garage-active-subtitle" class="text-[10px] sm:text-[11px] font-semibold text-amber-300/95 truncate mt-0.5">Kerala White DJ · Drag to inspect 360°</p>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="garage-spin-btn" type="button" class="px-2 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/60 text-[10px] sm:text-[11px] font-extrabold text-cyan-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Spin: On</button>
-          <button id="close-vehicle-garage-btn" type="button" aria-label="Close garage" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 border border-white/15 text-xs font-black text-white cursor-pointer flex items-center justify-center shrink-0">✕</button>
+          <p id="garage-active-subtitle" class="text-[10px] sm:text-[11px] font-semibold text-slate-300 truncate">ARIES Tourist · Drag 360°</p>
         </div>
       </div>
-
-      <div class="flex items-center gap-1.5 w-full overflow-x-auto pb-0.5">
-        <!-- Camera Angle Presets -->
-        <div class="flex items-center gap-0.5 bg-slate-900/90 p-0.5 rounded-lg border border-white/15 shrink-0">
-          <button type="button" data-garage-cam="hero" class="garage-cam-btn px-2 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer whitespace-nowrap">3/4</button>
-          <button type="button" data-garage-cam="front" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Front</button>
-          <button type="button" data-garage-cam="side" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Side</button>
-          <button type="button" data-garage-cam="rear" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Rear</button>
-          <button type="button" data-garage-cam="wheels" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Wheels</button>
-        </div>
-        <button id="garage-preview-inside-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/20 text-[10px] sm:text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Inside</button>
-        <button id="garage-preview-lights-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/60 text-[10px] sm:text-[11px] font-extrabold text-amber-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Lights</button>
-        <button id="garage-preview-door-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-white/20 text-[10px] sm:text-[11px] font-extrabold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Doors</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="garage-spin-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-100 cursor-pointer active:scale-95 transition whitespace-nowrap">Spin: On</button>
+        <button id="garage-collapse-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[10px] sm:text-[11px] font-bold text-amber-300 cursor-pointer active:scale-95 transition whitespace-nowrap">Full View</button>
+        <button id="close-vehicle-garage-btn" type="button" aria-label="Close garage" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-black text-white cursor-pointer flex items-center justify-center shrink-0">✕</button>
       </div>
     </div>
 
-    <!-- Bottom Labeled Customization Workshop Dock (Solid Dark Slate, Zero Blur, Clear Labels for Everything!) -->
-    <div class="pointer-events-auto w-full bg-slate-950/96 border-t border-white/15 px-3 pt-2 pb-2.5 shadow-[0_-12px_40px_rgba(0,0,0,0.72)]">
-      <div class="max-w-4xl mx-auto flex flex-col gap-2">
-        <!-- Workshop Section Tabs (Scrollable) + Pinned Always-Visible Drive Out CTA -->
-        <div class="flex items-center justify-between gap-2 w-full">
-          <div class="flex-1 min-w-0 overflow-x-auto pb-0.5">
-            <div class="inline-flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-white/15">
+    <!-- Bottom Thumb-Reach Camera Bar + Collapsible Customization Dock -->
+    <div class="pointer-events-auto w-full flex flex-col">
+      <!-- Floating Camera Angle & Quick Inspection Strip (Natural Thumb Reach Above Sheet) -->
+      <div class="mx-auto mb-2 w-[96vw] max-w-4xl flex items-center justify-between gap-1.5">
+        <div class="hud-surface rounded-xl p-1 flex items-center gap-1 overflow-x-auto max-w-full">
+          <div class="flex items-center gap-0.5 bg-slate-950/90 p-0.5 rounded-lg border border-white/10 shrink-0">
+            <button type="button" data-garage-cam="hero" class="garage-cam-btn px-2 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer whitespace-nowrap">3/4</button>
+            <button type="button" data-garage-cam="front" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Front</button>
+            <button type="button" data-garage-cam="side" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Side</button>
+            <button type="button" data-garage-cam="rear" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Rear</button>
+            <button type="button" data-garage-cam="wheels" class="garage-cam-btn px-2 py-1 rounded-md text-slate-200 hover:bg-white/10 text-[10px] font-bold cursor-pointer whitespace-nowrap">Wheels</button>
+          </div>
+          <button id="garage-preview-inside-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Inside</button>
+          <button id="garage-preview-lights-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-300/60 text-[10px] sm:text-[11px] font-bold text-amber-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Lights</button>
+          <button id="garage-preview-door-btn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-900/90 border border-white/15 text-[10px] sm:text-[11px] font-bold text-slate-200 cursor-pointer active:scale-95 transition whitespace-nowrap">Doors</button>
+        </div>
+        <button id="garage-drive-now-btn" type="button" class="shrink-0 px-3.5 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black tracking-wide shadow-xl border border-amber-200/80 active:scale-95 transition cursor-pointer whitespace-nowrap">
+          Drive Out
+        </button>
+      </div>
+
+      <!-- Collapsible Customization Sheet Body -->
+      <div id="garage-bottom-body" class="w-full bg-[#090e1a]/96 border-t border-white/12 px-3 pt-2 pb-2.5 shadow-[0_-12px_40px_rgba(0,0,0,0.72)]">
+        <div class="max-w-4xl mx-auto flex flex-col gap-2">
+          <!-- Workshop Section Tabs -->
+          <div class="w-full overflow-x-auto pb-0.5">
+            <div class="inline-flex items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-white/10">
               <button type="button" data-garage-tab="vehicles" class="garage-tab-btn px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer whitespace-nowrap">1. Vehicles</button>
               <button type="button" data-garage-tab="paint" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">2. Paint &amp; Glass</button>
               <button type="button" data-garage-tab="wheels" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">3. Wheels &amp; Stance</button>
@@ -782,13 +824,9 @@
               <button type="button" data-garage-tab="tuning" class="garage-tab-btn px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold cursor-pointer whitespace-nowrap">5. Engine &amp; Plate</button>
             </div>
           </div>
-          <button id="garage-drive-now-btn" type="button" class="shrink-0 px-3.5 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black tracking-wide shadow-xl border border-amber-100/80 active:scale-95 transition cursor-pointer whitespace-nowrap">
-            Drive Out
-          </button>
-        </div>
 
-        <!-- TAB 1: VEHICLES SELECTOR -->
-        <div id="garage-panel-vehicles" class="garage-tab-panel flex flex-col gap-1.5">
+          <!-- TAB 1: VEHICLES SELECTOR -->
+          <div id="garage-panel-vehicles" class="garage-tab-panel flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1 bg-slate-900/90 p-0.5 rounded-lg border border-white/15">
               <button type="button" data-garage-filter="all" class="garage-filter-btn px-2.5 py-1 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black cursor-pointer transition">All (16)</button>
@@ -1203,30 +1241,31 @@
             </div>
           </div>
         </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Sleek Instrument Cluster (Top-Center on mobile so steering wheel & pedals stay 100% clear; Bottom-Center on desktop!) -->
-  <div id="roam-speed-badge" class="hidden fixed top-[52px] bottom-auto sm:top-auto sm:bottom-5 left-1/2 -translate-x-1/2 z-40 hud-surface rounded-2xl px-2.5 sm:px-3 py-1.5 pb-2 flex items-center gap-2 select-none shadow-2xl border border-white/15 overflow-hidden">
-    <span id="veh-gear-label" class="px-1.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/45 text-[11px] font-black text-amber-300 tabular-nums min-w-[22px] text-center">N</span>
-    <div class="flex flex-col items-center leading-none min-w-[56px]">
-      <span id="veh-speed-num" class="text-xs sm:text-sm font-black text-white tabular-nums tracking-tight">0 km/h</span>
-      <span id="veh-active-name" class="text-[9px] font-bold text-slate-400 tracking-wide truncate max-w-[84px]">MPV</span>
+  <!-- Sleek Automotive Digital Instrument Cluster -->
+  <div id="roam-speed-badge" class="hidden fixed top-[54px] bottom-auto sm:top-auto sm:bottom-5 left-1/2 -translate-x-1/2 z-40 hud-surface rounded-2xl px-3 py-1.5 pb-2 flex items-center gap-2.5 select-none shadow-2xl border border-white/12 overflow-hidden">
+    <span id="veh-gear-label" class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/45 text-xs font-mono-num font-extrabold text-amber-300 min-w-[24px] text-center">N</span>
+    <div class="flex flex-col items-start leading-tight min-w-[66px]">
+      <span id="veh-speed-num" class="font-display text-sm sm:text-base font-black text-white tabular-nums tracking-tight">0 km/h</span>
+      <span id="veh-active-name" class="text-[10px] font-semibold text-slate-400 tracking-wide truncate max-w-[92px]">MPV</span>
     </div>
-    <div class="h-5 w-px bg-white/15"></div>
-    <button id="veh-cam-btn" type="button" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-extrabold text-white active:scale-95 transition cursor-pointer whitespace-nowrap">Inside</button>
-    <button id="veh-cabin-btn" type="button" class="hidden px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/50 text-[11px] font-extrabold text-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Cabin</button>
+    <div class="h-6 w-px bg-white/12"></div>
+    <button id="veh-cam-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/12 text-[11px] font-bold text-white active:scale-95 transition cursor-pointer whitespace-nowrap">Inside</button>
+    <button id="veh-cabin-btn" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/45 text-[11px] font-bold text-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap">Cabin</button>
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/10">
       <div id="veh-speed-bar" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-[width] duration-75"></div>
     </div>
   </div>
 
-  <!-- Compact Minimal Inside-Bus Dash/TV Pill (Keeps Wide Cabin View clean & photo-accurate while 3D dashboard switches & 3D TV stay directly tappable!) -->
-  <div id="bus-dash-pill" class="hidden fixed top-[100px] sm:top-[58px] right-3 z-40 hud-surface rounded-xl px-2 py-1 flex items-center gap-1.5 select-none shadow-xl border border-white/15">
+  <!-- Compact Minimal Inside-Bus Dash/TV Pill -->
+  <div id="bus-dash-pill" class="hidden fixed top-[104px] sm:top-[60px] right-3 z-40 hud-surface rounded-xl px-2 py-1 flex items-center gap-1.5 select-none shadow-xl border border-white/12">
     <button id="bus-pill-tv-btn" type="button" class="px-2 py-1 rounded-lg bg-red-600/90 hover:bg-red-500 text-white text-[10px] font-black active:scale-95 transition cursor-pointer whitespace-nowrap">▶ YouTube TV</button>
-    <button id="bus-pill-dj-btn" type="button" class="px-2 py-1 rounded-lg bg-amber-400/25 border border-amber-300/60 text-amber-200 text-[10px] font-extrabold active:scale-95 transition cursor-pointer whitespace-nowrap">♫ DJ</button>
-    <button id="bus-pill-dash-btn" type="button" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/20 text-slate-200 text-[10px] font-extrabold active:scale-95 transition cursor-pointer whitespace-nowrap">Dash ▾</button>
+    <button id="bus-pill-dj-btn" type="button" class="px-2 py-1 rounded-lg bg-amber-400/20 border border-amber-300/50 text-amber-200 text-[10px] font-bold active:scale-95 transition cursor-pointer whitespace-nowrap">♫ DJ</button>
+    <button id="bus-pill-dash-btn" type="button" class="px-2 py-1 rounded-lg bg-slate-900/90 border border-white/15 text-slate-200 text-[10px] font-bold active:scale-95 transition cursor-pointer whitespace-nowrap">Dash ▾</button>
   </div>
 
   <!-- Slim Functional Bus Driver Cabin Controls Strip (Shown in Outside view or expanded from Dash pill inside!) -->
@@ -1714,12 +1753,11 @@
       "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
     ];
 
-    var AVATAR_ADDON_SCRIPTS = [
+    var THREE_LOADER_ADDONS = [
       {
         name: "GLTFLoader",
         urls: [
           "/assets/vendor/three-r128/GLTFLoader.js?v=9",
-          "/assets/vendor/three-r128/GLTFLoader.js?v=9&r=1",
           "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",
           "https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"
         ]
@@ -1728,7 +1766,6 @@
         name: "DRACOLoader",
         urls: [
           "/assets/vendor/three-r128/DRACOLoader.js?v=9",
-          "/assets/vendor/three-r128/DRACOLoader.js?v=9&r=1",
           "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js",
           "https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js"
         ]
@@ -1737,120 +1774,87 @@
         name: "SkeletonUtils",
         urls: [
           "/assets/vendor/three-r128/SkeletonUtils.js?v=9",
-          "/assets/vendor/three-r128/SkeletonUtils.js?v=9&r=1",
           "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js",
           "https://unpkg.com/three@0.128.0/examples/js/utils/SkeletonUtils.js"
-        ]
-      },
-      {
-        name: "sheru-avatar-system",
-        urls: [
-          "/assets/js/sheru-avatar-system.js?v=16",
-          "/assets/js/sheru-avatar-system.js?v=16&r=1"
-        ]
-      },
-      {
-        name: "sheru-vehicle-system",
-        urls: [
-          "/assets/js/sheru-vehicle-system.js?v=48",
-          "/assets/js/sheru-vehicle-system.js?v=48&r=1"
-        ]
-      },
-      {
-        name: "sheru-garage-workshop",
-        urls: [
-          "/assets/js/sheru-garage-workshop.js?v=1",
-          "/assets/js/sheru-garage-workshop.js?v=1&r=1"
-        ]
-      },
-      {
-        name: "sheru-world-activities",
-        urls: [
-          "/assets/js/sheru-world-activities.js?v=10",
-          "/assets/js/sheru-world-activities.js?v=10&r=1"
-        ]
-      },
-      {
-        name: "sheru-racing-league",
-        urls: [
-          "/assets/js/sheru-racing-league.js?v=11",
-          "/assets/js/sheru-racing-league.js?v=11&r=1"
-        ]
-      },
-      {
-        name: "sheru-realism-kit",
-        urls: [
-          "/assets/js/sheru-realism-kit.js?v=1",
-          "/assets/js/sheru-realism-kit.js?v=1&r=1"
-        ]
-      },
-      {
-        name: "sheru-tamil-nadu-world",
-        urls: [
-          "/assets/js/sheru-tamil-nadu-world.js?v=1",
-          "/assets/js/sheru-tamil-nadu-world.js?v=1&r=1"
-        ]
-      },
-      {
-        name: "sheru-tn-corridor",
-        urls: [
-          "/assets/js/sheru-tn-corridor.js?v=4",
-          "/assets/js/sheru-tn-corridor.js?v=4&r=1"
-        ]
-      },
-      {
-        name: "sheru-tn-branches",
-        urls: [
-          "/assets/js/sheru-tn-branches.js?v=1",
-          "/assets/js/sheru-tn-branches.js?v=1&r=1"
-        ]
-      },
-      {
-        name: "sheru-chennai-500km-highway",
-        urls: [
-          "/assets/js/sheru-chennai-500km-highway.js?v=8",
-          "/assets/js/sheru-chennai-500km-highway.js?v=8&r=1"
-        ]
-      },
-      {
-        name: "sheru-tn-map-nav",
-        urls: [
-          "/assets/js/sheru-tn-map-nav.js?v=1",
-          "/assets/js/sheru-tn-map-nav.js?v=1&r=1"
         ]
       }
     ];
 
-    function loadAvatarAddonsSequentially(index, onAllLoaded, attemptIdx) {
-      if (index >= AVATAR_ADDON_SCRIPTS.length) {
-        onAllLoaded();
-        return;
-      }
-      var entry = AVATAR_ADDON_SCRIPTS[index];
-      var tryIdx = typeof attemptIdx === "number" ? attemptIdx : 0;
-      var url = entry.urls[tryIdx];
-      var sc = document.createElement("script");
-      sc.src = url;
-      sc.async = false;
-      sc.onload = function () {
-        loadAvatarAddonsSequentially(index + 1, onAllLoaded, 0);
-      };
-      sc.onerror = function () {
-        try { if (sc.parentNode) sc.parentNode.removeChild(sc); } catch (e) {}
-        if (tryIdx + 1 < entry.urls.length) {
-          setTimeout(function () {
-            loadAvatarAddonsSequentially(index, onAllLoaded, tryIdx + 1);
-          }, 320);
-        } else {
-          showDiagnosticError("Failed to load required 3D module (" + entry.name + "). Please check internet connection and reload.");
+    var SHERU_FEATURE_MODULES = [
+      { name: "sheru-avatar-system", urls: ["/assets/js/sheru-avatar-system.js?v=17", "/assets/js/sheru-avatar-system.js?v=17&r=1"] },
+      { name: "sheru-vehicle-system", urls: ["/assets/js/sheru-vehicle-system.js?v=50", "/assets/js/sheru-vehicle-system.js?v=50&r=1"] },
+      { name: "sheru-garage-workshop", urls: ["/assets/js/sheru-garage-workshop.js?v=3", "/assets/js/sheru-garage-workshop.js?v=3&r=1"] },
+      { name: "sheru-world-activities", urls: ["/assets/js/sheru-world-activities.js?v=10", "/assets/js/sheru-world-activities.js?v=10&r=1"] },
+      { name: "sheru-racing-league", urls: ["/assets/js/sheru-racing-league.js?v=11", "/assets/js/sheru-racing-league.js?v=11&r=1"] },
+      { name: "sheru-realism-kit", urls: ["/assets/js/sheru-realism-kit.js?v=1", "/assets/js/sheru-realism-kit.js?v=1&r=1"] },
+      { name: "sheru-tamil-nadu-world", urls: ["/assets/js/sheru-tamil-nadu-world.js?v=1", "/assets/js/sheru-tamil-nadu-world.js?v=1&r=1"] },
+      { name: "sheru-tn-corridor", urls: ["/assets/js/sheru-tn-corridor.js?v=4", "/assets/js/sheru-tn-corridor.js?v=4&r=1"] },
+      { name: "sheru-tn-branches", urls: ["/assets/js/sheru-tn-branches.js?v=1", "/assets/js/sheru-tn-branches.js?v=1&r=1"] },
+      { name: "sheru-chennai-500km-highway", urls: ["/assets/js/sheru-chennai-500km-highway.js?v=8", "/assets/js/sheru-chennai-500km-highway.js?v=8&r=1"] },
+      { name: "sheru-tn-map-nav", urls: ["/assets/js/sheru-tn-map-nav.js?v=1", "/assets/js/sheru-tn-map-nav.js?v=1&r=1"] }
+    ];
+
+    function loadScriptEntryFallback(entry, tryIdx) {
+      return new Promise(function (resolve, reject) {
+        var idx = tryIdx || 0;
+        if (idx >= entry.urls.length) {
+          reject(new Error("Failed to load 3D module (" + entry.name + ")"));
+          return;
         }
+        var sc = document.createElement("script");
+        sc.src = entry.urls[idx];
+        sc.async = true;
+        sc.onload = function () { resolve(entry.name); };
+        sc.onerror = function () {
+          try { if (sc.parentNode) sc.parentNode.removeChild(sc); } catch (e) {}
+          setTimeout(function () {
+            loadScriptEntryFallback(entry, idx + 1).then(resolve, reject);
+          }, 260);
+        };
+        document.head.appendChild(sc);
+      });
+    }
+
+    function loadAllModulesFast(onAllLoaded) {
+      var eng = window.SheruEngine;
+      var updateSplash = function (pct, lbl) {
+        if (eng && typeof eng.updateBootSplash === "function") eng.updateBootSplash(pct, lbl);
       };
-      document.head.appendChild(sc);
+      var loadBatch = function (list, basePct, spanPct, labelPrefix) {
+        if (eng && typeof eng.loadScriptsParallel === "function") {
+          return eng.loadScriptsParallel(list, function (done, total, name) {
+            updateSplash(basePct + Math.round((done / total) * spanPct), labelPrefix + " (" + done + "/" + total + ")");
+          });
+        }
+        var doneCnt = 0;
+        return Promise.all(list.map(function (entry) {
+          return loadScriptEntryFallback(entry, 0).then(function () {
+            doneCnt++;
+            updateSplash(basePct + Math.round((doneCnt / list.length) * spanPct), labelPrefix);
+          });
+        }));
+      };
+
+      updateSplash(18, "Loading 3D asset decoders...");
+      loadBatch(THREE_LOADER_ADDONS, 18, 12, "Loading 3D loaders")
+        .then(function () {
+          return loadBatch(SHERU_FEATURE_MODULES, 30, 32, "Loading world & fleet modules");
+        })
+        .then(function () {
+          updateSplash(64, "Initializing 3D world...");
+          setTimeout(onAllLoaded, 0);
+        })
+        .catch(function (err) {
+          showDiagnosticError((err && err.message ? err.message : "Failed to load required 3D module.") + " Please check connection and reload.");
+        });
     }
 
     function loadThreeSequentially(index, onReady) {
+      if (window.SheruEngine && typeof window.SheruEngine.updateBootSplash === "function") {
+        window.SheruEngine.updateBootSplash(8, "Starting Sheru 3D Engine...");
+      }
       if (window.THREE) {
-        loadAvatarAddonsSequentially(0, onReady);
+        loadAllModulesFast(onReady);
         return;
       }
       if (index >= THREE_CDNS.length) {
@@ -1862,7 +1866,7 @@
       s.async = true;
       s.onload = function () {
         if (window.THREE) {
-          loadAvatarAddonsSequentially(0, onReady);
+          loadAllModulesFast(onReady);
         } else {
           loadThreeSequentially(index + 1, onReady);
         }
@@ -2486,29 +2490,22 @@
       // =========================================================================
       var canvas = document.getElementById("village-canvas");
 
-      var isSoftwareGl = false;
-      try {
-        var probeCanvas = document.createElement("canvas");
-        var probeGl = probeCanvas.getContext("webgl") || probeCanvas.getContext("experimental-webgl");
-        if (probeGl) {
-          var dbgInfo = probeGl.getExtension("WEBGL_debug_renderer_info");
-          var renStr = dbgInfo ? String(probeGl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) || "") : "";
-          isSoftwareGl = /SwiftShader|llvmpipe|software rasterizer|Microsoft Basic Render Driver/i.test(renStr);
-        }
-      } catch (probeErr) {}
+      var _hw = (window.SheruEngine && window.SheruEngine.hardware) ? window.SheruEngine.hardware : null;
+      var _qCfg = (window.SheruEngine && typeof window.SheruEngine.getQualityConfig === "function")
+        ? window.SheruEngine.getQualityConfig()
+        : null;
 
+      var isSoftwareGl = _hw ? Boolean(_hw.isSoftwareGl) : false;
       var isMobileViewport = (window.innerWidth || 360) < 900;
-      // Adaptive quality profile: preserve sharp materials on capable phones while
-      // keeping low-memory / software-rendered devices on a safe GPU budget.
-      var deviceMemoryGb = Number(navigator.deviceMemory || 4);
-      var cpuCores = Number(navigator.hardwareConcurrency || 4);
-      var isLowEndDevice = isSoftwareGl || deviceMemoryGb <= 3 || cpuCores <= 4;
+      var deviceMemoryGb = _hw ? Number(_hw.memoryGb || 4) : Number(navigator.deviceMemory || 4);
+      var cpuCores = _hw ? Number(_hw.cores || 4) : Number(navigator.hardwareConcurrency || 4);
+      var isLowEndDevice = _hw ? Boolean(_hw.isLowEnd) : (isSoftwareGl || deviceMemoryGb <= 3 || cpuCores <= 4);
       var isHighEndMobile = isMobileViewport && !isLowEndDevice && deviceMemoryGb >= 6 && cpuCores >= 8;
       var renderer = null;
       try {
         renderer = new THREE.WebGLRenderer({
           canvas: canvas,
-          antialias: !isLowEndDevice,
+          antialias: _qCfg ? Boolean(_qCfg.antialias) : !isLowEndDevice,
           alpha: false,
           powerPreference: "high-performance"
         });
@@ -2522,15 +2519,14 @@
         return;
       }
 
-      // Balanced resolution tiers: keep visuals crisp while preventing GPU fillrate lag on mobile & desktop.
-      var pixelRatioCap = isLowEndDevice ? 0.85 : (isHighEndMobile ? 1.25 : (isMobileViewport ? 1.0 : 1.5));
+      // Adaptive resolution tiers driven by SheruEngine quality profile (live switchable in Menu!)
+      var pixelRatioCap = _qCfg ? _qCfg.pixelRatioCap : (isLowEndDevice ? 0.85 : (isHighEndMobile ? 1.25 : (isMobileViewport ? 1.0 : 1.5)));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
       renderer.setSize(Math.max(window.innerWidth || 360, 300), Math.max(window.innerHeight || 640, 300));
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = isMobileViewport ? 1.12 : 1.04;
-      // Keep dynamic shadows on desktop & top flagship phones; keep mobile fast by default.
-      renderer.shadowMap.enabled = !isLowEndDevice && !isMobileViewport;
+      renderer.shadowMap.enabled = _qCfg ? Boolean(_qCfg.shadows) : (!isLowEndDevice && !isMobileViewport);
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.shadowMap.autoUpdate = false;
       renderer.shadowMap.needsUpdate = renderer.shadowMap.enabled;
@@ -2542,18 +2538,34 @@
         }
       }
 
-      var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, isLowEndDevice ? 2 : (isMobileViewport ? 4 : 8));
+      var maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4, _qCfg ? _qCfg.maxAniso : (isLowEndDevice ? 2 : (isMobileViewport ? 4 : 8)));
 
       var scene = new THREE.Scene();
-      // Keep distant roads and vehicles readable on phones without removing atmospheric depth.
-      scene.fog = new THREE.FogExp2(0x0b162c, isMobileViewport ? 0.00082 : 0.00054);
+      scene.fog = new THREE.FogExp2(0x0b162c, _qCfg ? _qCfg.fogDensity : (isMobileViewport ? 0.00082 : 0.00054));
 
       var camera = new THREE.PerspectiveCamera(
         46,
         Math.max(window.innerWidth || 360, 300) / Math.max(window.innerHeight || 640, 300),
         0.6,
-        isMobileViewport ? 1100 : 4800
+        _qCfg ? _qCfg.farPlane : (isMobileViewport ? 1100 : 4800)
       );
+
+      if (window.SheruEngine && typeof window.SheruEngine.bindRuntime === "function") {
+        window.SheruEngine.bindRuntime({
+          renderer: renderer,
+          camera: camera,
+          scene: scene,
+          onQualityChange: function (presetId, cfg) {
+            pixelRatioCap = cfg.pixelRatioCap;
+            if (typeof _nativePixelRatio !== "undefined") {
+              _nativePixelRatio = Math.min(window.devicePixelRatio || 1, pixelRatioCap);
+              _drsCurrentRatio = _nativePixelRatio;
+              _drsMinRatio = Math.min(_nativePixelRatio, Math.max(0.72, _nativePixelRatio * 0.72));
+            }
+            requestShadowMapRefresh();
+          }
+        });
+      }
 
       // Procedural PMREM Studio/Sky Environment for Desktop PBR Reflections (Skipped on mobile to prevent GPU hangs!)
       if (!isMobileViewport && !isSoftwareGl) {
@@ -13408,11 +13420,102 @@
           });
           hudMenuPop.addEventListener("click", function (ev) {
             var targetBtn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
-            if (targetBtn && targetBtn.id !== "sky-preset-btn" && targetBtn.id !== "btn-toggle-names") {
+            if (targetBtn && targetBtn.id !== "sky-preset-btn" && targetBtn.id !== "btn-toggle-names" && !targetBtn.classList.contains("engine-quality-btn")) {
               closeHudMenu();
             }
           });
         }
+
+        // Wire Graphics Quality Preset Switcher, Menu Garage Trigger, Places Tabs, Zen Mode & Garage Collapse
+        (function wireModernHudControls() {
+          var qualityLabelMap = { auto: "Auto", performance: "Fast", balanced: "Balanced", ultra: "High" };
+          function syncQualityButtons() {
+            var activePreset = (window.SheruEngine && typeof window.SheruEngine.getQualityPreset === "function")
+              ? window.SheruEngine.getQualityPreset()
+              : "auto";
+            var lbl = document.getElementById("engine-quality-active-label");
+            if (lbl) lbl.textContent = qualityLabelMap[activePreset] || "Auto";
+            document.querySelectorAll(".engine-quality-btn").forEach(function (btn) {
+              var isAct = btn.getAttribute("data-engine-quality") === activePreset;
+              btn.className = "engine-quality-btn py-1 rounded-lg text-[10px] cursor-pointer transition " +
+                (isAct ? "bg-amber-400 text-slate-950 font-black" : "text-slate-300 hover:text-white font-bold");
+            });
+          }
+          document.querySelectorAll(".engine-quality-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              var nextQ = this.getAttribute("data-engine-quality") || "auto";
+              if (window.SheruEngine && typeof window.SheruEngine.setQualityPreset === "function") {
+                window.SheruEngine.setQualityPreset(nextQ);
+              }
+              syncQualityButtons();
+              showStatusBanner("Graphics set to " + (qualityLabelMap[nextQ] || nextQ) + " mode");
+            });
+          });
+          syncQualityButtons();
+
+          var menuGarageBtn = document.getElementById("menu-open-garage-btn");
+          if (menuGarageBtn) {
+            menuGarageBtn.addEventListener("click", function () {
+              var gBtn = document.getElementById("open-vehicle-garage-btn");
+              if (gBtn) gBtn.click();
+            });
+          }
+
+          // Places Drawer 4-Tab Switcher
+          function switchPlacesTab(tabName) {
+            var tab = tabName || "city";
+            document.querySelectorAll(".places-tab-btn").forEach(function (btn) {
+              var isAct = btn.getAttribute("data-places-tab") === tab;
+              btn.className = "places-tab-btn py-1.5 rounded-lg text-[11px] cursor-pointer transition " +
+                (isAct ? "bg-amber-400 text-slate-950 font-extrabold" : "text-slate-300 hover:text-white font-bold");
+            });
+            ["city", "tn", "landmarks", "houses"].forEach(function (t) {
+              var p = document.getElementById("places-panel-" + t);
+              if (p) p.classList.toggle("hidden", t !== tab);
+            });
+          }
+          document.querySelectorAll(".places-tab-btn").forEach(function (btn) {
+            btn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              switchPlacesTab(this.getAttribute("data-places-tab"));
+            });
+          });
+          var dirSearch = document.getElementById("directory-search-input");
+          if (dirSearch) {
+            dirSearch.addEventListener("input", function () {
+              if (String(dirSearch.value || "").trim().length > 0) switchPlacesTab("houses");
+            });
+          }
+
+          // Zen Mode (Hide UI for clean full-screen viewing)
+          function setZenMode(enabled) {
+            var on = Boolean(enabled);
+            document.body.classList.toggle("sheru-zen-mode", on);
+            try {
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: "SHERU_OVERLAY_UI_STATE", overlayOpen: on }, window.location.origin);
+              }
+            } catch (e) {}
+          }
+          var zenBtn = document.getElementById("toggle-zen-hud-btn");
+          var menuZenBtn = document.getElementById("menu-zen-mode-btn");
+          var zenExitBtn = document.getElementById("zen-exit-btn");
+          if (zenBtn) zenBtn.addEventListener("click", function () { setZenMode(!document.body.classList.contains("sheru-zen-mode")); });
+          if (menuZenBtn) menuZenBtn.addEventListener("click", function () { setZenMode(!document.body.classList.contains("sheru-zen-mode")); });
+          if (zenExitBtn) zenExitBtn.addEventListener("click", function () { setZenMode(false); });
+
+          // Collapsible Pro Garage Bottom Sheet
+          var gCollapseBtn = document.getElementById("garage-collapse-btn");
+          var gModalEl = document.getElementById("vehicle-garage-modal");
+          if (gCollapseBtn && gModalEl) {
+            gCollapseBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              var collapsed = gModalEl.classList.toggle("garage-sheet-collapsed");
+              gCollapseBtn.textContent = collapsed ? "Customize" : "Full View";
+            });
+          }
+        })();
 
         // Click-outside dismissal for Menu Popover, Places Search Drawer & Games Hub Panel
         document.addEventListener("click", function (ev) {
@@ -18739,11 +18842,13 @@
           freeRoam.boatMesh = vehs.boat;
           freeRoam.boatWake = vehs.boatWake;
           freeRoam.root.add(freeRoam.carMesh, freeRoam.bikeMesh, freeRoam.cycleMesh, freeRoam.busMesh, freeRoam.boatMesh);
-          if (sheruVehicles) {
-            sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle === "benz_suv" ? 0x263342 : 0x0b5d43, freeRoam.carFrontSteers, freeRoam.carStyle);
-            sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
-            sheruVehicles.upgradePlayerCycle(freeRoam.cycleMesh, freeRoam.cycleWheels);
-            sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh, freeRoam.busStyle, freeRoam.busColorHex);
+          // Lazy on-demand vehicle upgrades: avoid building all 4 high-poly vehicles + 9 rigged
+          // bus passengers during initial boot when player spawns walking (setFreeRoamMode upgrades on first use!).
+          if (sheruVehicles && freeRoam.mode !== "walk") {
+            if (freeRoam.mode === "car") sheruVehicles.upgradePlayerCar(freeRoam.carMesh, freeRoam.carWheels, freeRoam.carStyle === "benz_suv" ? 0x263342 : 0x0b5d43, freeRoam.carFrontSteers, freeRoam.carStyle);
+            else if (freeRoam.mode === "bike") sheruVehicles.upgradePlayerBike(freeRoam.bikeMesh, freeRoam.bikeWheels);
+            else if (freeRoam.mode === "cycle") sheruVehicles.upgradePlayerCycle(freeRoam.cycleMesh, freeRoam.cycleWheels);
+            else if (freeRoam.mode === "bus") sheruVehicles.upgradePlayerSetcBus(freeRoam.busMesh, freeRoam.busStyle, freeRoam.busColorHex);
           }
           freeRoam.root.visible = false;
           scene.add(freeRoam.root);
@@ -25216,6 +25321,7 @@
             freeRoam.root.position.set(freeRoam.x, freeRoam.y, freeRoam.z);
             freeRoam.root.rotation.set(0, freeRoam.rotY, 0);
           }
+          window.__sheruPointLightsDirty = true;
 
           garageModal.classList.remove("hidden");
           if (window.sheruUiManager && typeof window.sheruUiManager.sync === "function") {
@@ -29040,45 +29146,10 @@
       }
 
       // =========================================================================
-      // 14. BUILD SCENE, RENDER FRAME 0 SYNCHRONOUSLY & LOAD followers_1.json
+      // 14. FRAME-SLICED ASYNC WORLD BUILDER + ZERO-HANG BOOT SPLASH HANDOFF
       // =========================================================================
-      try {
-        buildRoyalAranmanaiPalace();
-        buildCityRoadsLandmarksAndTraffic();
-        buildRoadHumanInteractions();
-        buildOpenWorldBiomes();
-        buildNationalHighwayNH44();
-        if (typeof window.createSheruWorldActivities === "function") {
-          sheruActivities = window.createSheruWorldActivities(THREE, scene, {
-            onToast: function (msg) { showStatusBanner(msg); },
-            onCoins: function (amt) {
-              try {
-                if (window.parent && window.parent !== window) {
-                  window.parent.postMessage({ type: "SHERU_AWARD_COINS", amount: amt }, window.location.origin);
-                }
-              } catch (e) {}
-            },
-            onBurst: function (bx, by, bz, col, cnt) {
-              try { spawnCelebrationBurst(bx, by, bz, col, cnt); } catch (e) {}
-            },
-            onEmote: function (em) {
-              try { triggerPlayerEmote(localSessionId, em); } catch (e) {}
-            }
-          });
-          sheruActivities.buildAll(BIOME_EDGE, NH44_Z);
-        }
-        buildCityInstitutions();
-        buildCityTransitAndTeaShop();
-        initWeatherRainSystem();
-        initRealisticFollowerHouses();
-        initHouseNameplatePool();
-        rebuildFollowerHouses();
-        rebuildConstructionSites();
-        applySkyPreset("day", true);
-        updateHudCounts();
-        initCameraAndUiControls();
-        initFreeRoamAndMultiplayerControls();
-
+      var _worldBootReady = false;
+      function initRacingLeagueModuleSafe() {
         // Initialize Sheru City Racing League V1 (Built on top of existing vehicles, physics & multiplayer!)
         window.sheruRacing = null;
         if (typeof window.createSheruRacingLeague === "function" && sheruVehicles) {
@@ -29541,7 +29612,9 @@
             });
           })();
         }
+      }
 
+      function finalizeWorldBootAndRender() {
         // Launch directly at street level walking as a realistic 3D human with shoes flush on top of asphalt road
         freeRoam.x = 0;
         freeRoam.z = 112;
@@ -29551,7 +29624,7 @@
         syncCameraTransform();
         updateHouseNameplates(true);
 
-        // Freeze static world matrices (ground, roads, static palace & landmarks) so 1,200+ static meshes skip per-frame matrix math!
+        // Freeze static world matrices so 1,200+ static meshes skip per-frame matrix math!
         try {
           var dynExclude = new Set();
           if (typeof heliMainRotor !== "undefined" && heliMainRotor) dynExclude.add(heliMainRotor);
@@ -29578,14 +29651,70 @@
           freezeStaticSubtree(landmarksGroup, dynExclude);
         } catch (frErr) {}
 
-        // Synchronous Frame 0 render directly behind the playable 3D human
+        window.__sheruPointLightsDirty = true;
+        _worldBootReady = true;
         renderer.render(scene, camera);
 
-        // Fetch standalone followers_1.json dynamically and build every follower house
+        if (window.SheruEngine && typeof window.SheruEngine.dismissBootSplash === "function") {
+          window.SheruEngine.dismissBootSplash();
+        }
         loadExternalFollowersJson();
-      } catch (initErr) {
-        showDiagnosticError("Scene build error: " + (initErr && initErr.message ? initErr.message : String(initErr)));
-        return;
+        scheduleNextFrame();
+      }
+
+      var _bootStages = [
+        { pct: 68, label: "Constructing Royal Palace & Plaza...", fn: function () { buildRoyalAranmanaiPalace(); buildCityRoadsLandmarksAndTraffic(); } },
+        { pct: 74, label: "Populating streets & landmarks...", fn: function () { buildRoadHumanInteractions(); buildCityInstitutions(); buildCityTransitAndTeaShop(); } },
+        { pct: 81, label: "Building Tamil Nadu biomes & NH-44...", fn: function () { buildOpenWorldBiomes(); buildNationalHighwayNH44(); } },
+        { pct: 88, label: "Setting up city activities & weather...", fn: function () {
+          if (typeof window.createSheruWorldActivities === "function") {
+            sheruActivities = window.createSheruWorldActivities(THREE, scene, {
+              onToast: function (msg) { showStatusBanner(msg); },
+              onCoins: function (amt) {
+                try {
+                  if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: "SHERU_AWARD_COINS", amount: amt }, window.location.origin);
+                  }
+                } catch (e) {}
+              },
+              onBurst: function (bx, by, bz, col, cnt) {
+                try { spawnCelebrationBurst(bx, by, bz, col, cnt); } catch (e) {}
+              },
+              onEmote: function (em) {
+                try { triggerPlayerEmote(localSessionId, em); } catch (e) {}
+              }
+            });
+            sheruActivities.buildAll(BIOME_EDGE, NH44_Z);
+          }
+          initWeatherRainSystem();
+        } },
+        { pct: 94, label: "Preparing 6,753 follower neighborhoods...", fn: function () {
+          initRealisticFollowerHouses();
+          initHouseNameplatePool();
+          rebuildFollowerHouses();
+          rebuildConstructionSites();
+          applySkyPreset("day", true);
+          updateHudCounts();
+        } },
+        { pct: 98, label: "Activating controls & Racing League...", fn: function () {
+          initCameraAndUiControls();
+          initFreeRoamAndMultiplayerControls();
+          initRacingLeagueModuleSafe();
+        } },
+        { pct: 100, label: "Entering Sheru City...", fn: finalizeWorldBootAndRender }
+      ];
+
+      if (window.SheruEngine && typeof window.SheruEngine.runBootStages === "function") {
+        window.SheruEngine.runBootStages(_bootStages).catch(function (initErr) {
+          showDiagnosticError("Scene build error: " + (initErr && initErr.message ? initErr.message : String(initErr)));
+        });
+      } else {
+        try {
+          for (var bsi = 0; bsi < _bootStages.length; bsi++) _bootStages[bsi].fn();
+        } catch (initErr) {
+          showDiagnosticError("Scene build error: " + (initErr && initErr.message ? initErr.message : String(initErr)));
+          return;
+        }
       }
 
       // Coalesce rapid mobile/desktop resize events into a single rAF pass
@@ -29603,24 +29732,41 @@
         });
       });
 
-      canvas.addEventListener("webglcontextlost", function (ev) {
-        ev.preventDefault();
-        showDiagnosticError("WebGL graphics context interrupted. Restoring 3D scene...");
-      }, false);
+      if (window.SheruEngine && typeof window.SheruEngine.attachContextRecovery === "function") {
+        window.SheruEngine.attachContextRecovery(
+          canvas,
+          function () {
+            showDiagnosticError("WebGL graphics context interrupted — switching to Fast Performance mode & restoring...");
+          },
+          function () {
+            var bar = document.getElementById("errorBar");
+            if (bar) bar.classList.add("hidden");
+            requestShadowMapRefresh();
+            renderer.render(scene, camera);
+          }
+        );
+      } else {
+        canvas.addEventListener("webglcontextlost", function (ev) {
+          ev.preventDefault();
+          showDiagnosticError("WebGL graphics context interrupted. Restoring 3D scene...");
+        }, false);
 
-      canvas.addEventListener("webglcontextrestored", function () {
-        var bar = document.getElementById("errorBar");
-        if (bar) bar.classList.add("hidden");
-        requestShadowMapRefresh();
-        renderer.render(scene, camera);
-      }, false);
+        canvas.addEventListener("webglcontextrestored", function () {
+          var bar = document.getElementById("errorBar");
+          if (bar) bar.classList.add("hidden");
+          requestShadowMapRefresh();
+          renderer.render(scene, camera);
+        }, false);
+      }
 
-      // Proximity + zero-intensity PointLight culler (keeps forward PBR shader fast across 500km map with 0 visual change)
+      // Proximity + zero-intensity PointLight culler (cached registry: avoids expensive scene.traverse every 180 frames!)
       var _trackedPointLights = [];
-      var _lastPointLightScanFrame = -999;
+      var _lastPointLightScanFrame = -9999;
       var _ptLightPos = new THREE.Vector3();
+      window.__sheruPointLightsDirty = true;
       function updateActivePointLights(focusX, focusZ, frameIdx) {
-        if (frameIdx - _lastPointLightScanFrame >= 180 || _trackedPointLights.length === 0) {
+        if (window.__sheruPointLightsDirty || _trackedPointLights.length === 0 || (frameIdx - _lastPointLightScanFrame >= 1800)) {
+          window.__sheruPointLightsDirty = false;
           _lastPointLightScanFrame = frameIdx;
           _trackedPointLights.length = 0;
           scene.traverse(function (n) {
@@ -30116,7 +30262,10 @@
         scheduleNextFrame();
       }
 
-      scheduleNextFrame();
+      // Loop begins inside finalizeWorldBootAndRender() right after frame-sliced world stages finish!
+      if (_worldBootReady) {
+        scheduleNextFrame();
+      }
     }
 
     // Boot sequential Three.js r128 loader

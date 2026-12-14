@@ -1007,9 +1007,9 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
 
   return (
     <>
-      {/* Compact Top-Right Instagram Citizen & Live Multiplayer Bar (Non-overlapping with Vehicles/Race/Menu and auto-hides during modals & driving!) */}
+      {/* Unified Single-Row Top-Right Citizen, Hub & Social Bar (Aligned seamlessly beside iframe Menu button on Row 1!) */}
       {!anyModalBlockingBar && (
-      <div className="fixed top-[52px] right-2 sm:top-3 sm:right-[236px] md:right-[248px] z-40 flex items-center gap-1 sm:gap-1.5">
+      <div className="fixed top-2.5 right-[54px] sm:top-3 sm:right-[102px] z-40 flex items-center gap-1 sm:gap-1.5">
         {signedInHandle && profile ? (
           <button
             type="button"
@@ -1023,10 +1023,10 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
               });
             }}
             title="Go to your Instagram House"
-            className="flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+            className="flex h-9 sm:h-10 items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/40 bg-[#0a0f1a]/92 px-2 sm:px-3 text-[11px] sm:text-xs font-bold text-amber-200 shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:border-amber-400/70 hover:bg-[#111827] transition whitespace-nowrap cursor-pointer"
           >
             <Home className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-            <span className="max-w-[56px] sm:max-w-[100px] truncate">@{signedInHandle}</span>
+            <span className="max-w-[54px] sm:max-w-[104px] truncate">@{signedInHandle}</span>
             {hasMatchedHouse && (
               <span title="Verified House Owner" className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[9px] font-black text-white shrink-0">✓</span>
             )}
@@ -1035,10 +1035,10 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
           <button
             type="button"
             onClick={openLoginModal}
-            className="flex items-center gap-1 sm:gap-1.5 rounded-xl bg-amber-400 px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-extrabold text-slate-950 shadow-lg hover:bg-amber-300 transition whitespace-nowrap"
+            className="flex h-9 sm:h-10 items-center gap-1 sm:gap-1.5 rounded-xl bg-amber-400 px-2.5 sm:px-3 text-[11px] sm:text-xs font-extrabold text-slate-950 shadow-[0_10px_28px_rgba(0,0,0,0.42)] hover:bg-amber-300 transition whitespace-nowrap cursor-pointer"
           >
             <Home className="h-3.5 w-3.5 shrink-0" />
-            <span className="sm:hidden">Name</span>
+            <span className="sm:hidden">Sign In</span>
             <span className="hidden sm:inline">Enter Name</span>
           </button>
         )}
@@ -1047,10 +1047,10 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
           type="button"
           onClick={() => openVillageHub(unreadInboxCount > 0 ? 'inbox' : 'houses')}
           title="Open Sheru Village Hub (Houses, Poster, Daily Rewards, Jobs, Inbox)"
-          className="relative flex items-center gap-1 sm:gap-1.5 rounded-xl border border-amber-400/45 bg-slate-950/90 px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-extrabold text-amber-200 shadow-lg hover:bg-slate-900 transition whitespace-nowrap"
+          className="relative flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-white/12 bg-[#0a0f1a]/92 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold text-amber-200 shadow-[0_10px_28px_rgba(0,0,0,0.48)] hover:border-amber-400/55 hover:bg-[#111827] transition whitespace-nowrap cursor-pointer"
         >
           <Crown className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="hidden lg:inline">Village</span>
+          <span className="hidden md:inline">Village</span>
           {unreadInboxCount > 0 && (
             <span className="flex h-4 min-w-[16px] items-center justify-center rounded-md bg-rose-500 px-1 text-[10px] font-black text-white">
               {unreadInboxCount}
@@ -1061,15 +1061,15 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
         <button
           type="button"
           onClick={toggleSocialDrawer}
-          className={`relative flex items-center gap-1 sm:gap-1.5 rounded-xl border px-2 sm:px-2.5 py-1.5 sm:py-2 text-[10px] sm:text-xs font-bold shadow-lg transition whitespace-nowrap ${
+          className={`relative flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold shadow-[0_10px_28px_rgba(0,0,0,0.48)] transition whitespace-nowrap cursor-pointer ${
             drawerOpen
               ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-              : 'border-white/15 bg-slate-950/90 text-slate-100 hover:border-amber-400/50 hover:text-white'
+              : 'border-white/12 bg-[#0a0f1a]/92 text-slate-100 hover:border-amber-400/50 hover:text-white'
           }`}
         >
-          <Users className="h-3.5 w-3.5 text-emerald-300 shrink-0" />
+          <Users className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
           <span className="tabular-nums">{Math.max(1, onlinePlayers.length)}</span>
-          <span className="hidden lg:inline">Social</span>
+          <span className="hidden md:inline">Social</span>
           {(unreadCount > 0 || incomingReqs.length > 0) && (
             <span className="ml-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-md bg-amber-400 px-1 text-[10px] font-black text-slate-950">
               {unreadCount + incomingReqs.length}
@@ -1081,16 +1081,16 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
 
       {/* Live Personalized House Message Notification from Sheru Admin */}
       {liveAdminToast && !anyModalBlockingBar && !drawerOpen && (
-        <div className="fixed top-[102px] sm:top-[60px] left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 rounded-2xl border border-amber-400/60 bg-slate-950/95 p-3.5 text-slate-100 shadow-2xl">
+        <div className="fixed top-[104px] sm:top-[62px] left-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 rounded-2xl border border-amber-400/55 bg-[#0a0f1a]/96 p-3.5 text-slate-100 shadow-2xl">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-black text-amber-300">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
               <Mail className="h-4 w-4 text-amber-400 shrink-0" />
               <span>{liveAdminToast.title}</span>
             </div>
             <button
               type="button"
               onClick={() => setLiveAdminToast(null)}
-              className="rounded p-0.5 text-slate-400 hover:text-white"
+              className="rounded p-0.5 text-slate-400 hover:text-white cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />
@@ -1101,7 +1101,7 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
             <button
               type="button"
               onClick={() => openVillageHub('inbox')}
-              className="rounded-lg bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-300"
+              className="rounded-lg bg-amber-400 px-3 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-300 cursor-pointer"
             >
               Open House Inbox
             </button>
@@ -1111,9 +1111,9 @@ export default function SocialHub({iframeRef, adminOpen = false, onOpenAdmin}: S
 
       {/* Live Village Toast (Job Complete / House Visits / Knocks) */}
       {liveVillageToast && !liveAdminToast && !anyModalBlockingBar && !drawerOpen && (
-        <div className="fixed top-[102px] sm:top-[60px] left-1/2 z-40 flex max-w-[92vw] sm:max-w-md -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-400/45 bg-slate-950/92 px-3.5 py-2 text-xs font-bold text-emerald-200 shadow-xl">
+        <div className="fixed top-[104px] sm:top-[62px] left-1/2 z-40 flex max-w-[92vw] sm:max-w-md -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-400/45 bg-[#0a0f1a]/95 px-3.5 py-2 text-xs font-bold text-emerald-200 shadow-xl">
           <span className="truncate">{liveVillageToast}</span>
-          <button type="button" onClick={() => setLiveVillageToast('')} className="text-slate-400 hover:text-white shrink-0">
+          <button type="button" onClick={() => setLiveVillageToast('')} className="text-slate-400 hover:text-white shrink-0 cursor-pointer">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>

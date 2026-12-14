@@ -8,5 +8,6 @@ body,
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: #081226;
+  background-color: #070b14;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
